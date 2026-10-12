@@ -1,0 +1,65 @@
+# dental-agentic-rag: Agentic RAG tư vấn nha khoa
+
+Hệ thống hỏi-đáp nha khoa tiếng Việt. Một LLM điều phối nhận câu hỏi, rồi tự chọn nguồn tra cứu:
+- **Tool 1: tri thức nội bộ.** PostgreSQL + pgvector, tìm kiếm lai BM25 + vector, dùng mô hình embedding đã fine-tune.
+- **Tool 2: API y khoa mở.** PubMed, MedlinePlus, Search API giới hạn domain.
+
+Sau khi tra cứu, LLM kiểm tra bằng chứng đã đủ chưa rồi mới tổng hợp câu trả lời có gắn nguồn. Hệ thống có nhánh an toàn
+cho các trường hợp khẩn cấp, đòi kê đơn hoặc câu hỏi ngoài phạm vi.
+
+![Sơ đồ hệ thống](docs/agentic_rag_architecture.png)
+
+**Cài đặt và chạy:** xem [GETTING_STARTED.md](GETTING_STARTED.md).
+
+**Phạm vi:** 5 nhóm bệnh, mỗi nhóm khai báo trong một file ở
+[data_pipeline/config/topics/](data_pipeline/config/topics/). Mỗi nhóm có một mô hình embedding riêng, fine-tune trên dữ liệu
+của nhóm đó.
+- Sâu răng
+- Viêm lợi
+- Viêm quanh răng (viêm nha chu)
+- Ê buốt răng
+- Hôi miệng
+
+## Các phần
+
+| Thư mục | Nội dung |
+|---|---|
+| [data_pipeline/](data_pipeline/README.md) | Thu thập dữ liệu theo nguồn (QĐ 3108, MSD, NIDCR, MedlinePlus, Europe PMC) cho từng nhóm bệnh, làm sạch, gắn nhãn nhóm, chia đoạn |
+
+Mỗi phần nằm trong một thư mục riêng, có README, `requirements.txt` và môi trường ảo riêng.
+
+Các phần trao đổi với nhau qua file dữ liệu, không import code của nhau. Đầu ra chính của `data_pipeline` là:
+- `data_pipeline/data/<nhóm>/<nguồn>.jsonl`: tài liệu đã crawl của từng nhóm bệnh; mỗi thư mục là dataset của một mô hình.
+- `data_pipeline/data/<nhóm>/processed/chunks.jsonl`: các đoạn văn của từng nhóm sau làm sạch, lọc, chia đoạn; gắn nhãn
+  nhóm, kèm nguồn và giấy phép.
+
+Định dạng của các file này mô tả trong [data_pipeline/README.md](data_pipeline/README.md#định-dạng-dữ-liệu).
+
+## Cấu trúc
+```
+dental-agentic-rag/
+  README.md                 tổng quan (file này)
+  GETTING_STARTED.md        cài đặt và chạy
+  docs/                     tài liệu chung của hệ thống (sơ đồ)
+  data_pipeline/     thu thập và xử lý dữ liệu
+    config/          topics/<nhóm>.toml (mỗi nhóm một file), sources/<nguồn>.toml (mỗi nguồn một file), filters.toml
+    dental_data/     package Python: python -m dental_data list | crawl | pack | unpack | process | stats
+    tests/
+    data/            (không có trong git) dữ liệu crawl và kết quả xử lý, tạo ra khi chạy
+```
+
+## Bắt đầu nhanh
+Windows (PowerShell); lệnh cho Linux / macOS và giải thích từng bước ở [GETTING_STARTED.md](GETTING_STARTED.md).
+```powershell
+git clone <url> dental-agentic-rag
+cd dental-agentic-rag\data_pipeline
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env                                       # điền CONTACT_EMAIL
+python -m pytest                                             # kiểm tra cài đặt
+python -m dental_data list                                   # nhóm bệnh và nguồn dữ liệu
+python -m dental_data crawl <nguồn> --topic all              # vd. crawl msd; Europe PMC thêm --fulltext
+```
+Dữ liệu (`data_pipeline/data/`) và file `.env` không có trong git; chạy lệnh crawl để tạo lại dữ liệu. Cấu hình nguồn,
+thêm nguồn hoặc nhóm bệnh mới: [data_pipeline/README.md](data_pipeline/README.md).

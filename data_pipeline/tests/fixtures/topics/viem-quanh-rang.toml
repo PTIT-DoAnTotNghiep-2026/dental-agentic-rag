@@ -1,0 +1,28 @@
+# BẢN CHỤP cấu hình nhóm dùng cho test bộ máy (gắn nhãn, lọc, CLI). KHÔNG sửa khi đổi cấu hình thật trong config/topics/:
+# test của từng nhóm nằm ở mục [examples] trong file cấu hình thật; nguồn ở ../sources/.
+
+# Cấu hình nhóm Viêm quanh răng (viêm nha chu): từ khóa, tham số xử lý, câu mẫu kiểm tra; áp dụng cho mọi nguồn.
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nhóm".
+#
+# keywords_vi / keywords_en
+#   Regex Python, khớp không phân biệt hoa thường, tự có ranh giới từ (\b) ở hai đầu. Viết trong '...' (chuỗi literal
+#   của TOML) để không phải escape dấu \. Dùng để gắn nhãn tài liệu / đoạn văn và lọc bài lạc đề ở bước process.
+#   Từ khóa phải đủ cụ thể: "nhạy cảm" đơn lẻ khớp cả bài khớp thái dương hàm; "periodontitis" phải loại
+#   "apical periodontitis" (bệnh tủy-cuống); "cavity" phải loại "oral cavity".
+# [examples]     câu mẫu kiểm tra từ khóa của nhóm (match / no_match), chạy bằng python -m pytest
+# [process]      (tùy chọn) tham số xử lý riêng của nhóm, ghi đè giá trị mặc định; mẫu ở cuối file
+#
+# Nhóm lấy bài / truy vấn nào ở mỗi nguồn nằm trong file của nguồn: config/sources/<nguồn>.toml, mục [viem-quanh-rang].
+
+id = "viem-quanh-rang"
+order = 3
+name = "Viêm quanh răng (viêm nha chu)"
+name_en = "Periodontitis"
+keywords_vi = [
+    'viêm quanh răng', 'viêm nha chu', 'bệnh (lý )?(nha chu|quanh răng)', 'túi (quanh răng|nha chu)', 'mất bám dính',
+    'tiêu xương ổ răng',
+]
+keywords_en = [
+    '(?<!apical )periodontitis', 'periodontal (diseases?|pockets?|therapy|treatment|inflammation|breakdown|destruction)',
+    'scaling and root planing', '(clinical )?attachment loss', 'alveolar bone loss', 'gum disease',
+]

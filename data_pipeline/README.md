@@ -1,0 +1,518 @@
+# Data pipeline: thu thập và xử lý dữ liệu nha khoa
+
+Phần đầu tiên của hệ thống [dental-agentic-rag](../README.md). Dữ liệu dùng cho Tool 1 (tri thức nội bộ, fine-tune embedding)
+(sơ đồ: [../docs/agentic_rag_architecture.png](../docs/agentic_rag_architecture.png)).
+
+**Phạm vi: 5 nhóm chủ đề**
+
+| id | Nhóm | Tiếng Anh |
+|---|---|---|
+| `sau-rang` | Sâu răng | Dental caries |
+| `viem-loi` | Viêm lợi | Gingivitis |
+| `viem-quanh-rang` | Viêm quanh răng (viêm nha chu) | Periodontitis |
+| `e-buot` | Ê buốt răng | Dentin hypersensitivity |
+| `hoi-mieng` | Hôi miệng | Halitosis |
+
+Mỗi nhóm có một file cấu hình `config/topics/<id>.toml` và một thư mục dữ liệu `data/<id>/`, dùng để fine-tune mô hình
+embedding riêng của nhóm. Mỗi nguồn dữ liệu có một crawler `dental_data/sources/<nguồn>.py` và một file cấu hình
+`config/sources/<nguồn>.toml` (nhóm nào lấy bài / truy vấn nào ở nguồn đó). Một bài thuộc nhiều nhóm có mặt ở thư mục của
+từng nhóm.
+
+## Cài đặt
+Hướng dẫn từng bước cho Windows và Linux / macOS: [../GETTING_STARTED.md](../GETTING_STARTED.md). Tóm tắt (Windows):
+```powershell
+cd data_pipeline                          # mọi lệnh bên dưới chạy trong thư mục này
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1              # bật môi trường ảo (mỗi lần mở terminal mới)
+pip install -r requirements.txt
+copy .env.example .env
+```
+Điền vào `.env`:
+- `CONTACT_EMAIL`: bắt buộc. Email được gửi trong User-Agent để quản trị trang liên hệ được khi có sự cố.
+
+Mọi lệnh bên dưới chạy tại thư mục `data_pipeline/`, với môi trường ảo đã bật.
+
+## Quy trình đầy đủ
+
+### Bước 1: Crawl
+Mỗi nguồn được crawl cho mọi nhóm (`--topic all`) hoặc một nhóm (`--topic <nhóm>`, với `<nhóm>` là `sau-rang`, `viem-loi`,
+`viem-quanh-rang`, `e-buot`, `hoi-mieng`).
+```powershell
+python -m dental_data list                                     # nhóm -> nguồn dùng cho nhóm; nguồn -> nhóm dùng nguồn
+python -m dental_data crawl qd3108 --topic all                 # các bệnh khai báo trong QĐ 3108
+python -m dental_data crawl msd --topic all                    # bài MSD (nghỉ 2,5 giây giữa các bài)
+python -m dental_data crawl nidcr --topic all                  # trang NIDCR
+python -m dental_data crawl medlineplus --topic all            # chủ đề MedlinePlus
+python -m dental_data crawl europepmc --topic hoi-mieng --max 5 --fulltext   # (tùy chọn) chạy thử, 5 bài mỗi truy vấn
+python -m dental_data crawl europepmc --topic all --fulltext                 # 300 bài mới mỗi truy vấn
+python -m dental_data crawl europepmc --topic e-buot --max 0 --fulltext      # lấy hết cho nhóm ít bài
+```
+Mọi nguồn cho một nhóm: `python -m dental_data crawl all --topic <nhóm> --fulltext`; nguồn nào lỗi thì in ra và chạy tiếp.
+- Kết quả ghi vào `data/<nhóm>/<nguồn>.jsonl` (+ `.csv`).
+- Dòng `[warn] ... kiểm tra config/sources/<nguồn>.toml [<nhóm>]` nghĩa là bài khai báo trong cấu hình không tìm thấy ở
+  nguồn.
+- `[lỗi] nhóm ... chưa dùng nguồn ...`: `config/sources/<nguồn>.toml` chưa có mục của nhóm đó (xem `list`).
+- Bị ngắt (Ctrl+C, mất mạng) thì chạy lại **đúng lệnh cũ**, bài Europe PMC đã có được bỏ qua. Muốn thêm bài Europe PMC thì
+  chạy lại: mỗi lần lấy thêm tối đa 300 bài kế tiếp cho mỗi truy vấn (xem
+  [Europe PMC: chạy lại](#europe-pmc-chạy-lại-và-dựng-lại)).
+- Chuyển dữ liệu của một nguồn sang máy khác: `python -m dental_data pack <nguồn>` tạo `data/packs/<nguồn>.zip` chứa
+  `<nhóm>/<nguồn>.jsonl` (+ `.csv`) của mọi nhóm (`--with-raw` kèm `raw/<nguồn>/`); trên máy nhận,
+  `python -m dental_data unpack <nguồn>.zip` giải nén vào `data/`. Tên file của mỗi nguồn khác nhau, nên gói của các
+  nguồn khác nhau giải nén chồng lên nhau không ghi đè nhau.
+
+### Bước 2: Xử lý một nhóm bệnh → `data/<nhóm>/processed/`
+Chạy sau khi đã có dữ liệu crawl của các nguồn.
+```powershell
+python -m dental_data process --topic <nhóm>          # all = lần lượt mọi nhóm
+python -m dental_data stats                           # (tùy chọn) thống kê + hình cho báo cáo, sau khi process
+```
+- Lệnh in bảng thống kê theo nguồn và theo nhãn nhóm.
+- Mở `data/<nhóm>/processed/chunks.csv` (Excel) để đọc các đoạn văn, và `rejected.jsonl` để xem bài bị loại cùng lý do.
+- Muốn đổi tham số (độ dài đoạn, độ chặt bộ lọc...) cho riêng một nhóm: mục `[process]` trong file cấu hình nhóm, xem
+  [Xử lý dữ liệu](#xử-lý-dữ-liệu-python--m-dental_data-process).
+
+### Kiểm tra
+```powershell
+python -m pytest                                      # chạy sau mỗi lần sửa config/ hoặc code
+```
+
+## Cấu trúc thư mục
+```
+config/
+  topics/<nhóm>.toml        mỗi nhóm một file: từ khóa, câu mẫu kiểm tra từ khóa [examples], tham số xử lý
+                            [process]
+  sources/<nguồn>.toml      mỗi nguồn một file: mỗi nhóm một mục [<nhóm>] gồm bài / truy vấn và tùy chọn
+  filters.toml              bộ lọc loại bài / năm của Europe PMC, dùng chung
+dental_data/                package Python, chạy bằng: python -m dental_data ...
+  cli.py                    dòng lệnh list / crawl / pack / unpack / process / stats
+  pack.py                   đóng gói / giải nén dữ liệu của một nguồn để trao đổi
+  settings.py  topics.py    đường dẫn, .env, phiên bản mã nguồn (commit); đọc config/topics/ + config/sources/, khớp từ khóa
+  http.py  text.py  storage.py  schema.py   tải trang, làm sạch văn bản, đọc/ghi JSONL, schema tài liệu
+  sources/                  mỗi nguồn một module, tự được nhận: qd3108, msd, nidcr, medlineplus, europepmc
+    __init__.py             tìm nguồn, các khai báo bắt buộc / tùy chọn của một module nguồn
+    base.py                 phần dùng chung: WebFetcher (robots.txt, giãn cách, cache), config_option, save_docs
+    _template.py            file mẫu cho nguồn mới (không được chạy)
+  pipeline/
+    process/                xử lý dữ liệu một nhóm, mỗi bước một file:
+      clean.py              chuẩn hóa, gọi clean_text của nguồn, bỏ mục tham khảo
+      filtering.py          gắn nhãn nhóm, loại bài Europe PMC lạc đề
+      dedup.py              khử trùng lặp tài liệu và đoạn
+      chunk.py              chia đoạn, chọn đoạn bài toàn văn
+      runner.py             ghép các bước, tham số mặc định (DEFAULTS), báo cáo
+    stats.py                thống kê mô tả + vẽ hình
+tests/                      pytest, chạy offline; tests/sources/test_template.py là test mẫu cho nguồn mới
+  fixtures/                 bản chụp cấu hình (topics/, sources/) cho test phần dùng chung; không sửa khi đổi cấu hình thật
+data/                       (không có trong git, tạo ra khi chạy)
+  <nhóm>/<nguồn>.jsonl      tài liệu đã crawl của một nhóm (+ .csv)
+  <nhóm>/processed/         đầu ra của process cho nhóm đó: chunks.jsonl là dataset fine-tune của nhóm
+  raw/<nguồn>/              HTML / XML / PDF gốc (cache dùng chung), để sửa parser hoặc dựng lại mà không phải tải lại
+  corpus_stats.json         đầu ra của stats
+```
+
+## Cấu hình nhóm: `config/topics/<id>.toml`
+
+File của nhóm chỉ chứa phần áp dụng cho mọi nguồn: tên, từ khóa, câu mẫu kiểm tra, tham số xử lý. Bài / truy vấn của
+nhóm ở từng nguồn nằm ở [Cấu hình nguồn](#cấu-hình-nguồn-configsourcesnguồntoml). Ví dụ `config/topics/hoi-mieng.toml`
+(rút gọn):
+
+```toml
+id = "hoi-mieng"                    # phải trùng tên file
+order = 5                           # thứ tự nhóm khi liệt kê / báo cáo
+name = "Hôi miệng"
+name_en = "Halitosis"
+keywords_vi = ['hôi miệng', 'hơi thở (hôi|có mùi)', ...]     # regex, không phân biệt hoa thường, có ranh giới từ
+keywords_en = ['halitosis', 'bad breath', 'oral malodou?r', ...]
+
+[examples]                          # câu mẫu kiểm tra từ khóa, chạy bằng python -m pytest
+match = ["Hơi thở hôi buổi sáng", "Halitosis and tongue coating", ...]
+no_match = []
+```
+
+Các khóa cấp gốc (`id` ... `keywords_en`) phải đứng **trước** mục `[...]` đầu tiên. Mục được phép:
+
+| Mục | Khóa | Giá trị |
+|---|---|---|
+| `[examples]` | `match`, `no_match` | câu phải khớp / không được khớp từ khóa của nhóm |
+| `[process]` | xem [Xử lý dữ liệu](#xử-lý-dữ-liệu-python--m-dental_data-process) | (tùy chọn) tham số xử lý riêng của nhóm |
+
+Mục nguồn (vd. `[msd]`) trong file nhóm bị báo lỗi: cấu hình nguồn chỉ nằm ở `config/sources/`.
+
+**Từ khóa** (`keywords_vi`, `keywords_en`):
+- Dùng ở bước `process` để:
+  - gắn nhãn tài liệu và đoạn văn;
+  - lọc bài Europe PMC lạc đề.
+- Viết trong nháy đơn `'...'` (chuỗi literal của TOML) để không phải escape dấu `\`.
+- **Phải đủ cụ thể.** "nhạy cảm" đơn lẻ khớp cả bài khớp thái dương hàm; "periodontitis" phải loại "apical periodontitis";
+  "cavity" phải loại "oral cavity". Ghi các ca dễ khớp nhầm vào mục `[examples]` của nhóm (`match` / `no_match`); sau
+  khi sửa, chạy `pytest`.
+- **Mỗi cụm trong truy vấn Europe PMC của nhóm phải có trong từ khóa của nhóm.** Nếu không, bài tìm được nhờ cụm đó có thể
+  bị bước `process` loại vì "lạc đề".
+
+## Cấu hình nguồn: `config/sources/<nguồn>.toml`
+
+Mỗi nguồn một file. Mỗi nhóm lấy dữ liệu từ nguồn này có một mục `[<id nhóm>]`; nhóm không
+có mục thì không dùng nguồn này. Khóa ở cấp gốc (trước mục đầu tiên) là tùy chọn mặc định cho mọi nhóm, mục của nhóm ghi
+đè. Ví dụ `config/sources/europepmc.toml` (rút gọn):
+
+```toml
+[sau-rang]
+filter = "base"                     # tùy chọn: tên bộ lọc trong config/filters.toml, mặc định "base"
+queries = ['TITLE_ABS:"dental caries" OR TITLE_ABS:"tooth decay" ...', ...]
+
+[hoi-mieng]
+filter = "with-trials"
+queries = ['TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" ...']
+```
+
+| File | Khóa trong mục `[<nhóm>]` | Giá trị |
+|---|---|---|
+| `msd.toml` | `articles` | đường dẫn bài sau `/vi/professional/rối-loạn-nha-khoa/` |
+| `medlineplus.toml` | `topics` | title của health topic |
+| `qd3108.toml` | `diseases` | số thứ tự bệnh trong QĐ 3108 (1-57) |
+| `nidcr.toml` | `pages` | đường dẫn sau `https://www.nidcr.nih.gov/health-info/` |
+| `europepmc.toml` | `queries`, `filter` | danh sách truy vấn Europe PMC; tên bộ lọc (tùy chọn) |
+| `<nguồn mới>.toml` | `CONFIG_KEY` và các khóa trong `OPTIONS` của module nguồn | xem đầu file `dental_data/sources/<nguồn>.py` |
+
+`python -m dental_data list` cảnh báo file cấu hình không có crawler tương ứng (vd. gõ sai `europmc.toml`) và khóa không có
+trong `CONFIG_KEY` / `OPTIONS` (vd. gõ sai `artcles`); mục mang id nhóm không tồn tại (vd. `[sau-rangg]`) bị báo lỗi ngay khi
+đọc cấu hình. Lệnh `crawl` dừng nguồn có khóa sai.
+
+`config/filters.toml` chứa các bộ lọc Europe PMC (`base`, `systematic`, `with-trials`):
+```toml
+[europepmc]
+base = '(PUB_TYPE:"review" OR ...) AND HAS_ABSTRACT:y AND LANG:eng AND (PUB_YEAR:[2010 TO 2026])'
+systematic = '...'
+with-trials = '...'
+```
+
+**Bài chọn lọc**:
+- Một bài khai báo ở nhiều nhóm được ghi vào thư mục của từng nhóm; HTML/XML gốc chỉ tải một lần (cache `data/raw/`).
+- Một số bài nằm trong nhóm để phục vụ chẩn đoán phân biệt. Ví dụ: MSD "Viêm tủy" và QĐ 3108 số 10, 11 ở nhóm `e-buot`, vì
+  không nguồn tiếng Việt nào có bài riêng về ê buốt.
+
+**Bộ lọc Europe PMC.** Cả ba bộ đều chỉ lấy bài tiếng Anh, có abstract; kết quả sắp theo số trích dẫn.
+
+| Bộ lọc | Loại bài | Năm | Nhóm dùng | Lý do |
+|---|---|---|---|---|
+| `base` | review, systematic review, practice guideline | 2010–2026 | sau-rang, viem-loi | |
+| `systematic` | systematic review, meta-analysis, practice guideline | 2010–2026 | viem-quanh-rang | Bỏ review tường thuật: truy vấn "periodontitis" kéo về nhiều review cơ chế / vật liệu |
+| `with-trials` | như `base` + RCT, clinical trial | 2000–2026 | e-buot, hoi-mieng | Nhóm có ít bài tổng quan |
+
+### Sửa cấu hình xong thì chạy lại gì
+
+| Đã sửa | Chạy lại |
+|---|---|
+| Bài trong `msd.toml` / `nidcr.toml` / `medlineplus.toml` / `qd3108.toml` | `crawl <nguồn> --topic <nhóm>` (file của nguồn được ghi lại theo cấu hình mới) |
+| **Thêm** truy vấn trong `europepmc.toml` | `crawl europepmc --topic <nhóm> --fulltext` (chỉ tải bài mới) |
+| **Sửa / bỏ** truy vấn, hoặc đổi `filter` | `crawl europepmc --topic <nhóm> --fresh --fulltext` (dựng lại file, bỏ bài không còn khớp) |
+| Tùy chọn của một nguồn (khóa trong `OPTIONS`) | `crawl <nguồn> --topic <nhóm>` (Europe PMC: thêm `--fresh`) |
+| Từ khóa trong `config/topics/<nhóm>.toml` | Không cần crawl lại; `process --topic all` (nhãn phụ của mọi nhóm và bộ lọc bài lạc đề tự cập nhật) |
+| Mục `[process]` | `process --topic <nhóm>` |
+| Mục `[examples]` | Không cần chạy gì ngoài `pytest` |
+| Bất kỳ thay đổi nào ở trên | Sau cùng chạy `pytest`: kiểm tra từng file cấu hình nguồn (khóa, kiểu) và câu mẫu `[examples]` của từng nhóm. Không phải sửa file test nào |
+
+## Mở rộng
+
+### Thêm nguồn mới
+Một nguồn gồm ba file:
+
+| File | Nội dung |
+|---|---|
+| `dental_data/sources/<nguồn>.py` | crawler: cách tải và phân tích trang, làm sạch riêng của nguồn |
+| `config/sources/<nguồn>.toml` | mỗi nhóm dùng nguồn này một mục `[<id nhóm>]`: danh sách bài / truy vấn, tùy chọn |
+| `tests/sources/test_<nguồn>.py` | test của crawler, chạy offline trên HTML mẫu |
+
+Chương trình tự nhận mọi module trong `dental_data/sources/` (trừ `base.py` và file bắt đầu bằng `_`); bước xử lý, thống
+kê và test đọc thông tin của nguồn từ các khai báo trong module, nên thêm nguồn không phải sửa file nào khác.
+
+1. Chép `dental_data/sources/_template.py` thành `dental_data/sources/<tên_nguồn>.py`, làm theo hướng dẫn ở đầu file. `NAME`
+   phải trùng tên file (dấu `_` thành `-`): `nha_khoa_abc.py` → `NAME = "nha-khoa-abc"`.
+2. Tạo `config/sources/<NAME>.toml`, mỗi nhóm bệnh lấy dữ liệu từ nguồn này một mục `[<id nhóm>]` (xem
+   [Cấu hình nguồn](#cấu-hình-nguồn-configsourcesnguồntoml)).
+3. Chép `tests/sources/test_template.py` thành `tests/sources/test_<tên_nguồn>.py`, thay HTML mẫu bằng HTML thật.
+4. `python -m pytest`, `python -m dental_data list` (nguồn mới phải hiện ra cùng các nhóm dùng nó, không có `[warn]`),
+   rồi `python -m dental_data crawl <NAME> --topic all`.
+
+| Khai báo | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `NAME` | có | tên nguồn = tên file (dấu `_` thành `-`) = `config/sources/<NAME>.toml` = tên file `data/<nhóm>/<NAME>.jsonl` |
+| `HELP` | có | mô tả một dòng cho `--help` |
+| `CONFIG_KEY` | có | khóa danh sách chính trong mỗi mục `[<nhóm>]` của `config/sources/<NAME>.toml` (vd. `articles`, `pages`, `queries`) |
+| `GROUP` | có | loại nguồn: `vi` (tiếng Việt), `en-web` (tiếng Anh phổ thông), `article` (bài báo khoa học). Dùng để chia nhóm trên hình thống kê |
+| `add_arguments(p)`, `run(args, topic)` | có | tham số dòng lệnh riêng; crawl cho một nhóm và ghi `data/<nhóm>/<NAME>.jsonl` |
+| `LABEL` | không | tên hiển thị trên hình và ở `list` (mặc định `NAME`) |
+| `OPTIONS` | không | `{khóa: giá trị mặc định}`: tùy chọn đặt được trong `config/sources/<NAME>.toml`, đọc bằng `config_option(topic, NAME, OPTIONS, khóa)` |
+| `clean_text(text)` | không | làm sạch riêng của nguồn ở bước `process` (bỏ trích dẫn, dòng rác...), chạy sau phần chuẩn hóa chung |
+
+- Module thiếu khai báo bắt buộc, `NAME` khác tên file hoặc `GROUP` sai bị bỏ qua kèm `[warn]`, các nguồn khác vẫn chạy.
+- Nguồn mới đứng sau 5 nguồn có sẵn trong thứ tự ưu tiên khi khử trùng lặp đoạn (xem bước 5 ở
+  [Xử lý dữ liệu](#xử-lý-dữ-liệu-python--m-dental_data-process)).
+- Mỗi nguồn có cách cào riêng (HTML, API, file XML, PDF...), nằm gọn trong crawler của nguồn. Trong một nguồn, cách cào có
+  thể khác nhau giữa các nhóm bằng tùy chọn (`OPTIONS`): đặt ở cấp gốc của `config/sources/<nguồn>.toml` thì áp dụng cho mọi
+  nhóm, đặt trong mục `[<nhóm>]` thì chỉ áp dụng cho nhóm đó. Ví dụ có sẵn: `filter` của Europe PMC.
+- Hai crawler khác tên cho cùng một trang tạo ra hai nguồn riêng; bước khử trùng lặp không gộp bài giữa hai nguồn khác tên.
+
+### Thêm nhóm bệnh mới
+1. Chép file của một nhóm có sẵn thành `config/topics/<id>.toml`. Sửa `id` (phải trùng tên file), `order`, `name`, `name_en`,
+   từ khóa, và mục `[examples]` (cần ít nhất một câu `match`).
+2. Thêm mục `[<id>]` vào `config/sources/<nguồn>.toml` của mỗi nguồn có bài cho nhóm mới.
+3. `python -m pytest`, `python -m dental_data list`, rồi crawl như bình thường (`crawl <nguồn> --topic <id>`).
+4. Từ khóa của nhóm mới cũng dùng để gắn nhãn phụ cho đoạn văn của các nhóm khác, nên chạy lại `process --topic all`
+   (không cần crawl lại).
+
+## Các nguồn
+
+| Nguồn | Nội dung lấy | Ngôn ngữ | Giấy phép |
+|---|---|---|---|
+| `msd` | MSD Manuals bản chuyên gia, các bài trong mục Rối loạn Nha khoa | vi | Bản quyền Merck, chỉ học tập / nghiên cứu |
+| `medlineplus` | MedlinePlus health topics: Tooth Decay, Dental Health, Gum Disease, Bad Breath | en | ODbL 1.0 |
+| `europepmc` | Europe PMC (chứa toàn bộ PubMed): 2–3 truy vấn mỗi nhóm, bộ lọc loại bài theo nhóm, toàn văn bài OA | en | Tùy bài (trường `license`) |
+| `qd3108` | QĐ 3108/QĐ-BYT, các bệnh khai báo theo nhóm | vi | Văn bản hành chính nhà nước, ghi nguồn BYT |
+| `nidcr` | NIDCR /health-info: tooth decay, fluoride, sealants, gum disease, oral hygiene | en | Public domain, ghi nguồn |
+
+Kết quả của mọi nguồn: `data/<nhóm>/<nguồn>.jsonl`. Thêm nguồn mới: xem [Thêm nguồn mới](#thêm-nguồn-mới).
+
+## Crawl: chạy lại
+
+- Mỗi lần chạy xử lý một nhóm (`--topic <nhóm>`) hoặc lần lượt mọi nhóm (`--topic all`); file của nhóm khác không bị đụng.
+- **MSD, NIDCR:**
+  - Đọc lại HTML đã lưu trong `data/raw/` thay vì tải lại; `--refresh` để tải lại.
+  - File JSONL của nhóm được ghi lại toàn bộ, nên sửa cấu hình xong chạy lại là danh sách bài được cập nhật.
+- **QĐ 3108, MedlinePlus:** ghi lại toàn bộ file của nhóm mỗi lần chạy; dùng file đã tải trong `data/raw/` nếu có.
+- **robots.txt:** MSD và NIDCR kiểm tra robots.txt trước khi tải. Không đọc được thì dừng.
+
+### Europe PMC: chạy lại và dựng lại
+- **Không bao giờ tải trùng trong một nhóm.** `--max` (mặc định 300) là số bài **mới** tối đa mỗi truy vấn. Bài đã có trong
+  `data/<nhóm>/europepmc.jsonl` (theo id) được bỏ qua và không tính vào giới hạn.
+- **Mỗi lần chạy lại cùng lệnh** lấy thêm tối đa 300 bài kế tiếp theo thứ hạng.
+  - Thứ hạng mặc định theo số trích dẫn, nên các lần sau lấy bài ít trích dẫn hơn.
+  - `--sort "P_PDATE_D desc"` để ưu tiên bài mới xuất bản.
+  - `--max 0` lấy hết trong một lần.
+  - Hết kết quả thì log ghi `đã hết kết quả`.
+- **Log mỗi truy vấn:** `[query] e-buot: +300 bài mới (bỏ qua 120 đã có)`.
+- **Bài khớp truy vấn của nhiều nhóm** có mặt trong file của từng nhóm; toàn văn chỉ tải một lần (cache `data/raw/europepmc/`).
+- **`--fresh` dựng lại file của nhóm** theo cấu hình hiện tại. Dùng sau khi sửa / bỏ truy vấn hoặc đổi bộ lọc, để bài không
+  còn khớp bị bỏ đi.
+  - Crawler ghi vào file tạm `europepmc.jsonl.new`, chạy xong mới thay file cũ. Bị ngắt thì dữ liệu cũ còn nguyên; chạy lại
+    đúng lệnh.
+  - Toàn văn đã tải được đọc lại từ `data/raw/europepmc/`, nên chủ yếu chỉ tốn các request tìm kiếm.
+  ```powershell
+  python -m dental_data crawl europepmc --topic viem-quanh-rang --fresh --fulltext
+  ```
+- **Thử một truy vấn mới** trước khi đưa vào cấu hình (`--query` thay cho truy vấn của nhóm, chỉ dùng với một nhóm). Truy
+  vấn đặt trong nháy đơn, bên trong dùng nháy kép. Kết quả được ghi nối vào file của nhóm: muốn bỏ thì chạy lại `--fresh`.
+  ```powershell
+  python -m dental_data crawl europepmc --topic e-buot --query 'TITLE_ABS:"dentin hypersensitivity" AND TITLE_ABS:"laser"' --max 50
+  ```
+
+## Định dạng dữ liệu
+
+**Tài liệu** (`data/<nhóm>/<nguồn>.jsonl`, `data/<nhóm>/processed/documents.jsonl`), mỗi dòng:
+```
+id, source, url, title, lang, license, topics[], sections[{heading, level, text}], full_text, fetched_at, crawl_commit, ...
+```
+- `crawl_commit`: mã commit git của mã nguồn lúc crawl (hậu tố `-dirty` nếu có file sửa chưa commit; rỗng nếu máy không
+  có git). Tài liệu crawl trước khi có trường này không có `crawl_commit`.
+- Trong `data/<nhóm>/<nguồn>.jsonl`, `topics` chỉ có một phần tử là nhóm đó. Sau `process`, `topics` có thêm các nhóm
+  khác mà bài nói tới.
+- Trường riêng của Europe PMC: `pmid, pmcid, doi, journal, year, authors, publication_types, mesh_terms, keywords,
+  is_open_access, cited_by, has_fulltext, query` (truy vấn tìm ra bài), `filter` (tên bộ lọc đã dùng).
+- Mã `id`: `msd-sau-rang`, `medlineplus-266`, `epmc-MED-12345`, `qd3108-09`, `nidcr-gum-disease`.
+- `heading` ở QĐ 3108 và Europe PMC mang cả đường dẫn cha
+  (`III. CHẨN ĐOÁN > 1. Viêm tủy có hồi phục > 1.1. Chẩn đoán xác định`), để mỗi mục tự đủ ngữ cảnh khi chia đoạn.
+- File `.csv` cùng tên: mỗi dòng là một mục.
+
+## Xử lý dữ liệu: `python -m dental_data process`
+
+Bước này biến dữ liệu crawl của một nhóm thành các đoạn văn (chunk) dùng cho RAG và fine-tune embedding.
+- Đọc `data/<nhóm>/<nguồn>.jsonl` của mọi nguồn có dữ liệu, không sửa dữ liệu đã crawl.
+- Mỗi lần chạy dựng lại toàn bộ `data/<nhóm>/processed/` của nhóm đó; nhóm khác không bị đụng. Crawl thêm xong chỉ cần chạy
+  lại.
+
+```powershell
+python -m dental_data process --topic hoi-mieng                       # một nhóm
+python -m dental_data process --topic all                             # lần lượt mọi nhóm
+python -m dental_data process --topic e-buot --max-chars 2000         # thử tham số khác, không sửa cấu hình
+```
+
+**Tham số**: thứ tự ưu tiên là tham số dòng lệnh > mục `[process]` trong `config/topics/<nhóm>.toml` > mặc định
+(`DEFAULTS` trong `dental_data/pipeline/process/runner.py`). Thử bằng dòng lệnh, ưng thì ghi vào `[process]` của nhóm để
+lần sau (và người khác) chạy ra cùng kết quả. Cuối mỗi file cấu hình nhóm có sẵn mẫu, bỏ dấu `#` để dùng:
+```toml
+[process]
+max_chars = 1200          # đoạn ngắn hơn mặc định
+min_topic_hits = 1        # lọc Europe PMC lỏng hơn
+```
+
+| Khóa trong `[process]` | Dòng lệnh | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `max_chars` | `--max-chars` | 1600 | độ dài tối đa một đoạn (ký tự) |
+| `min_chars` | `--min-chars` | 400 | mục ngắn hơn được gộp với mục kế tiếp |
+| `overlap` | `--overlap` | 200 | số ký tự chồng lấn khi cắt mục dài |
+| `min_topic_hits` | `--min-topic-hits` | 2 | Europe PMC: số lần abstract phải nhắc nhóm khi tiêu đề không khớp |
+| `min_body_density` | `--min-body-density` | 5.0 | bài toàn văn có tiêu đề lạc đề: dưới mức này (lần / 10.000 ký tự) chỉ giữ abstract; 0 = tắt |
+| `max_chunks_per_doc` | `--max-chunks-per-doc` | 40 | số đoạn tối đa mỗi bài toàn văn; 0 = không giới hạn |
+| `keep_methods` | `--keep-methods` / `--no-keep-methods` | `false` | giữ mục Methods của Europe PMC |
+
+Sai tên khóa hoặc sai kiểu giá trị (vd. `max_chars = "1200"`) thì lệnh dừng và báo đúng file, đúng khóa.
+
+Các bước (mỗi bước một file trong `dental_data/pipeline/process/`):
+1. **Làm sạch** (`clean.py`, mọi nguồn):
+   - Unicode NFC, bỏ ký tự ẩn, thẻ HTML, thực thể `&lt;`.
+   - Chuẩn hóa gạch đầu dòng về `- `.
+   - Bỏ dòng bản quyền ảnh `©` và hàng bảng rỗng.
+   - Làm sạch riêng của nguồn: hàm `clean_text` trong module nguồn (`dental_data/sources/<nguồn>.py`). Europe PMC bỏ trích
+     dẫn `[1, 2]`, `(3, 5, 7–9)`, `(Table 2)`, `(Smith et al. 2019)` và câu bản quyền cuối abstract; MSD bỏ mục lục đầu
+     bài; MedlinePlus bỏ dòng ghi cơ quan nguồn.
+2. **Lọc mục** (`clean.py`): bỏ tài liệu tham khảo, lời cảm ơn, tài trợ, xung đột lợi ích... Bỏ cả mục Methods của Europe
+   PMC (trừ khi `keep_methods`).
+3. **Gắn nhãn tài liệu** (`filtering.py`): nhãn từ crawler ∪ các nhóm có từ khóa khớp tiêu đề hoặc MeSH/keyword.
+4. **Lọc bài Europe PMC lạc đề** (`filtering.py`): bài chỉ được giữ trong dataset của nhóm khi có bằng chứng về chính nhóm
+   đó: tiêu đề khớp từ khóa của nhóm, hoặc abstract khớp ít nhất `min_topic_hits` (mặc định 2) lần, hoặc MeSH/keyword khớp
+   và abstract nhắc nhóm ít nhất 1 lần. Ví dụ bài tìm được qua truy vấn của `sau-rang` nhưng chỉ nói về hôi miệng bị loại
+   khỏi dataset `sau-rang`. Nhãn của bài được giữ cũng xác minh theo cách này cho mọi nhóm.
+5. **Khử trùng lặp** (`dedup.py`): gộp bài cùng `id`, cùng DOI (kể cả `.pub2`, `.pub3` của Cochrane) hoặc cùng tiêu đề, gộp
+   luôn nhãn. Đoạn văn giống hệt nhau chỉ giữ một; nguồn đứng trước trong thứ tự ưu tiên (`qd3108`, `msd`, `nidcr`,
+   `medlineplus`, `europepmc`, rồi nguồn mới theo tên) được giữ.
+6. **Chia đoạn** (`chunk.py`) theo mục:
+   - Mục dài hơn `max_chars` được cắt theo đoạn văn rồi theo câu, chồng lấn `overlap` ký tự.
+   - Mục ngắn hơn `min_chars` được gộp với mục kế tiếp.
+   - Mỗi đoạn mang nhãn tài liệu ∪ các nhóm được nhắc trong chính đoạn đó. Ví dụ: đoạn về ê buốt trong bài sâu răng có cả
+     `sau-rang` và `e-buot`.
+7. **Bài Europe PMC toàn văn** (`filtering.py`, `chunk.py`):
+   - Tiêu đề không khớp nhóm nào và thân bài nhắc nhóm ít hơn `min_body_density` lần / 10.000 ký tự: chỉ giữ abstract.
+   - Tiêu đề không khớp nhóm nào: bỏ các đoạn thân bài không nhắc nhóm nào.
+   - Mỗi bài tối đa `max_chunks_per_doc` đoạn, ưu tiên abstract rồi đến đoạn nhắc nhóm nhiều nhất.
+
+Đầu ra `data/<nhóm>/processed/`:
+
+| File | Nội dung |
+|---|---|
+| `chunks.jsonl` (+ `.csv`) | Các đoạn văn: dataset fine-tune mô hình embedding của nhóm |
+| `documents.jsonl` | Tài liệu sau làm sạch, gắn nhãn, lọc |
+| `rejected.jsonl` | Bài bị loại kèm `reason`, `topics`, `query`, dùng để rà lại bộ lọc và truy vấn |
+| `process_report.json` | Nhóm, tham số đã dùng, số liệu từng bước của lần chạy (theo nguồn, theo nhãn nhóm, lý do loại, số mục/đoạn bị bỏ); phiên bản mã nguồn lúc xử lý (`process_commit`) và lúc crawl (`crawl_commits`), cấu hình nguồn của nhóm (`source_config`) |
+
+Mỗi dòng `chunks.jsonl`:
+```
+id            qd3108-09#002  (= doc_id#số thứ tự)
+doc_id, source, url, lang, license, title
+topics        ["sau-rang", "e-buot"]
+heading       III. CHẨN ĐOÁN > 2. Chẩn đoán phân biệt  (rỗng = phần mở đầu bài)
+text          nội dung đoạn, chưa kèm tiêu đề
+chars         số ký tự của text
+hash          16 ký tự đầu của sha1(text), không đổi khi nội dung không đổi
+```
+Khi embed hoặc đưa vào prompt, nên ghép ngữ cảnh: `f"{title} > {heading}\n{text}"`.
+
+**Sửa một bước xử lý**: sửa đúng file của bước đó, thêm test vào `tests/test_process.py`, chạy `pytest`, rồi
+`process --topic all` và so `process_report.json` trước / sau để thấy thay đổi ảnh hưởng tới nhóm nào. Luật làm sạch chỉ áp dụng cho một nguồn thì
+đặt trong `clean_text` của nguồn đó, không đặt trong `clean.py`.
+
+## Thống kê mô tả: `python -m dental_data stats`
+
+Đọc `data/<nhóm>/processed/` của mọi nhóm đã chạy `process` (nhóm chưa chạy được báo `[skip]`), rồi tạo hai loại đầu ra:
+- `data/corpus_stats.json`: số liệu theo nguồn, nhóm, loại bài, năm, giấy phép, độ dài đoạn. Số liệu từng nhóm lấy từ
+  dataset của nhóm đó; số liệu toàn kho đếm mỗi bài một lần dù bài có mặt ở nhiều nhóm.
+- `data_pipeline/docs/figures/`: 3 hình (PNG 300 dpi và PDF) cho báo cáo. Phần vẽ hình cần `matplotlib`; thêm `--no-figures` để
+  bỏ qua. Hình 1 chia đoạn văn theo loại nguồn (`GROUP` của từng module nguồn: tiếng Việt, tiếng Anh phổ thông, bài báo
+  toàn văn / chỉ abstract), tên nguồn trong chú thích lấy từ `LABEL`; nguồn mới tự vào đúng nhóm.
+
+Chạy lại sau mỗi lần `process`.
+
+## Tham số các lệnh
+
+Xem đầy đủ bằng `--help`, ví dụ `python -m dental_data crawl europepmc --help`.
+
+**Mọi lệnh `crawl <nguồn>`, `crawl all` và `process`**: `--topic <nhóm>` (bắt buộc) chọn một nhóm, `--topic all` = lần lượt mọi
+nhóm.
+
+`python -m dental_data list`: liệt kê nhóm -> nguồn dùng cho nhóm và nguồn -> nhóm dùng nguồn, không có tham số.
+
+| Lệnh | Tham số | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `crawl all` | `--fulltext` | tắt | Europe PMC: tải toàn văn bài OA |
+| | `--max N` | 300 | Europe PMC: số bài mới tối đa mỗi truy vấn |
+| `crawl msd` / `crawl nidcr` | `--delay S` | 2,5 / 2,0 | giây nghỉ giữa các request |
+| | `--refresh` | tắt | tải lại cả bài đã có HTML trong `data/raw/` |
+| | `--ignore-missing-robots` | tắt | vẫn chạy khi không đọc được robots.txt |
+| `crawl qd3108` | `--refresh` | tắt | tải lại trang vnras |
+| | `--no-pdf` | tắt | không tải PDF gốc |
+| `crawl medlineplus` | (không có) | | |
+| `crawl europepmc` | `--max N` | 300 | số bài **mới** tối đa mỗi truy vấn; 0 = lấy hết |
+| | `--fresh` | tắt | dựng lại file của nhóm theo cấu hình hiện tại |
+| | `--fulltext` | tắt | tải toàn văn bài OA có giấy phép trong `--licenses` |
+| | `--licenses` | `cc0,cc by,cc by-sa,cc by-nc,cc by-nc-sa` | giấy phép được lấy toàn văn (mặc định loại `-nd`) |
+| | `--sort` | `CITED desc` | `P_PDATE_D desc` = mới xuất bản trước; `''` = mặc định của Europe PMC |
+| | `--query Q` | | truy vấn riêng (lặp lại được), thay truy vấn của nhóm; chỉ dùng với một nhóm |
+| | `--filter F` | bộ lọc của nhóm | bộ lọc dùng cho mọi truy vấn; `''` = không lọc |
+| | `--delay S` | 0,2 | giây nghỉ giữa các request |
+| `process` | `--topic <nhóm>` | (bắt buộc) | nhóm cần xử lý; `all` = lần lượt mọi nhóm |
+| | `--max-chars`, `--min-chars`, `--overlap`, `--min-topic-hits`, `--min-body-density`, `--max-chunks-per-doc`, `--keep-methods` | mục `[process]` của nhóm, rồi mặc định | xem bảng ở [Xử lý dữ liệu](#xử-lý-dữ-liệu-python--m-dental_data-process) |
+| `stats` | `--no-figures` | tắt | chỉ ghi `corpus_stats.json`, không vẽ hình |
+| `pack <nguồn>` | `--with-raw` | tắt | kèm HTML / XML / PDF gốc trong `data/raw/<nguồn>/` vào `data/packs/<nguồn>.zip` |
+| `unpack <file.zip>` | (không có) | | giải nén gói vào `data/` |
+
+## Xử lý sự cố
+
+| Thông báo | Cách xử lý |
+|---|---|
+| `không đọc được .../robots.txt - dừng để an toàn` | Kiểm tra mạng. Nếu chắc chắn trang cho phép crawl thì thêm `--ignore-missing-robots` |
+| `nhóm không tồn tại: ...` | Sai id trong `--topic`. Các id đúng in ở cuối thông báo, hoặc xem `python -m dental_data list` |
+| `nhóm ... chưa dùng nguồn ...` | `config/sources/<nguồn>.toml` chưa có mục `[<nhóm>]`; thêm mục nếu nguồn có bài cho nhóm đó |
+| `không nhóm nào dùng nguồn ...` | `config/sources/<nguồn>.toml` chưa có hoặc chưa có mục nhóm nào |
+| `--query chỉ dùng với --topic <một nhóm>` | Khi dùng `--query` phải chọn đúng một nhóm |
+| `config/sources/europepmc.toml [...]: filter = ... không có trong config/filters.toml` | Sai tên bộ lọc trong mục của nhóm |
+| `config/sources/<nguồn>.toml [...]: không có khóa ...` / `... sai kiểu` | Gõ sai tên khóa hoặc sai kiểu giá trị; khóa đúng in ở cuối thông báo |
+| `...toml: không có nhóm [...]` | Mục trong file cấu hình nguồn mang id nhóm không tồn tại (gõ sai id?) |
+| `mục [...] không thuộc file nhóm` | Cấu hình nguồn đặt nhầm trong `config/topics/<nhóm>.toml`; chuyển sang `config/sources/<nguồn>.toml`, mục `[<nhóm>]` |
+| `id = ... phải trùng tên file` / `thiếu hoặc rỗng trường ...` / `không đọc được ...` | Sửa file cấu hình được nêu trong thông báo (lỗi cú pháp TOML, thiếu trường) |
+| `[warn] bỏ qua nguồn ....py ...` | File nguồn bị bỏ qua (lỗi cú pháp, thiếu khai báo bắt buộc, `NAME` khác tên file, `GROUP` sai); các nguồn khác vẫn chạy. Sửa file theo `sources/_template.py` |
+| `[warn] ...: không có crawler cho config/sources/....toml` | Tên file cấu hình nguồn không khớp crawler nào (gõ sai tên file?) |
+| `[...] ... phải là danh sách [...]` | Viết nhầm `articles = "a"`, cần `articles = ["a"]` |
+| `regex lỗi trong từ khóa ...` | Sửa từ khóa trong file cấu hình nhóm (thiếu ngoặc, ký tự đặc biệt chưa escape) |
+| `[warn] không có chủ đề tiếng Anh '...'` | Tên chủ đề trong `config/sources/medlineplus.toml` sai chính tả |
+| `[warn] bỏ qua ...: không có trong sitemap NIDCR` | Đường dẫn NIDCR sai hoặc trang đã bị gỡ |
+| `[warn] toàn văn PMC...: too many 500 error` | Lỗi máy chủ Europe PMC. Bài vẫn được lưu, chỉ thiếu toàn văn |
+| `[process] không có tham số ...` / `[process] ... không hợp lệ` | Sai tên khóa hoặc kiểu giá trị trong mục `[process]` của file cấu hình nhóm; tên khóa đúng in ở cuối thông báo |
+| `[skip] ...: chưa có dữ liệu crawl` | Nhóm chưa có `data/<nhóm>/<nguồn>.jsonl`; chạy `crawl` (hoặc `unpack` gói của các nguồn) trước `process` |
+| `chưa có dữ liệu của nguồn ...` (khi `pack`) | Chưa crawl nguồn đó trên máy này |
+| Tiếng Việt in ra bị lỗi font | Dùng Windows Terminal hoặc PowerShell 7 |
+
+## Kiểm thử
+```powershell
+python -m pytest
+```
+Test chạy offline, gồm:
+- cấu hình thật: mỗi file `config/sources/<nguồn>.toml` một test (khóa, kiểu, danh sách không rỗng), mỗi nhóm một test
+  `[process]` và các câu mẫu `[examples]`;
+- đọc cấu hình (`config/topics/` + `config/sources/`, khóa mặc định cấp gốc, lỗi id nhóm) trên thư mục tạm;
+- parser của từng nguồn (fixture HTML/XML nhỏ);
+- crawler Europe PMC với API giả (`--max`, `--fresh`, bộ lọc của nhóm, bài thuộc hai nhóm, cache toàn văn);
+- tự nhận module nguồn, file mẫu `_template.py`;
+- gắn nhãn, lọc, khử trùng lặp, chia đoạn; tham số `[process]` của nhóm; chạy `process` cho một nhóm với dữ liệu giả;
+- CLI (`--topic`, `list`, `crawl all`, `process`, `pack` / `unpack`).
+
+Test của phần dùng chung đọc bản chụp cấu hình trong `tests/fixtures/` (`topics/`, `sources/`), không đọc cấu hình thật.
+
+## Lưu ý từng nguồn
+- **MSD**:
+  - Tiếng Việt chỉ còn bản chuyên gia; bản phổ thông `/vi/home` chuyển hướng.
+  - Không có bài riêng về ê buốt (cả bản tiếng Anh).
+  - Đường dẫn bài xem trong sitemap `/vi/sitemaps/professional-topic.xml.gz`.
+- **MedlinePlus**:
+  - Chỉ dùng health topics (ODbL). Không có chủ đề riêng cho ê buốt.
+  - Bách khoa MedlinePlus (`/ency/`) thuộc bản quyền A.D.A.M. nên không dùng.
+- **Europe PMC**:
+  - Truy vấn dùng `TITLE_ABS`, vì trường `MESH` cho kết quả thiếu và nhiễu.
+  - Toàn văn chỉ lấy với giấy phép trong `--licenses` (mặc định loại `-nd`, No Derivatives).
+  - Abstract của bài không Open Access thuộc bản quyền nhà xuất bản, chỉ dùng cho nghiên cứu.
+  - Không gọi trực tiếp PubMed (NCBI E-utilities), vì Europe PMC đã chứa toàn bộ PubMed.
+- **QĐ 3108**:
+  - Đọc bản HTML do vnras.com đăng lại, vì PDF trích xuất bị lỗi font ("ƣ").
+  - PDF gốc lưu ở `data/raw/qd3108/qd3108.pdf` để đối chiếu.
+  - Không có bài riêng về hôi miệng.
+
+## Lưu ý pháp lý
+Nội dung MSD thuộc bản quyền Merck & Co., Inc., chỉ dùng cá nhân, học tập hoặc nghiên cứu nội bộ. Dùng thương mại hoặc
+đăng lại cần xin phép. Các nguồn khác xem cột giấy phép ở trên và trường `license` trong dữ liệu.

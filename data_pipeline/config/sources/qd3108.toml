@@ -1,0 +1,17 @@
+# QĐ 3108/QĐ-BYT: các bệnh lấy cho từng nhóm.
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   diseases = số thứ tự bệnh trong QĐ 3108/QĐ-BYT (1-57)
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
+
+[sau-rang]
+# 5 viêm tủy răng sữa, 12 viêm quanh cuống: biến chứng của sâu răng không điều trị
+diseases = [4, 5, 9, 12]
+
+[viem-loi]
+diseases = [6, 8]
+
+[viem-quanh-rang]
+diseases = [7, 52]  # 52 viêm quanh implant
+
+[e-buot]
+diseases = [5, 10, 11]

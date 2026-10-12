@@ -1,0 +1,13 @@
+# NIDCR /health-info (en): các trang lấy cho từng nhóm.
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   pages = đường dẫn trang sau https://www.nidcr.nih.gov/health-info/
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
+
+[sau-rang]
+pages = ["tooth-decay", "tooth-decay/more-info/tooth-decay-process", "fluoride", "dental-sealants", "oral-hygiene"]
+
+[viem-loi]
+pages = ["gum-disease", "gum-disease/ask-the-expert", "oral-hygiene"]
+
+[viem-quanh-rang]
+pages = ["gum-disease", "gum-disease/ask-the-expert"]

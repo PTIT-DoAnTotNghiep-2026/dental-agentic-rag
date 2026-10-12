@@ -1,0 +1,18 @@
+# BẢN CHỤP cấu hình nguồn dùng cho test bộ máy. KHÔNG sửa khi đổi cấu hình thật trong config/sources/.
+
+# MedlinePlus health topics (en): các chủ đề lấy cho từng nhóm.
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   topics = tên chủ đề (title) trong file XML health topics: https://medlineplus.gov/xml.html
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
+
+[sau-rang]
+topics = ["Tooth Decay", "Dental Health"]
+
+[viem-loi]
+topics = ["Gum Disease", "Dental Health"]
+
+[viem-quanh-rang]
+topics = ["Gum Disease"]
+
+[hoi-mieng]
+topics = ["Bad Breath"]

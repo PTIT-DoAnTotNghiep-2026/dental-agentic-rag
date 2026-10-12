@@ -1,0 +1,56 @@
+# Cấu hình nhóm Ê buốt răng: từ khóa, tham số xử lý, câu mẫu kiểm tra; áp dụng cho mọi nguồn.
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nhóm".
+#
+# keywords_vi / keywords_en
+#   Regex Python, khớp không phân biệt hoa thường, tự có ranh giới từ (\b) ở hai đầu. Viết trong '...' (chuỗi literal
+#   của TOML) để không phải escape dấu \. Dùng để gắn nhãn tài liệu / đoạn văn và lọc bài lạc đề ở bước process.
+#   Từ khóa phải đủ cụ thể: "nhạy cảm" đơn lẻ khớp cả bài khớp thái dương hàm; "periodontitis" phải loại
+#   "apical periodontitis" (bệnh tủy-cuống); "cavity" phải loại "oral cavity".
+# [examples]     câu mẫu kiểm tra từ khóa của nhóm (match / no_match), chạy bằng python -m pytest
+# [process]      (tùy chọn) tham số xử lý riêng của nhóm, ghi đè giá trị mặc định; mẫu ở cuối file
+#
+# Nhóm lấy bài / truy vấn nào ở mỗi nguồn nằm trong file của nguồn: config/sources/<nguồn>.toml, mục [e-buot].
+
+id = "e-buot"
+order = 4
+name = "Ê buốt răng"
+name_en = "Dentin hypersensitivity"
+keywords_vi = [
+    'ê buốt', 'ê răng', 'buốt răng', 'răng (bị )?ê', 'nhạy cảm ngà', 'quá cảm ngà', '(răng|ngà) nhạy cảm',
+    'nhạy cảm (với )?(nóng|lạnh|nhiệt)', '(chống|giảm) ê',
+    # nguyên nhân thường gặp: mòn răng (axit, chải răng sai), tổn thương cổ răng không do sâu
+    'mòn (cổ )?răng', 'tổn thương cổ răng',
+]
+keywords_en = [
+    'dentine? hypersensitivity', 'dentinal hypersensitivity', 'tooth (hyper)?sensitivity', '(hyper)?sensitive teeth',
+    'teeth sensitivity', '(cervical|dentine?|dentinal|thermal|cold|post-?operative) sensitivity', 'desensiti[sz]\w*',
+    'non-?carious cervical lesions?', 'NCCLs?',
+    # nguyên nhân thường gặp, khớp với truy vấn Europe PMC thứ 3 của nhóm
+    '(dental|tooth|enamel) erosion', 'erosive tooth wear', 'tooth wear', 'abfraction',
+]
+
+# Câu mẫu kiểm tra từ khóa của nhóm (chạy bằng python -m pytest): match = phải khớp, no_match = không được
+# khớp. Sửa từ khóa thì thêm câu vào đây, nhất là các ca dễ khớp nhầm.
+[examples]
+match = [
+    "Răng ê buốt khi uống nước lạnh",
+    "Dentine hypersensitivity management",
+    "Dental erosion: an overview",  # mòn răng là nguyên nhân gây ê buốt
+    "Erosive tooth wear in adolescents",
+    "Mòn cổ răng",
+]
+no_match = [
+    "Gây tê răng hàm dưới bằng lidocaine",
+    "Khớp thái dương hàm nhạy cảm khi ấn",
+]
+
+# Tham số xử lý riêng của nhóm: bỏ dấu # ở dòng [process] và các dòng cần đổi. Không có mục này = dùng mặc định
+# (dental_data/pipeline/process/runner.py). Đổi xong chạy lại: python -m dental_data process --topic e-buot
+# [process]
+# max_chars = 1600            # độ dài tối đa một đoạn (ký tự)
+# min_chars = 400             # mục ngắn hơn mức này được gộp với mục kế tiếp
+# overlap = 200               # số ký tự chồng lấn khi cắt một mục dài
+# min_topic_hits = 2          # Europe PMC: số lần abstract phải nhắc nhóm khi tiêu đề không khớp
+# min_body_density = 5.0      # Europe PMC toàn văn, tiêu đề lạc đề: dưới mức này chỉ giữ abstract (0 = tắt)
+# max_chunks_per_doc = 40     # Europe PMC toàn văn: số đoạn tối đa mỗi bài (0 = không giới hạn)
+# keep_methods = false        # giữ mục Methods của Europe PMC

@@ -1,0 +1,22 @@
+# Môi trường Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+.env
+
+# Dữ liệu: quá nặng cho git, tạo lại bằng lệnh crawl (xem data_pipeline/README.md)
+data_pipeline/data/
+data_pipeline/docs/
+
+# IDE / hệ điều hành
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

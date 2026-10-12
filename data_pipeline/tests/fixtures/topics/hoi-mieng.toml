@@ -1,0 +1,27 @@
+# BẢN CHỤP cấu hình nhóm dùng cho test bộ máy (gắn nhãn, lọc, CLI). KHÔNG sửa khi đổi cấu hình thật trong config/topics/:
+# test của từng nhóm nằm ở mục [examples] trong file cấu hình thật; nguồn ở ../sources/.
+
+# Cấu hình nhóm Hôi miệng: từ khóa, tham số xử lý, câu mẫu kiểm tra; áp dụng cho mọi nguồn.
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nhóm".
+#
+# keywords_vi / keywords_en
+#   Regex Python, khớp không phân biệt hoa thường, tự có ranh giới từ (\b) ở hai đầu. Viết trong '...' (chuỗi literal
+#   của TOML) để không phải escape dấu \. Dùng để gắn nhãn tài liệu / đoạn văn và lọc bài lạc đề ở bước process.
+#   Từ khóa phải đủ cụ thể: "nhạy cảm" đơn lẻ khớp cả bài khớp thái dương hàm; "periodontitis" phải loại
+#   "apical periodontitis" (bệnh tủy-cuống); "cavity" phải loại "oral cavity".
+# [examples]     câu mẫu kiểm tra từ khóa của nhóm (match / no_match), chạy bằng python -m pytest
+# [process]      (tùy chọn) tham số xử lý riêng của nhóm, ghi đè giá trị mặc định; mẫu ở cuối file
+#
+# Nhóm lấy bài / truy vấn nào ở mỗi nguồn nằm trong file của nguồn: config/sources/<nguồn>.toml, mục [hoi-mieng].
+
+id = "hoi-mieng"
+order = 5
+name = "Hôi miệng"
+name_en = "Halitosis"
+keywords_vi = ['hôi miệng', 'hơi thở (hôi|có mùi)', 'miệng có mùi', 'mùi hôi (từ |trong )?miệng']
+keywords_en = [
+    'halitosis', 'bad breath', 'oral malodou?r', 'breath (odou?r|malodou?r)', 'malodorous breath',
+    'volatile sulfur compounds?', 'VSCs?', 'tongue coating',
+    # khớp với truy vấn Europe PMC thứ 2 của nhóm
+    'tongue (scraping|scrapers?|cleaning|cleaners?)',
+]
