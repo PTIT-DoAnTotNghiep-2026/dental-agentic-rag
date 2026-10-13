@@ -1,0 +1,148 @@
+# Vinmec (vi): các trang lấy cho từng nhóm.
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   pages = đường dẫn sau https://www.vinmec.com/vie/
+#           "benh/<tên>-<số>"    trang bệnh (sitemap https://www.vinmec.com/sitemap/diseases-vi-1.xml)
+#           "bai-viet/<tên>-vi"  bài viết (sitemap https://www.vinmec.com/sitemap/posts-vi-<1..87>.xml)
+#   skip_headings = tiêu đề mục (h2-h4) bỏ qua (tùy chọn, mặc định [])
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
+
+[sau-rang]
+pages = [
+    "benh/sau-rang-4504",
+    "bai-viet/qua-trinh-bi-sau-rang-dien-ra-nao-vi",
+    "bai-viet/sau-rang-o-tre-em-nguyen-nhan-dau-hieu-nhan-biet-luc-moi-chom-vi",
+    "bai-viet/tac-hai-cua-sau-rang-tre-em-vi",
+    "bai-viet/sau-rang-ham-o-tre-em-de-mac-kho-chua-vi",
+    "bai-viet/hoi-chung-sau-rang-do-bu-binh-vi",
+    "bai-viet/phong-tranh-sau-rang-o-tre-hay-bu-dem-vi",
+    "bai-viet/can-lam-gi-de-ngan-ngua-sau-rang-vi",
+    "bai-viet/sau-rang-va-phuong-phap-phong-tranh-o-lua-tuoi-hoc-duong-vi",
+    "bai-viet/ngua-sau-rang-voi-thuoc-boi-be-mat-rang-vi",
+    "bai-viet/huong-dieu-tri-tot-nhat-cho-nguoi-sau-rang-vi",
+    "bai-viet/cach-chua-sau-rang-hieu-qua-vi",
+    "bai-viet/cach-chua-sau-rang-cho-nguoi-lon-vi",
+    "bai-viet/cach-giam-dau-do-sau-rang-vi",
+    "bai-viet/sau-rang-gay-dau-nguyen-nhan-do-dau-va-dieu-tri-the-nao-vi",
+    "bai-viet/bi-sau-rang-nen-boc-rang-su-hay-tram-rang-vi",
+    "bai-viet/dieu-tri-sau-rang-chi-con-chan-rang-nhu-nao-vi",
+    "bai-viet/sau-rang-lau-nhung-khong-dau-nhuc-co-can-lay-tuy-khong-vi",
+    "bai-viet/sau-rang-nen-gi-kieng-gi-vi",
+    "bai-viet/vi-sao-keo-hay-bi-sau-rang-vi",
+    "bai-viet/canh-giac-sau-rang-khi-nieng-rang-vi",
+    "bai-viet/bi-sau-rang-co-lay-sang-rang-khac-khong-vi",
+    "bai-viet/ba-bau-bi-sau-rang-anh-huong-nhu-the-nao-den-thai-nhi-vi",
+    "bai-viet/rang-xuat-hien-dom-trang-be-mat-rang-san-co-phai-do-tinh-trang-sau-rang-o-tre-nho-vi",
+]
+
+[viem-loi]
+pages = [
+    "benh/viem-nuou-3278",
+    "bai-viet/cac-yeu-thuan-loi-giup-hinh-thanh-viem-loi-man-tinh-vi",
+    "bai-viet/nhung-dac-diem-cua-viem-loi-mang-bam-vi",
+    "bai-viet/viem-loi-lien-quan-den-mang-bam-rang-nguyen-nhan-va-cach-dieu-tri-vi",
+    "bai-viet/viem-loi-loet-hoai-tu-cap-nhung-dieu-can-biet-vi",
+    "bai-viet/cac-trieu-chung-canh-bao-viem-loi-vi",
+    "bai-viet/nhung-bien-chung-nguy-hiem-cua-viem-nuou-vi",
+    "bai-viet/luu-y-trong-dieu-tri-va-phong-tranh-viem-loi-vi",
+    "bai-viet/cach-ve-sinh-rang-mieng-tranh-tinh-trang-viem-loi-vi",
+    "bai-viet/phuong-phap-dieu-tri-viem-loi-tai-nha-nhu-nao-vi",
+    "bai-viet/cac-thuoc-tri-viem-nuou-rang-vi",
+    "bai-viet/bi-viem-loi-uong-thuoc-gi-vi",
+    "bai-viet/nguoi-bi-viem-loi-co-nen-lay-cao-rang-thuong-xuyen-khong-vi",
+    "bai-viet/viem-loi-o-chan-rang-nen-dieu-tri-nhu-nao-vi",
+    "bai-viet/nhan-biet-va-dieu-tri-viem-loi-trum-vi",
+    "bai-viet/viem-loi-khi-mang-thai-co-nguy-hiem-khong-vi",
+    "bai-viet/chu-y-de-phong-viem-loi-o-tuoi-dam-vi",
+    "bai-viet/cha-me-can-lam-gi-voi-benh-viem-loi-o-tre-vi",
+    "bai-viet/viem-nuou-rang-cap-tinh-o-tre-nhung-dieu-can-biet-vi",
+    "bai-viet/viem-nuou-rang-o-tre-nho-vi",
+    # cao răng là yếu tố thuận lợi chính của viêm lợi
+    "bai-viet/cao-rang-hinh-thanh-nao-vi",
+    "bai-viet/tac-hai-cua-cao-rang-voi-rang-vi",
+]
+
+[viem-quanh-rang]
+pages = [
+    "benh/nha-chu-3161",
+    "bai-viet/benh-viem-quanh-rang-viem-nha-chu-dieu-tri-nhu-nao-vi",
+    "bai-viet/cac-dau-hieu-cua-viem-nha-chu-vi",
+    "bai-viet/viem-quanh-rang-tien-trien-cham-nhung-dieu-can-biet-vi",
+    "bai-viet/ap-xe-nha-chu-nhung-dieu-can-biet-vi",
+    "bai-viet/benh-viem-nha-chu-co-lay-khong-vi",
+    "bai-viet/viem-quanh-rang-co-tien-trien-thanh-ung-thu-nuou-khong-vi",
+    "bai-viet/viem-nha-chu-o-benh-nhan-suy-man-tinh-vi",
+    "bai-viet/nhiem-trung-nha-chu-va-xo-vua-dong-mach-vi",
+    "bai-viet/cac-yeu-cau-co-ban-cach-doc-phim-xquang-benh-nha-chu-vi",
+    "bai-viet/benh-nuou-rang-va-benh-tim-moi-lien-he-la-gi-vi",
+    "bai-viet/dai-thao-duong-va-suc-khoe-rang-mieng-vi",
+    # tụt lợi, răng lung lay: biến chứng / biểu hiện của viêm quanh răng
+    "bai-viet/nguyen-nhan-va-yeu-thuan-loi-gay-tut-loi-vi",
+    "bai-viet/benh-tut-loi-co-chua-khoi-hoan-toan-duoc-khong-vi",
+    "bai-viet/tut-nuou-va-mon-chan-rang-bao-lau-co-the-mat-rang-vi",
+    "bai-viet/rang-lung-lay-lam-sao-de-chac-lai-vi",
+    "bai-viet/rang-lung-lay-tut-loi-o-nguoi-truong-thanh-co-cach-nao-giu-duoc-khong-vi",
+    "bai-viet/quy-trinh-lay-cao-rang-se-nhu-nao-vi",
+    "bai-viet/nen-lay-cao-rang-bao-lau-mot-lan-vi",
+]
+
+[e-buot]
+pages = [
+    "benh/mon-rang-3179",  # mòn răng: nguyên nhân thường gặp của ê buốt
+    "bai-viet/vi-sao-rang-bi-e-buot-vi",
+    "bai-viet/cac-nguyen-nhan-gay-e-buot-rang-vi",
+    "bai-viet/nguyen-nhan-gay-e-buot-chan-rang-la-gi-vi",
+    "bai-viet/nao-la-rang-nhay-cam-dau-la-nguyen-nhan-vi",
+    "bai-viet/tai-sao-rang-nhay-cam-lai-de-bi-dau-vi",
+    "bai-viet/vi-sao-ban-uong-nuoc-lanh-bi-buot-rang-vi",
+    "bai-viet/buot-rang-khi-troi-lanh-nguyen-nhan-va-khac-phuc-vi",
+    "bai-viet/e-buot-rang-khi-do-ngot-vi",
+    "bai-viet/cach-xu-ly-khi-bi-e-buot-chan-rang-vi",
+    "bai-viet/cac-bien-phap-giup-giam-e-buot-cho-rang-nhay-cam-vi",
+    "bai-viet/lam-sao-de-dieu-tri-rang-nhay-cam-vi",
+    "bai-viet/lam-gi-voi-rang-nhay-cam-vi",
+    "bai-viet/ban-co-lam-gi-ve-rang-nhay-cam-vi",
+    "bai-viet/rang-e-buot-keo-dai-phai-lam-gi-vi",
+    "bai-viet/lam-gi-voi-rang-e-buot-khi-nhai-vi",
+    "bai-viet/bi-e-buot-rang-uong-thuoc-gi-vi",
+    "bai-viet/co-nen-dung-thuoc-boi-chong-e-buot-rang-vi",
+    "bai-viet/meo-uong-giup-giam-e-buot-rang-vi",
+    "bai-viet/cach-chua-e-rang-khi-chua-hieu-qua-vi",
+    "bai-viet/e-buot-rang-sau-khi-tram-rang-phai-lam-sao-vi",
+    "bai-viet/vi-sao-lay-cao-rang-xong-bi-e-buot-vi",
+    "bai-viet/e-buot-rang-khi-tay-trang-phai-lam-sao-vi",
+    "bai-viet/huong-dan-cach-giam-e-buot-rang-khi-tay-trang-vi",
+    "bai-viet/sau-khi-boc-rang-su-bi-e-buot-cach-nao-de-giam-vi",
+    "bai-viet/e-buot-rang-sau-sinh-noi-kho-cua-cac-san-phu-vi",
+    "bai-viet/mon-co-rang-benh-ly-nha-khoa-pho-bien-nhung-de-bi-bo-qua-vi",
+]
+
+[hoi-mieng]
+pages = [
+    "benh/hoi-mieng-4872",
+    "bai-viet/nguyen-nhan-va-cach-dieu-tri-hoi-mieng-vi",
+    "bai-viet/nguyen-nhan-gay-hoi-mieng-vi",
+    "bai-viet/cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi",
+    "bai-viet/hoi-mieng-nguyen-nhan-cach-chua-vi",
+    "bai-viet/benh-hoi-mieng-nguyen-nhan-va-cach-dieu-tri-vi",
+    "bai-viet/phuong-phap-dieu-tri-hoi-mieng-vi",
+    "bai-viet/nguyen-nhan-va-cach-dieu-tri-hoi-tho-co-mui-hoi-nang-vi",
+    "bai-viet/vi-sao-mieng-sach-se-ma-hoi-tho-van-co-mui-hoi-vi",
+    "bai-viet/cac-van-de-ve-hoi-tho-co-mui-vi",
+    "bai-viet/mui-hoi-tho-va-suc-khoe-cua-ban-vi",
+    "bai-viet/10-dieu-ban-khong-biet-co-gay-ra-hoi-tho-hoi-vi",
+    "bai-viet/9-loi-khuyen-de-co-hoi-tho-thom-tho-vi",
+    "bai-viet/cac-bien-phap-khac-phuc-tu-nhien-va-tai-nha-cho-hoi-tho-co-mui-hoi-vi",
+    "bai-viet/cach-chua-hoi-mieng-tai-nha-vi",
+    "bai-viet/giam-hoi-mieng-bang-thao-duoc-nhung-dieu-can-biet-vi",
+    "bai-viet/nguyen-nhan-hoi-mieng-nang-o-tuoi-trung-nien-la-gi-vi",
+    "bai-viet/nguyen-nhan-gay-ra-benh-hoi-mieng-o-tre-vi",
+    "bai-viet/hoi-mieng-o-tre-em-phai-lam-nao-vi",
+    "bai-viet/tai-sao-tre-so-sinh-bi-hoi-mieng-vi",
+    # nguyên nhân ngoài miệng: chẩn đoán phân biệt
+    "bai-viet/hoi-tho-co-mui-co-lien-quan-den-cac-benh-tieu-hoa-khong-vi",
+    "bai-viet/hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi",
+    "bai-viet/trao-nguoc-da-day-bi-hoi-mieng-vi",
+    "bai-viet/soi-amidan-va-cach-chua-tri-de-het-hoi-mieng-vi",
+    "bai-viet/hoi-tho-co-mui-ure-canh-bao-benh-gi-vi",
+    "bai-viet/che-do-it-carb-co-gay-ra-hoi-tho-kho-chiu-vi",
+]

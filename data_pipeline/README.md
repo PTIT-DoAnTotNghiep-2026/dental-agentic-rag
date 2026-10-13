@@ -43,6 +43,8 @@ python -m dental_data crawl qd3108 --topic all                 # các bệnh kha
 python -m dental_data crawl msd --topic all                    # bài MSD (nghỉ 2,5 giây giữa các bài)
 python -m dental_data crawl nidcr --topic all                  # trang NIDCR
 python -m dental_data crawl medlineplus --topic all            # chủ đề MedlinePlus
+python -m dental_data crawl vinmec --topic all                 # bài viết + trang bệnh Vinmec 
+python -m dental_data crawl tapchiyhoctphcm --topic all        # tóm tắt bài Tạp chí Y học TP.HCM khớp tiêu đề
 python -m dental_data crawl europepmc --topic hoi-mieng --max 5 --fulltext   # (tùy chọn) chạy thử, 5 bài mỗi truy vấn
 python -m dental_data crawl europepmc --topic all --fulltext                 # 300 bài mới mỗi truy vấn
 python -m dental_data crawl europepmc --topic e-buot --max 0 --fulltext      # lấy hết cho nhóm ít bài
@@ -88,7 +90,8 @@ dental_data/                package Python, chạy bằng: python -m dental_data
   pack.py                   đóng gói / giải nén dữ liệu của một nguồn để trao đổi
   settings.py  topics.py    đường dẫn, .env, phiên bản mã nguồn (commit); đọc config/topics/ + config/sources/, khớp từ khóa
   http.py  text.py  storage.py  schema.py   tải trang, làm sạch văn bản, đọc/ghi JSONL, schema tài liệu
-  sources/                  mỗi nguồn một module, tự được nhận: qd3108, msd, nidcr, medlineplus, europepmc
+  sources/                  mỗi nguồn một module, tự được nhận: qd3108, msd, nidcr, medlineplus, europepmc,
+                            vinmec, tapchiyhoctphcm
     __init__.py             tìm nguồn, các khai báo bắt buộc / tùy chọn của một module nguồn
     base.py                 phần dùng chung: WebFetcher (robots.txt, giãn cách, cache), config_option, save_docs
     _template.py            file mẫu cho nguồn mới (không được chạy)
@@ -171,6 +174,8 @@ queries = ['TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" ...']
 | `qd3108.toml` | `diseases` | số thứ tự bệnh trong QĐ 3108 (1-57) |
 | `nidcr.toml` | `pages` | đường dẫn sau `https://www.nidcr.nih.gov/health-info/` |
 | `europepmc.toml` | `queries`, `filter` | danh sách truy vấn Europe PMC; tên bộ lọc (tùy chọn) |
+| `vinmec.toml` | `pages`, `skip_headings` | đường dẫn sau `https://www.vinmec.com/vie/` (`benh/...` hoặc `bai-viet/...`); tiêu đề mục bỏ qua (tùy chọn) |
+| `tapchiyhoctphcm.toml` | `title_patterns`, `exclude_patterns`, `english_abstract` | regex chọn bài theo tiêu đề; regex loại bài (tùy chọn); lấy thêm tóm tắt tiếng Anh (tùy chọn, mặc định `false`) |
 | `<nguồn mới>.toml` | `CONFIG_KEY` và các khóa trong `OPTIONS` của module nguồn | xem đầu file `dental_data/sources/<nguồn>.py` |
 
 `python -m dental_data list` cảnh báo file cấu hình không có crawler tương ứng (vd. gõ sai `europmc.toml`) và khóa không có
@@ -202,7 +207,7 @@ with-trials = '...'
 
 | Đã sửa | Chạy lại |
 |---|---|
-| Bài trong `msd.toml` / `nidcr.toml` / `medlineplus.toml` / `qd3108.toml` | `crawl <nguồn> --topic <nhóm>` (file của nguồn được ghi lại theo cấu hình mới) |
+| Bài trong `msd.toml` / `nidcr.toml` / `medlineplus.toml` / `qd3108.toml` / `vinmec.toml`, regex trong `tapchiyhoctphcm.toml` | `crawl <nguồn> --topic <nhóm>` (file của nguồn được ghi lại theo cấu hình mới) |
 | **Thêm** truy vấn trong `europepmc.toml` | `crawl europepmc --topic <nhóm> --fulltext` (chỉ tải bài mới) |
 | **Sửa / bỏ** truy vấn, hoặc đổi `filter` | `crawl europepmc --topic <nhóm> --fresh --fulltext` (dựng lại file, bỏ bài không còn khớp) |
 | Tùy chọn của một nguồn (khóa trong `OPTIONS`) | `crawl <nguồn> --topic <nhóm>` (Europe PMC: thêm `--fresh`) |
@@ -269,6 +274,8 @@ kê và test đọc thông tin của nguồn từ các khai báo trong module, n
 | `europepmc` | Europe PMC (chứa toàn bộ PubMed): 2–3 truy vấn mỗi nhóm, bộ lọc loại bài theo nhóm, toàn văn bài OA | en | Tùy bài (trường `license`) |
 | `qd3108` | QĐ 3108/QĐ-BYT, các bệnh khai báo theo nhóm | vi | Văn bản hành chính nhà nước, ghi nguồn BYT |
 | `nidcr` | NIDCR /health-info: tooth decay, fluoride, sealants, gum disease, oral hygiene | en | Public domain, ghi nguồn |
+| `vinmec` | Vinmec: trang bệnh (`/vie/benh/`) và bài viết sức khỏe (`/vie/bai-viet/`) chọn lọc theo nhóm | vi | Bản quyền Vinmec, chỉ học tập / nghiên cứu |
+| `tapchiyhoctphcm` | Tạp chí Y học TP.HCM (ĐH Y Dược TP.HCM): tóm tắt các bài có tiêu đề khớp regex của nhóm | vi | CC BY 4.0, ghi tác giả, tạp chí, năm, DOI |
 
 Kết quả của mọi nguồn: `data/<nhóm>/<nguồn>.jsonl`. Thêm nguồn mới: xem [Thêm nguồn mới](#thêm-nguồn-mới).
 
@@ -279,7 +286,15 @@ Kết quả của mọi nguồn: `data/<nhóm>/<nguồn>.jsonl`. Thêm nguồn m
   - Đọc lại HTML đã lưu trong `data/raw/` thay vì tải lại; `--refresh` để tải lại.
   - File JSONL của nhóm được ghi lại toàn bộ, nên sửa cấu hình xong chạy lại là danh sách bài được cập nhật.
 - **QĐ 3108, MedlinePlus:** ghi lại toàn bộ file của nhóm mỗi lần chạy; dùng file đã tải trong `data/raw/` nếu có.
-- **robots.txt:** MSD và NIDCR kiểm tra robots.txt trước khi tải. Không đọc được thì dừng.
+- **Vinmec:** như MSD (cache `data/raw/vinmec/`, `--refresh` để tải lại).
+- **Tạp chí Y học TP.HCM:**
+  - Lần chạy đầu dựng chỉ mục từ mục lục của mọi số (khoảng 460 trang, nghỉ 1 giây giữa các trang, cache
+    `data/raw/tapchiyhoctphcm/issues/`). Các lần sau chỉ tải danh sách số và mục lục của số mới; `--topic all` dựng chỉ mục
+    một lần cho mọi nhóm.
+  - `--refresh-index` tải lại mục lục mọi số; `--refresh` tải lại trang bài (`data/raw/tapchiyhoctphcm/articles/`).
+  - File của nhóm được ghi lại toàn bộ theo regex hiện tại: sửa `title_patterns` / `exclude_patterns` xong chạy lại là danh
+    sách bài được cập nhật.
+- **robots.txt:** MSD, NIDCR, Vinmec và Tạp chí Y học TP.HCM kiểm tra robots.txt trước khi tải. Không đọc được thì dừng.
 
 ### Europe PMC: chạy lại và dựng lại
 - **Không bao giờ tải trùng trong một nhóm.** `--max` (mặc định 300) là số bài **mới** tối đa mỗi truy vấn. Bài đã có trong
@@ -317,7 +332,11 @@ id, source, url, title, lang, license, topics[], sections[{heading, level, text}
   khác mà bài nói tới.
 - Trường riêng của Europe PMC: `pmid, pmcid, doi, journal, year, authors, publication_types, mesh_terms, keywords,
   is_open_access, cited_by, has_fulltext, query` (truy vấn tìm ra bài), `filter` (tên bộ lọc đã dùng).
-- Mã `id`: `msd-sau-rang`, `medlineplus-266`, `epmc-MED-12345`, `qd3108-09`, `nidcr-gum-disease`.
+- Trường riêng của Tạp chí Y học TP.HCM: `title_en, authors, keywords, keywords_en, year, volume, issue, issue_label, doi,
+  pdf_url, has_fulltext` (luôn `false`: chỉ lấy tóm tắt), `matched_pattern` (đoạn tiêu đề khớp regex). Vinmec: `page_type`
+  (`benh` / `bai-viet`).
+- Mã `id`: `msd-sau-rang`, `medlineplus-266`, `epmc-MED-12345`, `qd3108-09`, `nidcr-gum-disease`, `vinmec-sau-rang-4504`,
+  `tapchiyhoctphcm-16028`.
 - `heading` ở QĐ 3108 và Europe PMC mang cả đường dẫn cha
   (`III. CHẨN ĐOÁN > 1. Viêm tủy có hồi phục > 1.1. Chẩn đoán xác định`), để mỗi mục tự đủ ngữ cảnh khi chia đoạn.
 - File `.csv` cùng tên: mỗi dòng là một mục.
@@ -439,6 +458,12 @@ nhóm.
 | `crawl qd3108` | `--refresh` | tắt | tải lại trang vnras |
 | | `--no-pdf` | tắt | không tải PDF gốc |
 | `crawl medlineplus` | (không có) | | |
+| `crawl vinmec` | `--delay S` | 2,0 | giây nghỉ giữa các request |
+| | `--refresh`, `--ignore-missing-robots` | tắt | như MSD |
+| `crawl tapchiyhoctphcm` | `--delay S` | 1,0 | giây nghỉ giữa các request |
+| | `--refresh` | tắt | tải lại trang bài đã có trong `data/raw/tapchiyhoctphcm/articles/` |
+| | `--refresh-index` | tắt | tải lại mục lục mọi số (mặc định chỉ tải số mới) |
+| | `--ignore-missing-robots` | tắt | như MSD |
 | `crawl europepmc` | `--max N` | 300 | số bài **mới** tối đa mỗi truy vấn; 0 = lấy hết |
 | | `--fresh` | tắt | dựng lại file của nhóm theo cấu hình hiện tại |
 | | `--fulltext` | tắt | tải toàn văn bài OA có giấy phép trong `--licenses` |
@@ -473,6 +498,9 @@ nhóm.
 | `regex lỗi trong từ khóa ...` | Sửa từ khóa trong file cấu hình nhóm (thiếu ngoặc, ký tự đặc biệt chưa escape) |
 | `[warn] không có chủ đề tiếng Anh '...'` | Tên chủ đề trong `config/sources/medlineplus.toml` sai chính tả |
 | `[warn] bỏ qua ...: không có trong sitemap NIDCR` | Đường dẫn NIDCR sai hoặc trang đã bị gỡ |
+| `[warn] 404: https://www.vinmec.com/vie/...` | Đường dẫn trong `config/sources/vinmec.toml` sai hoặc bài đã bị gỡ; tìm lại trong sitemap Vinmec |
+| `config/sources/tapchiyhoctphcm.toml [...]: regex lỗi ...` | Sửa regex trong `title_patterns` / `exclude_patterns` (thiếu ngoặc, ký tự đặc biệt chưa escape) |
+| `[plan] <nhóm>: 0 bài khớp tiêu đề` | Regex trong `title_patterns` quá hẹp; thử regex trên danh sách tiêu đề (xem [Lưu ý từng nguồn](#lưu-ý-từng-nguồn)) |
 | `[warn] toàn văn PMC...: too many 500 error` | Lỗi máy chủ Europe PMC. Bài vẫn được lưu, chỉ thiếu toàn văn |
 | `[process] không có tham số ...` / `[process] ... không hợp lệ` | Sai tên khóa hoặc kiểu giá trị trong mục `[process]` của file cấu hình nhóm; tên khóa đúng in ở cuối thông báo |
 | `[skip] ...: chưa có dữ liệu crawl` | Nhóm chưa có `data/<nhóm>/<nguồn>.jsonl`; chạy `crawl` (hoặc `unpack` gói của các nguồn) trước `process` |
@@ -512,7 +540,22 @@ Test của phần dùng chung đọc bản chụp cấu hình trong `tests/fixtu
   - Đọc bản HTML do vnras.com đăng lại, vì PDF trích xuất bị lỗi font ("ƣ").
   - PDF gốc lưu ở `data/raw/qd3108/qd3108.pdf` để đối chiếu.
   - Không có bài riêng về hôi miệng.
+- **Vinmec**:
+  - Trang bệnh (`/vie/benh/<tên>-<số>`) có cấu trúc cố định (tổng quan, nguyên nhân, triệu chứng, đối tượng nguy cơ, phòng
+    ngừa, chẩn đoán, điều trị); bài viết (`/vie/bai-viet/<tên>-vi`) gồm cả bài hỏi đáp với bác sĩ.
+  - Danh sách bài: sitemap `https://www.vinmec.com/sitemap.xml` (`diseases-vi-1.xml`, `posts-vi-1.xml` ... `posts-vi-87.xml`).
+    Đường dẫn trong cấu hình là phần sau `/vie/` của `<loc>`.
+  - Bỏ: mục lục đầu bài, danh sách "Xem thêm" cuối bài, đoạn đặt lịch khám / hotline, khung "Chủ đề".
+  - Không có trang bệnh riêng về ê buốt; nhóm `e-buot` dùng trang bệnh "Mòn răng" cùng các bài viết.
+- **Tạp chí Y học TP.HCM**:
+  - Trang chỉ có tìm kiếm qua Google, nên crawler chọn bài theo regex trên tiêu đề (không phân biệt hoa thường, có ranh giới
+    từ, như từ khóa của nhóm). Tiêu đề các số cũ viết hoa toàn bộ.
+  - Chỉ lấy tóm tắt trên trang HTML; toàn văn chỉ có ở PDF (`pdf_url`).
+  - Nhiều bài là nghiên cứu in vitro / vật liệu (vd. tế bào dây chằng nha chu); loại bằng `exclude_patterns` nếu không cần.
+  - Mỗi cụm trong `title_patterns` nên có trong từ khóa của nhóm (`config/topics/<nhóm>.toml`), để đoạn văn được gắn đúng
+    nhãn ở bước `process`.
 
 ## Lưu ý pháp lý
-Nội dung MSD thuộc bản quyền Merck & Co., Inc., chỉ dùng cá nhân, học tập hoặc nghiên cứu nội bộ. Dùng thương mại hoặc
-đăng lại cần xin phép. Các nguồn khác xem cột giấy phép ở trên và trường `license` trong dữ liệu.
+Nội dung MSD thuộc bản quyền Merck & Co., Inc., nội dung Vinmec thuộc bản quyền Vinmec: chỉ dùng cá nhân, học tập hoặc
+nghiên cứu nội bộ. Dùng thương mại hoặc đăng lại cần xin phép. Bài của Tạp chí Y học TP.HCM theo CC BY 4.0: khi dùng phải
+ghi tác giả, tiêu đề, tên tạp chí, năm xuất bản và DOI. Các nguồn khác xem cột giấy phép ở trên và trường `license` trong dữ liệu.

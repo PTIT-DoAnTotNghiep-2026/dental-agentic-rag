@@ -1,0 +1,45 @@
+# Tạp chí Y học TP.HCM (vi, CC BY 4.0): chọn bài theo tiêu đề, lấy tóm tắt.
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   title_patterns   = regex khớp tiêu đề bài (không phân biệt hoa thường, có ranh giới từ; viết trong nháy đơn)
+#   exclude_patterns = regex loại bài dù tiêu đề khớp title_patterns (tùy chọn, mặc định [])
+#   english_abstract = true: lấy thêm tóm tắt tiếng Anh (tùy chọn, mặc định false)
+#   fulltext         = true: tải PDF lấy toàn văn (tùy chọn, mặc định false; chỉ bài từ 2016 còn PDF), như --fulltext
+#   evidence_patterns = regex bổ sung cho từ khóa của nhóm khi kiểm tra bài có đúng chủ đề (tùy chọn, mặc định []);
+#   min_hits         = số lần tóm tắt phải nhắc nhóm khi tiêu đề không khớp (tùy chọn, mặc định 2)
+# Tiêu đề các số cũ viết hoa toàn bộ. Nghiên cứu tế bào / in vitro bị loại vì ít giá trị cho tư vấn.
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn" và "Lưu ý từng nguồn".
+
+exclude_patterns = ['tế bào', 'in vitro', 'nuôi cấy', 'thực nghiệm', 'composite', 'ung thư']
+fulltext = true
+
+[sau-rang]
+title_patterns = [
+    'sâu răng', 'răng sâu', 'lỗ sâu', 'sâu (men|ngà|chân răng)', 'tái khoáng( hóa| hoá)?', 'khử khoáng',
+    'trám bít hố rãnh', 'fluor(ide)?', 'v[ée]c[ -]?ni', 'CPP-ACP', 'xylitol',
+]
+# nhiễm fluor (fluorosis) không phải sâu răng
+exclude_patterns = ['tế bào', 'in vitro', 'nuôi cấy', 'composite', 'ung thư', 'nhiễm fluor', 'fluorite']
+
+[viem-loi]
+title_patterns = [
+    'viêm lợi', 'viêm nướu', 'chảy máu (lợi|nướu)', 'sưng (lợi|nướu)', 'mảng bám( răng| dưới nướu)?', '(cao|vôi) răng',
+    'chải răng',
+]
+# kiểm soát mảng bám là chủ đề của viêm lợi dù từ khóa của nhóm (config/topics) chưa có cụm tiếng Việt này
+evidence_patterns = ['(kiểm soát|loại bỏ|làm sạch) mảng bám', 'chỉ số mảng bám']
+
+[viem-quanh-rang]
+title_patterns = [
+    'viêm quanh răng', 'viêm nha chu', 'nha chu', 'mô quanh răng', 'mất bám dính', 'tiêu xương ổ răng', 'cạo vôi',
+    'xử lý mặt gốc', 'tr?ụt (lợi|nướu)', 'Porphyromonas gingivalis',
+]
+evidence_patterns = ['mô (nha chu|quanh răng)', 'tình trạng (nha chu|quanh răng)', 'tr?ụt (lợi|nướu)']
+
+[e-buot]
+title_patterns = [
+    'ê buốt', 'ê răng', 'buốt răng', 'nhạy cảm ngà', 'quá cảm ngà', 'ngà nhạy cảm', 'răng nhạy cảm', '(ăn )?mòn răng',
+    '(tổn thương|sang thương|mòn) cổ răng',
+]
+
+[hoi-mieng]
+title_patterns = ['hôi miệng', 'hơi thở (hôi|có mùi)', 'miệng có mùi', 'halitosis', 'lưu huỳnh bay hơi']
