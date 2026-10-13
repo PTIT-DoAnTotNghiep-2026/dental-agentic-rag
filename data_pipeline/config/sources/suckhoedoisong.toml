@@ -1,0 +1,103 @@
+# Báo Sức khỏe & Đời sống: Danh sách bài theo 5 nhóm bệnh nha khoa
+# Hướng dẫn: data_pipeline/README.md
+
+[sau-rang]
+pages = [
+    "https://suckhoedoisong.vn/5-bien-phap-tu-nhien-giam-trieu-chung-sau-rang-169260317112320961.htm",
+    "https://suckhoedoisong.vn/nhan-biet-va-de-phong-sau-rang-o-tre-169250814161534022.htm",
+    "https://suckhoedoisong.vn/sau-rang-khong-duoc-chu-quan-cach-chua-the-nao-16925033118474925.htm",
+    "https://suckhoedoisong.vn/nhan-biet-sau-rang-giai-doan-som-169250306152304304.htm",
+    "https://suckhoedoisong.vn/cac-phuong-phap-dieu-tri-sau-rang-169240606231734598.htm",
+    "https://suckhoedoisong.vn/phong-ngua-sau-rang-va-cac-van-de-ve-rang-mieng-do-dung-thuoc-169240419195746389.htm",
+    "https://suckhoedoisong.vn/sau-rang-nguyen-nhan-trieu-chung-dieu-tri-va-cach-phong-ngua-169240510214542739.htm",
+    "https://suckhoedoisong.vn/ban-co-biet-thoi-diem-vang-de-bao-ve-rang-mieng-khoi-sau-rang-169240510182732982.htm",
+    "https://suckhoedoisong.vn/tap-luyen-the-nao-giup-phong-ngua-va-ho-tro-dieu-tri-sau-rang-169240504110135732.htm",
+    "https://suckhoedoisong.vn/che-do-dinh-duong-cho-nguoi-bi-sau-rang-169240417142623457.htm",
+    "https://suckhoedoisong.vn/6-bieu-hien-cua-sau-rang-can-luu-y-169240109145357976.htm",
+    "https://suckhoedoisong.vn/sau-rang-o-tre-an-gi-de-tot-cho-rang-169231102154826617.htm",
+    "https://suckhoedoisong.vn/11-sai-lam-khi-danh-rang-lam-tang-nguy-co-sau-rang-viem-nuou-169230806111203967.htm",
+    "https://suckhoedoisong.vn/cac-loai-thuoc-dieu-tri-sau-rang-ban-can-biet-169220810195509587.htm",
+    "https://suckhoedoisong.vn/sau-rang-khi-nao-can-tram-169103352.htm",
+]
+
+[viem-loi]
+pages = [
+    "https://suckhoedoisong.vn/viem-loi-sau-khi-boc-rang-su-phai-lam-gi-169260822185938818.htm",
+    "https://suckhoedoisong.vn/be-bi-sung-nuou-viem-loi-nguyen-nhan-va-cach-xu-ly-an-toan-tai-nha-169250725170812006.htm",
+    "https://suckhoedoisong.vn/cao-rang-sat-thu-am-tham-gay-viem-loi-rung-rang-ma-ban-khong-ngo-toi-169250517152608787.htm",
+    "https://suckhoedoisong.vn/viem-loi-nen-kieng-an-gi-169241222190544679.htm",
+    "https://suckhoedoisong.vn/4-bien-chung-khi-bi-viem-loi-trum-169241123203910459.htm",
+    "https://suckhoedoisong.vn/tre-bi-viem-loi-sung-do-nen-an-gi-de-nhanh-khoi-169241122212633257.htm",
+    "https://suckhoedoisong.vn/nhung-thoi-quen-gay-viem-loi-it-nguoi-biet-169240419112123842.htm",
+    "https://suckhoedoisong.vn/viem-loi-chua-the-nao-169240304152736485.htm",
+    "https://suckhoedoisong.vn/bat-ngo-voi-nguyen-nhan-gay-viem-loi-nhieu-nguoi-chua-biet-169240227080526508.htm",
+    "https://suckhoedoisong.vn/viem-loi-can-lam-gi-cho-nhanh-khoi-169231013090504945.htm",
+    "https://suckhoedoisong.vn/viem-loi-dung-thuoc-the-nao-de-benh-nhanh-khoi-169230712170143029.htm",
+    "https://suckhoedoisong.vn/bieu-hien-viem-loi-va-cach-phong-ngua-hieu-qua-16923070710591721.htm",
+    "https://suckhoedoisong.vn/cach-phong-ngua-viem-loi-hieu-qua-169230513210738279.htm",
+    "https://suckhoedoisong.vn/yeu-to-lien-quan-den-viem-loi-va-he-luy-169230510112850695.htm",
+    "https://suckhoedoisong.vn/viem-loi-nguyen-nhan-bieu-hien-va-dieu-tri-169230510110313545.htm",
+    "https://suckhoedoisong.vn/dieu-tri-viem-loi-bang-thuoc-gi-169230227111636639.htm",
+    "https://suckhoedoisong.vn/3-cach-don-gian-giup-cai-thien-viem-loi-tai-nha-169220903094711304.htm",
+    "https://suckhoedoisong.vn/3-bai-thuoc-chua-viem-loi-169220728215206562.htm",
+    "https://suckhoedoisong.vn/nguyen-nhan-va-cach-phong-ngua-viem-loi-169187763.htm",
+    "https://suckhoedoisong.vn/bien-phap-phong-ngua-viem-loi-169156611.htm",
+]
+
+[viem-quanh-rang]
+pages = [
+    "https://suckhoedoisong.vn/thuc-an-nhanh-gop-phan-khien-nhieu-nguoi-tre-mac-benh-nha-chu-169260719160206115.htm",
+    "https://suckhoedoisong.vn/viem-nha-chu-co-chua-duoc-triet-de-khong-169260508134120466.htm",
+    "https://suckhoedoisong.vn/kem-danh-rang-moi-giup-ngua-viem-nha-chu-ma-khong-diet-vi-khuan-co-loi-169260414113634674.htm",
+    "https://suckhoedoisong.vn/4-cach-ve-sinh-dung-cho-benh-nhan-viem-nha-chu-169251202095953096.htm",
+    "https://suckhoedoisong.vn/vi-sao-me-bau-khong-nen-chu-quan-khi-bi-viem-nha-chu-169250823214017647.htm",
+    "https://suckhoedoisong.vn/viem-nha-chu-o-nguoi-cao-tuoi-rao-can-chat-luong-cuoc-song-169250805135600233.htm",
+    "https://suckhoedoisong.vn/benh-nha-chu-lam-the-nao-de-phong-ngua-va-dieu-tri-169250805132840702.htm",
+    "https://suckhoedoisong.vn/viem-nha-chu-sat-thu-tham-lang-cach-nhan-dien-va-dieu-tri-som-de-bao-ve-nu-cuoi-169250513161853115.htm",
+    "https://suckhoedoisong.vn/khong-chu-quan-voi-tinh-trang-viem-nha-chu-169250120114134207.htm",
+    "https://suckhoedoisong.vn/bai-tap-ho-tro-cho-nguoi-benh-viem-nha-chu-169240415203212248.htm",
+    "https://suckhoedoisong.vn/thuoc-dieu-tri-viem-nha-chu-169240413222747703.htm",
+    "https://suckhoedoisong.vn/che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078.htm",
+    "https://suckhoedoisong.vn/cac-phuong-phap-dieu-tri-viem-nha-chu-169230302121510826.htm",
+    "https://suckhoedoisong.vn/viem-nha-chu-o-tre-em-169230208171329788.htm",
+    "https://suckhoedoisong.vn/lam-gi-de-phong-benh-nha-chu-169174329.htm",
+    "https://suckhoedoisong.vn/benh-viem-nha-chu-o-nguoi-mac-benh-dai-thao-duong-169175746.htm",
+    "https://suckhoedoisong.vn/cao-rang-thu-pham-gay-benh-nha-chu-169167337.htm",
+    "https://suckhoedoisong.vn/benh-nha-chu-chua-nhu-the-nao-169460.htm",
+]
+
+[e-buot]
+pages = [
+    "https://suckhoedoisong.vn/5-thuc-pham-giam-e-buot-rang-cho-nguoi-sau-tuoi-70-169261002125934575.htm",
+    "https://suckhoedoisong.vn/e-buot-rang-phai-lam-gi-169250619114244475.htm",
+    "https://suckhoedoisong.vn/e-buot-rang-dau-hieu-nho-canh-bao-nguy-co-lon-ban-khong-nen-bo-qua-169250512150843803.htm",
+    "https://suckhoedoisong.vn/bien-phap-khac-phuc-giam-e-buot-rang-tai-nha-169250505164216485.htm",
+    "https://suckhoedoisong.vn/cach-tot-nhat-giam-e-buot-rang-tai-nha-169250216121145254.htm",
+    "https://suckhoedoisong.vn/ly-do-e-buot-rang-khong-ngo-den-va-cach-phong-ngua-169230703194152904.htm",
+    "https://suckhoedoisong.vn/e-buot-rang-do-dau-va-can-phai-lam-gi-de-khac-phuc-169230420231035482.htm",
+    "https://suckhoedoisong.vn/nhung-hieu-lam-thuong-gap-ve-e-buot-rang-nhung-87-nguoi-viet-khong-nhan-ra-169220901162048185.htm",
+    "https://suckhoedoisong.vn/khac-phuc-ngay-con-dau-e-buot-rang-voi-loi-khuyen-tu-chuyen-gia-169220827085322971.htm",
+    "https://suckhoedoisong.vn/meo-an-uong-giup-giam-e-buot-rang-169220801215756897.htm",
+    "https://suckhoedoisong.vn/e-buot-rang-coi-chung-mon-tieu-co-rang-169167641.htm",
+    "https://suckhoedoisong.vn/e-buot-rang-khi-an-do-ngot-vi-sao-169144103.htm",
+    "https://suckhoedoisong.vn/cach-han-che-e-buot-rang-169119818.htm",
+    "https://suckhoedoisong.vn/ap-dung-ngay-2-meo-nho-nay-de-giam-e-buot-rang-169112270.htm",
+    "https://suckhoedoisong.vn/e-giam-e-buot-rang-16959636.htm",
+    "https://suckhoedoisong.vn/e-buot-rang-dau-hieu-can-quan-tam-16952801.htm",
+    "https://suckhoedoisong.vn/nguyen-nhan-gay-e-buot-rang-16942177.htm",
+]
+
+[hoi-mieng]
+pages = [
+    "https://suckhoedoisong.vn/tai-sao-cao-rang-gay-hoi-mieng-tac-hai-cua-cao-rang-169250514103055287.htm",
+    "https://suckhoedoisong.vn/hoi-mieng-dau-hieu-canh-bao-benh-rang-mieng-khong-nen-bo-qua-169250409142705771.htm",
+    "https://suckhoedoisong.vn/hoi-mieng-nguyen-nhan-bieu-hien-cach-dieu-tri-va-phong-benh-169250317102822339.htm",
+    "https://suckhoedoisong.vn/6-do-uong-giup-hoi-tho-thom-tho-giam-hoi-mieng-ngay-tet-169250120091542897.htm",
+    "https://suckhoedoisong.vn/6-cau-hoi-thuong-gap-lien-quan-den-benh-hoi-mieng-169241211145122616.htm",
+    "https://suckhoedoisong.vn/cac-bien-phap-giam-tinh-trang-hoi-mieng-169241017103056398.htm",
+    "https://suckhoedoisong.vn/thuoc-va-cac-bien-phap-khac-phuc-hoi-mieng-169241016100720288.htm",
+    "https://suckhoedoisong.vn/benh-ly-nao-dan-den-hoi-mieng-169240423125233248.htm",
+    "https://suckhoedoisong.vn/bat-ngo-cac-loai-vitamin-co-o-thuc-pham-duoi-day-giup-danh-bay-hoi-mieng-169240418101006264.htm",
+    "https://suckhoedoisong.vn/cach-xu-tri-hoi-mieng-do-boc-rang-su-169230701094229195.htm",
+    "https://suckhoedoisong.vn/6-bai-thuoc-ngan-ngua-hoi-mieng-169230518155135726.htm",
+]
