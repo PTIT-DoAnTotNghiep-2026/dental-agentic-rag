@@ -1,30 +1,56 @@
 # Bệnh viện Răng Hàm Mặt Trung ương Hà Nội (https://ranghammat.org.vn)
 # Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
-#   pages = danh sách đường dẫn bài viết sau https://ranghammat.org.vn/
+#   pages = danh sách đường dẫn bài viết chuyên môn sau https://ranghammat.org.vn/
 
 [sau-rang]
 pages = [
-    "lan-toa-hanh-trinh-cham-soc-suc-khoe-rang-mieng-hoc-duong-tai-thu-do",
-    "tuoi-tre-nganh-rang-ham-mat-lan-toa-hanh-trinh-cham-soc-suc-khoe-rang-mieng-hoc-duong-tai-thu-do-ha-noi-thang-10-nam-2026",
+    "sau-rang-la-gi-cach-dieu-tri-sau-rang-nhu-the-nao",
+    "rang-so-6-rang-ham-vinh-vien-dau-tien-nhung-van-de-can-quan-tam",
+    "bao-ton-rang-trong-dieu-tri-nha-khoa",
+    "tuy-rang-la-gi-dau-hieu-cua-viem-tuy-quy-trinh-dieu-tri-viem-tuy-rangri",
+    "nhung-dieu-can-biet-ve-dieu-tri-noi-nha-phau-thuat",
+    "huong-dan-su-dung-nuoc-suc-mieng",
+    "su-dung-chi-to-nha-khoa-trong-ve-sinh-rang-mieng",
+    "vi-sao-phai-kiem-tra-rang-mieng-dinh-ky",
+]
+
+[viem-loi]
+pages = [
+    "nguyen-nhan-gay-ra-viem-dau-loi",
+    "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+    "ve-sinh-rang-mieng-dung-cach",
+    "huong-dan-su-dung-nuoc-suc-mieng",
+    "su-dung-chi-to-nha-khoa-trong-ve-sinh-rang-mieng",
+    "huong-dan-dung-may-tam-nuoc",
+    "rang-moc-ngam-nho-hay-khong-nho",
 ]
 
 [viem-quanh-rang]
 pages = [
     "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
     "anh-huong-cua-benh-nha-chu-len-suc-khoe-toan-than",
-]
-
-[viem-loi]
-pages = [
-    "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+    "dieu-tri-cuoi-ho-loi-bang-phau-thuat-nha-chu-vi",
+    "huong-dan-dung-may-tam-nuoc",
+    "su-dung-chi-to-nha-khoa-trong-ve-sinh-rang-mieng",
+    "huong-dan-su-dung-nuoc-suc-mieng",
 ]
 
 [e-buot]
 pages = [
+    "tuy-rang-la-gi-dau-hieu-cua-viem-tuy-quy-trinh-dieu-tri-viem-tuy-rangri",
+    "bao-ton-rang-trong-dieu-tri-nha-khoa",
     "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+    "sau-rang-la-gi-cach-dieu-tri-sau-rang-nhu-the-nao",
+    "huong-dan-su-dung-nuoc-suc-mieng",
+    "vi-sao-phai-kiem-tra-rang-mieng-dinh-ky",
 ]
 
 [hoi-mieng]
 pages = [
+    "hoi-mieng-nguyen-nhan-cach-chua",
+    "ve-sinh-rang-mieng-dung-cach",
     "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+    "huong-dan-su-dung-nuoc-suc-mieng",
+    "su-dung-chi-to-nha-khoa-trong-ve-sinh-rang-mieng",
+    "huong-dan-dung-may-tam-nuoc",
 ]

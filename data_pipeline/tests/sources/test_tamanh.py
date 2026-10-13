@@ -10,9 +10,11 @@ SAMPLE_HTML = """<!DOCTYPE html>
 <html>
 <head><title>Sâu răng - Bệnh viện Tâm Anh</title></head>
 <body>
+<!-- Bắt đầu trang -->
 <nav class="navbar-form">Menu</nav>
-<div class="div_breadcrumb"><p>Trang chủ > Sâu răng</p></div>
+<div class="div_breadcrumb"><ol class="breadcrumb"><li><a href="/">Trang chủ</a></li><li><span>Sâu răng</span></li></ol></div>
 <div class="box_detail_post">
+  <!-- Header bài viết -->
   <h1 class="cl_seoyc">Sâu răng: Dấu hiệu, nguyên nhân và điều trị</h1>
   <div class="detail_post_cgia">Bác sĩ tư vấn</div>
   <div id="ftwp-postcontent">
@@ -42,6 +44,7 @@ def test_parse():
     assert "Sâu răng: Dấu hiệu, nguyên nhân và điều trị" in headings
     assert "Dấu hiệu sâu răng" in headings
     assert "Phương pháp điều trị" in headings
+    assert r["breadcrumbs"] == ["Trang chủ", "Sâu răng"]
 
 
 def test_parse_skip_headings():
@@ -51,7 +54,16 @@ def test_parse_skip_headings():
 
 
 def test_clean_text():
-    raw = "Trám răng để ngăn ngừa sâu răng.\nChia sẻ: Facebook\nHotline: 024 3872 3872"
+    raw = (
+        "Trám răng để ngăn ngừa sâu răng.\n"
+        "Chia sẻ: Facebook\n"
+        "Hotline: 024 3872 3872\n"
+        "HỆ THỐNG BỆNH VIỆN ĐA KHOA TÂM ANH\n"
+        "Hình 1: Men răng bị sâu\n"
+        "Để đặt lịch hẹn thăm khám, quý khách vui lòng liên hệ\n"
+        "Bài viết được tư vấn chuyên môn bởi BS\n"
+        "Thông tin trong bài viết chỉ mang tính chất tham khảo."
+    )
     assert source.clean_text(raw) == "Trám răng để ngăn ngừa sâu răng."
 
 
@@ -78,3 +90,15 @@ def test_run_writes_topic_file(tmp_path, monkeypatch):
     assert (d["id"], d["source"], d["topics"]) == ("tamanh-sau-rang", "tamanh", ["sau-rang"])
     assert d["url"] == "https://tamanhhospital.vn/sau-rang/"
     assert "Sâu răng: Dấu hiệu, nguyên nhân và điều trị" in d["title"]
+    assert d["breadcrumbs"] == ["Trang chủ", "Sâu răng"]
+
+
+def test_blocked_patterns():
+    assert source.BLOCKED_PATTERNS.search("tin-tuyen-dung-bac-si-nha-khoa")
+    assert source.BLOCKED_PATTERNS.search("job-dieu-duong")
+    assert source.BLOCKED_PATTERNS.search("uu-dai-kham-rang-thang-10")
+    assert source.BLOCKED_PATTERNS.search("voucher-giam-gia-nha-khoa")
+    assert source.BLOCKED_PATTERNS.search("https://ivfta.com/kien-thuc")
+    assert source.BLOCKED_PATTERNS.search("https://tamri.vn/nghien-cuu")
+    assert not source.BLOCKED_PATTERNS.search("benh/sau-rang")
+    assert not source.BLOCKED_PATTERNS.search("e-buot-rang")
