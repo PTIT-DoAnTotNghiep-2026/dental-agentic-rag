@@ -1,13 +1,25 @@
-# Europe PMC: truy vấn và bộ lọc cho từng nhóm.
-# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
-#   queries = truy vấn Europe PMC (https://europepmc.org/searchsyntax), được AND với bộ lọc
-#   filter  = (tùy chọn) tên bộ lọc trong config/filters.toml, mặc định "base"
-# Mỗi cụm trong truy vấn của một nhóm phải có trong từ khóa của nhóm (config/topics/<nhóm>.toml), nếu không bài
-# tìm được nhờ cụm đó có thể bị bước process loại vì "lạc đề".
-# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
+# Europe PMC: truy vấn và bộ lọc cho từng nhóm. Khóa ở cấp gốc là mặc định cho mọi nhóm, mục [<id nhóm>] ghi đè.
+#   queries   = truy vấn Europe PMC (https://europepmc.org/searchsyntax), được AND với bộ lọc của nhóm
+#   pub_types = loại bài (PUB_TYPE), vd. "review", "systematic-review", "meta-analysis", "practice-guideline",
+#               "randomized-controlled-trial", "clinical-trial"
+#   year_from, year_to = khoảng năm xuất bản
+#   recent    = số bài mới nhất lấy thêm mỗi truy vấn, ngoài --max bài sắp theo trích dẫn (0 = không)
+#   min_hits  = số lần abstract phải nhắc nhóm khi tiêu đề không khớp từ khóa của nhóm; ít hơn thì bài bị loại ngay lúc
+#               crawl (0 = không kiểm tra)
+#   fulltext  = true: tải toàn văn bài Open Access, như --fulltext
+# Bộ lọc luôn kèm: tiếng Anh, có abstract, không phải bài đã bị rút lại (retracted).
+# Mỗi cụm trong truy vấn của một nhóm phải có trong từ khóa của nhóm (config/topics/<nhóm>.toml), nếu không bài tìm được
+# nhờ cụm đó bị loại vì "lạc đề". Truy vấn dùng NOT TITLE:"..." để loại bệnh khác tên gần giống (viêm quanh cuống răng,
+# viêm quanh implant). Sửa / bỏ truy vấn hoặc đổi bộ lọc thì chạy lại với --fresh.
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn" và "Europe PMC: chạy lại và dựng lại".
+
+pub_types = ["review", "systematic-review", "practice-guideline"]
+year_from = 2010
+year_to = 2026
+recent = 50
+fulltext = true
 
 [sau-rang]
-filter = "base"
 queries = [
     'TITLE_ABS:"dental caries" OR TITLE_ABS:"tooth decay" OR TITLE_ABS:"early childhood caries" OR TITLE_ABS:"root caries"',
     'TITLE_ABS:"caries" AND (TITLE_ABS:"fluoride" OR TITLE_ABS:"sealant" OR TITLE_ABS:"silver diamine fluoride" OR TITLE_ABS:"remineralization")',
@@ -15,32 +27,40 @@ queries = [
 ]
 
 [viem-loi]
-filter = "base"
 queries = [
-    'TITLE_ABS:"gingivitis" OR TITLE_ABS:"gingival inflammation" OR TITLE_ABS:"gingival bleeding" OR TITLE_ABS:"bleeding on probing"',
+    '(TITLE_ABS:"gingivitis" OR TITLE_ABS:"gingival inflammation" OR TITLE_ABS:"gingival bleeding" OR TITLE_ABS:"bleeding on probing") NOT TITLE:"peri-implant"',
     'TITLE_ABS:"necrotizing gingivitis" OR TITLE_ABS:"necrotizing periodontal" OR TITLE_ABS:"necrotising gingivitis"',
     '(TITLE_ABS:"dental plaque" OR TITLE_ABS:"plaque control") AND (TITLE_ABS:"mouthwash" OR TITLE_ABS:"chlorhexidine" OR TITLE_ABS:"toothbrush" OR TITLE_ABS:"interdental")',
 ]
 
+# chỉ tổng quan hệ thống, phân tích gộp, hướng dẫn lâm sàng: với "periodontitis", review tường thuật phần lớn là review
+# cơ chế / vật liệu ít giá trị lâm sàng. Truy vấn 3 nằm trong truy vấn 1, dùng để ưu tiên bài về bệnh toàn thân liên quan
+# (truy vấn 1 chỉ lấy --max bài trích dẫn nhiều nhất).
 [viem-quanh-rang]
-filter = "systematic"
+pub_types = ["systematic-review", "meta-analysis", "practice-guideline"]
 queries = [
-    'TITLE_ABS:"periodontitis"',
-    'TITLE_ABS:"periodontal disease" OR TITLE_ABS:"periodontal therapy" OR TITLE_ABS:"scaling and root planing" OR TITLE_ABS:"non-surgical periodontal"',
+    'TITLE_ABS:"periodontitis" NOT (TITLE:"apical" OR TITLE:"periapical" OR TITLE:"endodontic" OR TITLE:"peri-implant" OR TITLE:"peri-implantitis")',
+    '(TITLE_ABS:"periodontal disease" OR TITLE_ABS:"periodontal therapy" OR TITLE_ABS:"scaling and root planing" OR TITLE_ABS:"non-surgical periodontal") NOT (TITLE:"peri-implant" OR TITLE:"peri-implantitis")',
     'TITLE_ABS:"periodontitis" AND (TITLE_ABS:"diabetes" OR TITLE_ABS:"cardiovascular" OR TITLE_ABS:"pregnancy")',
 ]
 
+# nhóm ít bài tổng quan: thêm thử nghiệm lâm sàng, từ năm 2000. "postoperative sensitivity" chỉ tìm trong tiêu đề: trong
+# abstract, cụm này gắn với rất nhiều bài về độ bền miếng trám / vật liệu dán.
 [e-buot]
-filter = "with-trials"
+pub_types = ["review", "systematic-review", "practice-guideline", "randomized-controlled-trial", "clinical-trial"]
+year_from = 2000
 queries = [
     'TITLE_ABS:"dentin hypersensitivity" OR TITLE_ABS:"dentine hypersensitivity" OR TITLE_ABS:"dentinal hypersensitivity" OR TITLE_ABS:"tooth sensitivity" OR TITLE_ABS:"sensitive teeth"',
-    '(TITLE_ABS:"desensitizing" OR TITLE_ABS:"desensitising" OR TITLE_ABS:"postoperative sensitivity") AND (TITLE_ABS:"dentin" OR TITLE_ABS:"dentine" OR TITLE_ABS:"tooth" OR TITLE_ABS:"teeth" OR TITLE_ABS:"dental")',
+    '(TITLE_ABS:"desensitizing" OR TITLE_ABS:"desensitising") AND (TITLE_ABS:"dentin" OR TITLE_ABS:"dentine" OR TITLE_ABS:"tooth" OR TITLE_ABS:"teeth" OR TITLE_ABS:"dental")',
     'TITLE_ABS:"non-carious cervical lesions" OR TITLE_ABS:"dental erosion" OR TITLE_ABS:"erosive tooth wear"',
+    'TITLE:"postoperative sensitivity" OR TITLE:"post-operative sensitivity" OR ((TITLE:"bleaching" OR TITLE:"whitening") AND (TITLE_ABS:"tooth sensitivity" OR TITLE_ABS:"dentin hypersensitivity" OR TITLE_ABS:"dentine hypersensitivity" OR TITLE_ABS:"sensitive teeth"))',
 ]
 
+# như e-buot; "tongue coating" còn khớp bài chẩn đoán bằng lưỡi của y học cổ truyền Trung Quốc
 [hoi-mieng]
-filter = "with-trials"
+pub_types = ["review", "systematic-review", "practice-guideline", "randomized-controlled-trial", "clinical-trial"]
+year_from = 2000
 queries = [
     'TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" OR TITLE_ABS:"oral malodor" OR TITLE_ABS:"oral malodour"',
-    '(TITLE_ABS:"volatile sulfur compounds" OR TITLE_ABS:"tongue coating" OR TITLE_ABS:"tongue scraping") AND (TITLE_ABS:"oral" OR TITLE_ABS:"mouth" OR TITLE_ABS:"breath" OR TITLE_ABS:"halitosis" OR TITLE_ABS:"tongue")',
+    '((TITLE_ABS:"volatile sulfur compounds" OR TITLE_ABS:"tongue coating" OR TITLE_ABS:"tongue scraping") AND (TITLE_ABS:"oral" OR TITLE_ABS:"mouth" OR TITLE_ABS:"breath" OR TITLE_ABS:"halitosis")) NOT (TITLE_ABS:"traditional Chinese medicine" OR TITLE_ABS:"tongue diagnosis")',
 ]

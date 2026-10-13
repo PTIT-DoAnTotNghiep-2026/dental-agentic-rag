@@ -3,13 +3,12 @@
 # Europe PMC: truy vấn và bộ lọc cho từng nhóm.
 # Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
 #   queries = truy vấn Europe PMC (https://europepmc.org/searchsyntax), được AND với bộ lọc
-#   filter  = (tùy chọn) tên bộ lọc trong config/filters.toml, mặc định "base"
+#   pub_types, year_from = (tùy chọn) loại bài, năm bắt đầu của bộ lọc
 # Mỗi cụm trong truy vấn của một nhóm phải có trong từ khóa của nhóm (config/topics/<nhóm>.toml), nếu không bài
 # tìm được nhờ cụm đó có thể bị bước process loại vì "lạc đề".
 # Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
 
 [sau-rang]
-filter = "base"
 queries = [
     'TITLE_ABS:"dental caries" OR TITLE_ABS:"tooth decay" OR TITLE_ABS:"early childhood caries" OR TITLE_ABS:"root caries"',
     'TITLE_ABS:"caries" AND (TITLE_ABS:"fluoride" OR TITLE_ABS:"sealant" OR TITLE_ABS:"silver diamine fluoride" OR TITLE_ABS:"remineralization")',
@@ -28,7 +27,6 @@ queries = [
 # keep_methods = false        # giữ mục Methods của Europe PMC
 
 [viem-loi]
-filter = "base"
 queries = [
     'TITLE_ABS:"gingivitis" OR TITLE_ABS:"gingival inflammation" OR TITLE_ABS:"gingival bleeding" OR TITLE_ABS:"bleeding on probing"',
     'TITLE_ABS:"necrotizing gingivitis" OR TITLE_ABS:"necrotizing periodontal" OR TITLE_ABS:"necrotising gingivitis"',
@@ -47,7 +45,7 @@ queries = [
 # keep_methods = false        # giữ mục Methods của Europe PMC
 
 [viem-quanh-rang]
-filter = "systematic"
+pub_types = ["systematic-review", "meta-analysis", "practice-guideline"]
 queries = [
     'TITLE_ABS:"periodontitis"',
     'TITLE_ABS:"periodontal disease" OR TITLE_ABS:"periodontal therapy" OR TITLE_ABS:"scaling and root planing" OR TITLE_ABS:"non-surgical periodontal"',
@@ -66,7 +64,8 @@ queries = [
 # keep_methods = false        # giữ mục Methods của Europe PMC
 
 [e-buot]
-filter = "with-trials"
+pub_types = ["review", "systematic-review", "practice-guideline", "randomized-controlled-trial", "clinical-trial"]
+year_from = 2000
 queries = [
     'TITLE_ABS:"dentin hypersensitivity" OR TITLE_ABS:"dentine hypersensitivity" OR TITLE_ABS:"dentinal hypersensitivity" OR TITLE_ABS:"tooth sensitivity" OR TITLE_ABS:"sensitive teeth"',
     '(TITLE_ABS:"desensitizing" OR TITLE_ABS:"desensitising" OR TITLE_ABS:"postoperative sensitivity") AND (TITLE_ABS:"dentin" OR TITLE_ABS:"dentine" OR TITLE_ABS:"tooth" OR TITLE_ABS:"teeth" OR TITLE_ABS:"dental")',
@@ -85,7 +84,8 @@ queries = [
 # keep_methods = false        # giữ mục Methods của Europe PMC
 
 [hoi-mieng]
-filter = "with-trials"
+pub_types = ["review", "systematic-review", "practice-guideline", "randomized-controlled-trial", "clinical-trial"]
+year_from = 2000
 queries = [
     'TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" OR TITLE_ABS:"oral malodor" OR TITLE_ABS:"oral malodour"',
     '(TITLE_ABS:"volatile sulfur compounds" OR TITLE_ABS:"tongue coating" OR TITLE_ABS:"tongue scraping") AND (TITLE_ABS:"oral" OR TITLE_ABS:"mouth" OR TITLE_ABS:"breath" OR TITLE_ABS:"halitosis" OR TITLE_ABS:"tongue")',

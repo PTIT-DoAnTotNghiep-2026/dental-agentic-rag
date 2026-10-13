@@ -7,7 +7,7 @@ from dental_data.pipeline import process
 from dental_data.settings import SOURCES_CONFIG_DIR
 from dental_data.sources import REGISTRY
 from dental_data.sources.base import section_problems
-from dental_data.topics import TopicConfigError, count_hits, load_filters, load_topics, match_topics, select_topics
+from dental_data.topics import TopicConfigError, count_hits, load_topics, match_topics, select_topics
 
 # ---------- cấu hình thật: config/sources/*.toml (mỗi nguồn một bộ test), config/topics/*.toml (mỗi nhóm một bộ) ----------
 
@@ -31,8 +31,6 @@ def test_real_source_config_is_valid(name):
             continue
         assert section_problems(t, module) == []
         assert t.config(name).get(module.CONFIG_KEY), f"config/sources/{name}.toml [{t.id}]: {module.CONFIG_KEY} rỗng"
-        if name == "europepmc":
-            assert t.config(name).get("filter", "base") in load_filters()["europepmc"]
 
 
 @pytest.mark.parametrize("t", REAL, ids=REAL_IDS)
@@ -68,11 +66,6 @@ def test_select_topics(topics):
 def test_select_topics_unknown(topics):
     with pytest.raises(TopicConfigError, match="sau-rangg"):
         select_topics(topics, "sau-rangg")
-
-
-def test_load_filters():
-    base = load_filters()["europepmc"]["base"]
-    assert "PUB_TYPE" in base and "LANG:eng" in base
 
 
 def test_match_decomposed_vietnamese(topics):

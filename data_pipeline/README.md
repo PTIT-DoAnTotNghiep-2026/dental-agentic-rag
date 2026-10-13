@@ -45,9 +45,9 @@ python -m dental_data crawl nidcr --topic all                  # trang NIDCR
 python -m dental_data crawl medlineplus --topic all            # chủ đề MedlinePlus
 python -m dental_data crawl vinmec --topic all                 # bài viết + trang bệnh Vinmec 
 python -m dental_data crawl tapchiyhoctphcm --topic all        # tóm tắt bài Tạp chí Y học TP.HCM khớp tiêu đề
-python -m dental_data crawl europepmc --topic hoi-mieng --max 5 --fulltext   # (tùy chọn) chạy thử, 5 bài mỗi truy vấn
-python -m dental_data crawl europepmc --topic all --fulltext                 # 300 bài mới mỗi truy vấn
-python -m dental_data crawl europepmc --topic e-buot --max 0 --fulltext      # lấy hết cho nhóm ít bài
+python -m dental_data crawl europepmc --topic hoi-mieng --max 5 --recent 2   # (tùy chọn) chạy thử, 5 + 2 bài mỗi truy vấn
+python -m dental_data crawl europepmc --topic all                 # 300 bài trích dẫn nhiều + 50 bài mới nhất mỗi truy vấn
+python -m dental_data crawl europepmc --topic e-buot --max 0      # lấy hết cho nhóm ít bài
 ```
 Mọi nguồn cho một nhóm: `python -m dental_data crawl all --topic <nhóm> --fulltext`; nguồn nào lỗi thì in ra và chạy tiếp.
 - Kết quả ghi vào `data/<nhóm>/<nguồn>.jsonl` (+ `.csv`).
@@ -84,14 +84,13 @@ config/
   topics/<nhóm>.toml        mỗi nhóm một file: từ khóa, câu mẫu kiểm tra từ khóa [examples], tham số xử lý
                             [process]
   sources/<nguồn>.toml      mỗi nguồn một file: mỗi nhóm một mục [<nhóm>] gồm bài / truy vấn và tùy chọn
-  filters.toml              bộ lọc loại bài / năm của Europe PMC, dùng chung
 dental_data/                package Python, chạy bằng: python -m dental_data ...
   cli.py                    dòng lệnh list / crawl / pack / unpack / process / stats
   pack.py                   đóng gói / giải nén dữ liệu của một nguồn để trao đổi
   settings.py  topics.py    đường dẫn, .env, phiên bản mã nguồn (commit); đọc config/topics/ + config/sources/, khớp từ khóa
   http.py  text.py  storage.py  schema.py   tải trang, làm sạch văn bản, đọc/ghi JSONL, schema tài liệu
-  sources/                  mỗi nguồn một module, tự được nhận: qd3108, msd, nidcr, medlineplus, europepmc,
-                            vinmec, tapchiyhoctphcm
+  sources/                  mỗi nguồn một module (hoặc một thư mục: europepmc/, vinmec/, tapchiyhoctphcm/), tự được
+                            nhận: qd3108, msd, nidcr, medlineplus, europepmc, vinmec, tapchiyhoctphcm
     __init__.py             tìm nguồn, các khai báo bắt buộc / tùy chọn của một module nguồn
     base.py                 phần dùng chung: WebFetcher (robots.txt, giãn cách, cache), config_option, save_docs
     _template.py            file mẫu cho nguồn mới (không được chạy)
@@ -148,8 +147,8 @@ Mục nguồn (vd. `[msd]`) trong file nhóm bị báo lỗi: cấu hình nguồ
 - **Phải đủ cụ thể.** "nhạy cảm" đơn lẻ khớp cả bài khớp thái dương hàm; "periodontitis" phải loại "apical periodontitis";
   "cavity" phải loại "oral cavity". Ghi các ca dễ khớp nhầm vào mục `[examples]` của nhóm (`match` / `no_match`); sau
   khi sửa, chạy `pytest`.
-- **Mỗi cụm trong truy vấn Europe PMC của nhóm phải có trong từ khóa của nhóm.** Nếu không, bài tìm được nhờ cụm đó có thể
-  bị bước `process` loại vì "lạc đề".
+- **Mỗi cụm trong truy vấn Europe PMC của nhóm phải có trong từ khóa của nhóm.** Nếu không, bài tìm được nhờ cụm đó bị
+  loại vì "lạc đề" ngay lúc crawl (và ở bước `process`).
 
 ## Cấu hình nguồn: `config/sources/<nguồn>.toml`
 
@@ -158,12 +157,15 @@ có mục thì không dùng nguồn này. Khóa ở cấp gốc (trước mục 
 đè. Ví dụ `config/sources/europepmc.toml` (rút gọn):
 
 ```toml
+pub_types = ["review", "systematic-review", "practice-guideline"]   # cấp gốc: mặc định cho mọi nhóm
+year_from = 2010
+
 [sau-rang]
-filter = "base"                     # tùy chọn: tên bộ lọc trong config/filters.toml, mặc định "base"
 queries = ['TITLE_ABS:"dental caries" OR TITLE_ABS:"tooth decay" ...', ...]
 
 [hoi-mieng]
-filter = "with-trials"
+pub_types = ["review", "systematic-review", "practice-guideline", "randomized-controlled-trial", "clinical-trial"]
+year_from = 2000                    # ghi đè riêng cho nhóm này
 queries = ['TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" ...']
 ```
 
@@ -173,7 +175,7 @@ queries = ['TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" ...']
 | `medlineplus.toml` | `topics` | title của health topic |
 | `qd3108.toml` | `diseases` | số thứ tự bệnh trong QĐ 3108 (1-57) |
 | `nidcr.toml` | `pages` | đường dẫn sau `https://www.nidcr.nih.gov/health-info/` |
-| `europepmc.toml` | `queries`, `filter` | danh sách truy vấn Europe PMC; tên bộ lọc (tùy chọn) |
+| `europepmc.toml` | `queries`, `pub_types`, `year_from`, `year_to`, `recent`, `min_hits`, `fulltext` | danh sách truy vấn Europe PMC; các khóa còn lại tùy chọn, xem bảng "Bộ lọc Europe PMC" bên dưới |
 | `vinmec.toml` | `pages`, `skip_headings` | đường dẫn sau `https://www.vinmec.com/vie/` (`benh/...` hoặc `bai-viet/...`); tiêu đề mục bỏ qua (tùy chọn) |
 | `tapchiyhoctphcm.toml` | `title_patterns`, `exclude_patterns`, `english_abstract` | regex chọn bài theo tiêu đề; regex loại bài (tùy chọn); lấy thêm tóm tắt tiếng Anh (tùy chọn, mặc định `false`) |
 | `<nguồn mới>.toml` | `CONFIG_KEY` và các khóa trong `OPTIONS` của module nguồn | xem đầu file `dental_data/sources/<nguồn>.py` |
@@ -182,34 +184,35 @@ queries = ['TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" ...']
 trong `CONFIG_KEY` / `OPTIONS` (vd. gõ sai `artcles`); mục mang id nhóm không tồn tại (vd. `[sau-rangg]`) bị báo lỗi ngay khi
 đọc cấu hình. Lệnh `crawl` dừng nguồn có khóa sai.
 
-`config/filters.toml` chứa các bộ lọc Europe PMC (`base`, `systematic`, `with-trials`):
-```toml
-[europepmc]
-base = '(PUB_TYPE:"review" OR ...) AND HAS_ABSTRACT:y AND LANG:eng AND (PUB_YEAR:[2010 TO 2026])'
-systematic = '...'
-with-trials = '...'
-```
-
 **Bài chọn lọc**:
 - Một bài khai báo ở nhiều nhóm được ghi vào thư mục của từng nhóm; HTML/XML gốc chỉ tải một lần (cache `data/raw/`).
 - Một số bài nằm trong nhóm để phục vụ chẩn đoán phân biệt. Ví dụ: MSD "Viêm tủy" và QĐ 3108 số 10, 11 ở nhóm `e-buot`, vì
   không nguồn tiếng Việt nào có bài riêng về ê buốt.
 
-**Bộ lọc Europe PMC.** Cả ba bộ đều chỉ lấy bài tiếng Anh, có abstract; kết quả sắp theo số trích dẫn.
+**Bộ lọc Europe PMC.** Bộ lọc của mỗi nhóm được dựng từ `pub_types`, `year_from`, `year_to` và luôn kèm: bài tiếng Anh, có
+abstract, không phải bài đã bị rút lại (retracted). Bộ lọc được AND với mọi truy vấn của nhóm.
 
-| Bộ lọc | Loại bài | Năm | Nhóm dùng | Lý do |
-|---|---|---|---|---|
-| `base` | review, systematic review, practice guideline | 2010–2026 | sau-rang, viem-loi | |
-| `systematic` | systematic review, meta-analysis, practice guideline | 2010–2026 | viem-quanh-rang | Bỏ review tường thuật: truy vấn "periodontitis" kéo về nhiều review cơ chế / vật liệu |
-| `with-trials` | như `base` + RCT, clinical trial | 2000–2026 | e-buot, hoi-mieng | Nhóm có ít bài tổng quan |
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `pub_types` | review, systematic-review, practice-guideline | loại bài (PUB_TYPE của Europe PMC) |
+| `year_from`, `year_to` | 2010, 2026 | khoảng năm xuất bản |
+| `recent` | 50 | số bài mới nhất lấy thêm mỗi truy vấn, ngoài `--max` bài sắp theo trích dẫn; 0 = không |
+| `min_hits` | 2 | số lần abstract phải nhắc nhóm khi tiêu đề không khớp từ khóa; ít hơn thì loại ngay lúc crawl; 0 = không kiểm tra |
+| `fulltext` | `false` (cấu hình hiện tại đặt `true`) | tải toàn văn bài Open Access, như `--fulltext` |
+
+| Nhóm | Loại bài | Năm | Lý do |
+|---|---|---|---|
+| sau-rang, viem-loi | review, systematic review, practice guideline | 2010–2026 | |
+| viem-quanh-rang | systematic review, meta-analysis, practice guideline | 2010–2026 | Bỏ review tường thuật: truy vấn "periodontitis" kéo về nhiều review cơ chế / vật liệu |
+| e-buot, hoi-mieng | như sau-rang + RCT, clinical trial | 2000–2026 | Nhóm có ít bài tổng quan |
 
 ### Sửa cấu hình xong thì chạy lại gì
 
 | Đã sửa | Chạy lại |
 |---|---|
 | Bài trong `msd.toml` / `nidcr.toml` / `medlineplus.toml` / `qd3108.toml` / `vinmec.toml`, regex trong `tapchiyhoctphcm.toml` | `crawl <nguồn> --topic <nhóm>` (file của nguồn được ghi lại theo cấu hình mới) |
-| **Thêm** truy vấn trong `europepmc.toml` | `crawl europepmc --topic <nhóm> --fulltext` (chỉ tải bài mới) |
-| **Sửa / bỏ** truy vấn, hoặc đổi `filter` | `crawl europepmc --topic <nhóm> --fresh --fulltext` (dựng lại file, bỏ bài không còn khớp) |
+| **Thêm** truy vấn trong `europepmc.toml` | `crawl europepmc --topic <nhóm>` (chỉ tải bài mới) |
+| **Sửa / bỏ** truy vấn, hoặc đổi `pub_types` / `year_from` / `year_to` / `min_hits` | `crawl europepmc --topic <nhóm> --fresh` (dựng lại file, bỏ bài không còn khớp) |
 | Tùy chọn của một nguồn (khóa trong `OPTIONS`) | `crawl <nguồn> --topic <nhóm>` (Europe PMC: thêm `--fresh`) |
 | Từ khóa trong `config/topics/<nhóm>.toml` | Không cần crawl lại; `process --topic all` (nhãn phụ của mọi nhóm và bộ lọc bài lạc đề tự cập nhật) |
 | Mục `[process]` | `process --topic <nhóm>` |
@@ -254,7 +257,7 @@ kê và test đọc thông tin của nguồn từ các khai báo trong module, n
   [Xử lý dữ liệu](#xử-lý-dữ-liệu-python--m-dental_data-process)).
 - Mỗi nguồn có cách cào riêng (HTML, API, file XML, PDF...), nằm gọn trong crawler của nguồn. Trong một nguồn, cách cào có
   thể khác nhau giữa các nhóm bằng tùy chọn (`OPTIONS`): đặt ở cấp gốc của `config/sources/<nguồn>.toml` thì áp dụng cho mọi
-  nhóm, đặt trong mục `[<nhóm>]` thì chỉ áp dụng cho nhóm đó. Ví dụ có sẵn: `filter` của Europe PMC.
+  nhóm, đặt trong mục `[<nhóm>]` thì chỉ áp dụng cho nhóm đó. Ví dụ có sẵn: `pub_types`, `year_from` của Europe PMC.
 - Hai crawler khác tên cho cùng một trang tạo ra hai nguồn riêng; bước khử trùng lặp không gộp bài giữa hai nguồn khác tên.
 
 ### Thêm nhóm bệnh mới
@@ -297,22 +300,29 @@ Kết quả của mọi nguồn: `data/<nhóm>/<nguồn>.jsonl`. Thêm nguồn m
 - **robots.txt:** MSD, NIDCR, Vinmec và Tạp chí Y học TP.HCM kiểm tra robots.txt trước khi tải. Không đọc được thì dừng.
 
 ### Europe PMC: chạy lại và dựng lại
-- **Không bao giờ tải trùng trong một nhóm.** `--max` (mặc định 300) là số bài **mới** tối đa mỗi truy vấn. Bài đã có trong
-  `data/<nhóm>/europepmc.jsonl` (theo id) được bỏ qua và không tính vào giới hạn.
-- **Mỗi lần chạy lại cùng lệnh** lấy thêm tối đa 300 bài kế tiếp theo thứ hạng.
-  - Thứ hạng mặc định theo số trích dẫn, nên các lần sau lấy bài ít trích dẫn hơn.
-  - `--sort "P_PDATE_D desc"` để ưu tiên bài mới xuất bản.
-  - `--max 0` lấy hết trong một lần.
+- **Hai lượt mỗi truy vấn.** Lượt chính lấy tối đa `--max` (mặc định 300) bài **mới** theo `--sort` (mặc định số trích
+  dẫn). Lượt sau lấy thêm tối đa `recent` (mặc định 50) bài mới xuất bản nhất: sắp theo trích dẫn gần như bỏ sót bài vài
+  năm gần đây, vì bài cũ có nhiều thời gian được trích dẫn hơn. Mỗi bài ghi thứ hạng tìm ra nó trong trường `ranking`.
+- **Không bao giờ tải trùng trong một nhóm.** Bài đã có trong `data/<nhóm>/europepmc.jsonl` (theo id) được bỏ qua và không
+  tính vào giới hạn.
+- **Mỗi lần chạy lại cùng lệnh** lấy thêm các bài kế tiếp theo thứ hạng.
+  - `--max 0` lấy hết trong một lần (bỏ lượt bài mới nhất).
   - Hết kết quả thì log ghi `đã hết kết quả`.
-- **Log mỗi truy vấn:** `[query] e-buot: +300 bài mới (bỏ qua 120 đã có)`.
-- **Bài khớp truy vấn của nhiều nhóm** có mặt trong file của từng nhóm; toàn văn chỉ tải một lần (cache `data/raw/europepmc/`).
+- **Bài lạc đề bị loại ngay lúc crawl**, trước khi tải toàn văn, và không tính vào giới hạn: bài phải có tiêu đề khớp từ
+  khóa của nhóm, hoặc abstract nhắc nhóm ít nhất `min_hits` lần, hoặc MeSH / từ khóa tác giả khớp và abstract nhắc nhóm
+  (cùng quy tắc với bước `process`). Log ghi `[skip] lạc đề (...)`. Bài đã bị rút lại (retracted) bị bỏ qua.
+- **Log mỗi lượt:** `[query] e-buot: +300 bài mới (bỏ qua 120 đã có, 15 lạc đề)`.
+- **Toàn văn** (bật bằng `fulltext = true` trong cấu hình hoặc `--fulltext`): bài Open Access có giấy phép trong
+  `--licenses`. Cache `data/raw/europepmc/<PMCID>.xml`; bài không có toàn văn được đánh dấu `<PMCID>.missing` để không hỏi
+  lại. Bài đã có trong file mà chưa có toàn văn (crawl trước đó chưa bật) được bổ sung toàn văn ở lần chạy sau.
+- **Bài khớp truy vấn của nhiều nhóm** có mặt trong file của từng nhóm; toàn văn chỉ tải một lần.
 - **`--fresh` dựng lại file của nhóm** theo cấu hình hiện tại. Dùng sau khi sửa / bỏ truy vấn hoặc đổi bộ lọc, để bài không
   còn khớp bị bỏ đi.
   - Crawler ghi vào file tạm `europepmc.jsonl.new`, chạy xong mới thay file cũ. Bị ngắt thì dữ liệu cũ còn nguyên; chạy lại
     đúng lệnh.
   - Toàn văn đã tải được đọc lại từ `data/raw/europepmc/`, nên chủ yếu chỉ tốn các request tìm kiếm.
   ```powershell
-  python -m dental_data crawl europepmc --topic viem-quanh-rang --fresh --fulltext
+  python -m dental_data crawl europepmc --topic viem-quanh-rang --fresh
   ```
 - **Thử một truy vấn mới** trước khi đưa vào cấu hình (`--query` thay cho truy vấn của nhóm, chỉ dùng với một nhóm). Truy
   vấn đặt trong nháy đơn, bên trong dùng nháy kép. Kết quả được ghi nối vào file của nhóm: muốn bỏ thì chạy lại `--fresh`.
@@ -331,7 +341,8 @@ id, source, url, title, lang, license, topics[], sections[{heading, level, text}
 - Trong `data/<nhóm>/<nguồn>.jsonl`, `topics` chỉ có một phần tử là nhóm đó. Sau `process`, `topics` có thêm các nhóm
   khác mà bài nói tới.
 - Trường riêng của Europe PMC: `pmid, pmcid, doi, journal, year, authors, publication_types, mesh_terms, keywords,
-  is_open_access, cited_by, has_fulltext, query` (truy vấn tìm ra bài), `filter` (tên bộ lọc đã dùng).
+  is_open_access, cited_by, has_fulltext, query` (truy vấn tìm ra bài), `filter` (bộ lọc đã dùng), `ranking` (thứ hạng
+  tìm ra bài: `CITED desc` hoặc `P_PDATE_D desc`), `fulltext_tried` (đã thử tải toàn văn).
 - Trường riêng của Tạp chí Y học TP.HCM: `title_en, authors, keywords, keywords_en, year, volume, issue, issue_label, doi,
   pdf_url, has_fulltext` (luôn `false`: chỉ lấy tóm tắt), `matched_pattern` (đoạn tiêu đề khớp regex). Vinmec: `page_type`
   (`benh` / `bai-viet`).
@@ -450,7 +461,7 @@ nhóm.
 
 | Lệnh | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `crawl all` | `--fulltext` | tắt | Europe PMC: tải toàn văn bài OA |
+| `crawl all` | `--fulltext` | tắt | Europe PMC: tải toàn văn bài OA (cấu hình hiện tại đã bật bằng `fulltext = true`) |
 | | `--max N` | 300 | Europe PMC: số bài mới tối đa mỗi truy vấn |
 | `crawl msd` / `crawl nidcr` | `--delay S` | 2,5 / 2,0 | giây nghỉ giữa các request |
 | | `--refresh` | tắt | tải lại cả bài đã có HTML trong `data/raw/` |
@@ -466,11 +477,12 @@ nhóm.
 | | `--ignore-missing-robots` | tắt | như MSD |
 | `crawl europepmc` | `--max N` | 300 | số bài **mới** tối đa mỗi truy vấn; 0 = lấy hết |
 | | `--fresh` | tắt | dựng lại file của nhóm theo cấu hình hiện tại |
-| | `--fulltext` | tắt | tải toàn văn bài OA có giấy phép trong `--licenses` |
+| | `--recent N` | `recent` của nhóm (50) | số bài mới nhất lấy thêm mỗi truy vấn; 0 = không |
+| | `--fulltext` | `fulltext` của nhóm | tải toàn văn bài OA có giấy phép trong `--licenses` |
 | | `--licenses` | `cc0,cc by,cc by-sa,cc by-nc,cc by-nc-sa` | giấy phép được lấy toàn văn (mặc định loại `-nd`) |
-| | `--sort` | `CITED desc` | `P_PDATE_D desc` = mới xuất bản trước; `''` = mặc định của Europe PMC |
+| | `--sort` | `CITED desc` | thứ hạng của lượt chính: `P_PDATE_D desc` = mới xuất bản trước; `''` = mặc định của Europe PMC |
 | | `--query Q` | | truy vấn riêng (lặp lại được), thay truy vấn của nhóm; chỉ dùng với một nhóm |
-| | `--filter F` | bộ lọc của nhóm | bộ lọc dùng cho mọi truy vấn; `''` = không lọc |
+| | `--filter F` | bộ lọc của nhóm | bộ lọc dùng cho mọi truy vấn, thay bộ lọc dựng từ `pub_types` / năm; `''` = không lọc |
 | | `--delay S` | 0,2 | giây nghỉ giữa các request |
 | `process` | `--topic <nhóm>` | (bắt buộc) | nhóm cần xử lý; `all` = lần lượt mọi nhóm |
 | | `--max-chars`, `--min-chars`, `--overlap`, `--min-topic-hits`, `--min-body-density`, `--max-chunks-per-doc`, `--keep-methods` | mục `[process]` của nhóm, rồi mặc định | xem bảng ở [Xử lý dữ liệu](#xử-lý-dữ-liệu-python--m-dental_data-process) |
@@ -487,7 +499,7 @@ nhóm.
 | `nhóm ... chưa dùng nguồn ...` | `config/sources/<nguồn>.toml` chưa có mục `[<nhóm>]`; thêm mục nếu nguồn có bài cho nhóm đó |
 | `không nhóm nào dùng nguồn ...` | `config/sources/<nguồn>.toml` chưa có hoặc chưa có mục nhóm nào |
 | `--query chỉ dùng với --topic <một nhóm>` | Khi dùng `--query` phải chọn đúng một nhóm |
-| `config/sources/europepmc.toml [...]: filter = ... không có trong config/filters.toml` | Sai tên bộ lọc trong mục của nhóm |
+| `config/sources/europepmc.toml [...]: pub_types ... sai` / `year_from ... lớn hơn year_to` | Loại bài phải viết thường, nối bằng `-` (vd. `systematic-review`); năm bắt đầu không được sau năm kết thúc |
 | `config/sources/<nguồn>.toml [...]: không có khóa ...` / `... sai kiểu` | Gõ sai tên khóa hoặc sai kiểu giá trị; khóa đúng in ở cuối thông báo |
 | `...toml: không có nhóm [...]` | Mục trong file cấu hình nguồn mang id nhóm không tồn tại (gõ sai id?) |
 | `mục [...] không thuộc file nhóm` | Cấu hình nguồn đặt nhầm trong `config/topics/<nhóm>.toml`; chuyển sang `config/sources/<nguồn>.toml`, mục `[<nhóm>]` |

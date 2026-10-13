@@ -5,7 +5,6 @@
 - config/sources/<nguồn>.toml: mỗi nguồn một file. Mỗi nhóm dùng nguồn này có một mục
   [<id nhóm>] (danh sách bài / truy vấn, tùy chọn riêng của nhóm); khóa ở cấp gốc (trước mục đầu tiên) là tùy chọn mặc
   định cho mọi nhóm.
-- config/filters.toml: bộ lọc Europe PMC dùng chung.
 
 Topic.sources gom lại mục của nhóm trong mọi file nguồn: {tên nguồn: {khóa gốc của file nguồn + mục [<id nhóm>]}}.
 
@@ -19,7 +18,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .settings import FILTERS_FILE, TOPICS_DIR
+from .settings import TOPICS_DIR
 
 REQUIRED = ("id", "name", "name_en", "keywords_vi", "keywords_en")
 # Các mục [...] được phép trong file cấu hình nhóm
@@ -124,10 +123,6 @@ def load_topics(directory: Path = TOPICS_DIR, sources_dir: Path | None = None) -
     topics = sorted((_parse(f) for f in files), key=lambda t: (t.order, t.id))
     configs = load_source_configs(sources_dir or directory.parent / "sources", [t.id for t in topics])
     return [dataclasses.replace(t, sources=configs[t.id]) for t in topics]
-
-
-def load_filters(path: Path = FILTERS_FILE) -> dict:
-    return _read(path)
 
 
 def select_topics(topics: list[Topic], ids: str | None) -> list[Topic]:

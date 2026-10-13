@@ -35,10 +35,10 @@ def topic(sources):
 
 def test_section_problems_reports_typos_and_types():
     m = REGISTRY["europepmc"]
-    assert section_problems(topic({"europepmc": {"queries": ["q"], "filter": "base"}}), m) == []
-    problems = section_problems(topic({"europepmc": {"querys": ["q"], "filter": 1, "queries": "q"}}), m)
+    assert section_problems(topic({"europepmc": {"queries": ["q"], "year_from": 2000}}), m) == []
+    problems = section_problems(topic({"europepmc": {"querys": ["q"], "year_from": "2000", "queries": "q"}}), m)
     assert any("không có khóa querys" in p for p in problems)
-    assert any("filter = 1 sai kiểu" in p for p in problems)
+    assert any("year_from = '2000' sai kiểu" in p for p in problems)
     assert any("queries phải là danh sách" in p for p in problems)
 
 
