@@ -1,0 +1,37 @@
+# Bệnh viện Đa khoa Tâm Anh (https://tamanhhospital.vn)
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   pages = danh sách đường dẫn bài viết sau https://tamanhhospital.vn/
+
+[sau-rang]
+pages = [
+    "sau-rang",
+    "sau-rang-nhe",
+    "cach-tri-sau-rang-tai-nha",
+]
+
+[viem-loi]
+pages = [
+    "viem-loi",
+    "viem-nuou-rang",
+    "chay-mau-chan-rang",
+]
+
+[viem-quanh-rang]
+pages = [
+    "viem-nha-chu",
+    "tui-nha-chu",
+    "cao-voi-rang",
+]
+
+[e-buot]
+pages = [
+    "e-buot-rang",
+    "rang-nhay-cam",
+    "mon-co-rang",
+]
+
+[hoi-mieng]
+pages = [
+    "hoi-mieng",
+    "cach-tri-hoi-mieng",
+]

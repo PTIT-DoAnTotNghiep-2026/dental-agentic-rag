@@ -1,0 +1,30 @@
+# Bệnh viện Răng Hàm Mặt Trung ương Hà Nội (https://ranghammat.org.vn)
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   pages = danh sách đường dẫn bài viết sau https://ranghammat.org.vn/
+
+[sau-rang]
+pages = [
+    "lan-toa-hanh-trinh-cham-soc-suc-khoe-rang-mieng-hoc-duong-tai-thu-do",
+    "tuoi-tre-nganh-rang-ham-mat-lan-toa-hanh-trinh-cham-soc-suc-khoe-rang-mieng-hoc-duong-tai-thu-do-ha-noi-thang-10-nam-2026",
+]
+
+[viem-quanh-rang]
+pages = [
+    "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+    "anh-huong-cua-benh-nha-chu-len-suc-khoe-toan-than",
+]
+
+[viem-loi]
+pages = [
+    "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+]
+
+[e-buot]
+pages = [
+    "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+]
+
+[hoi-mieng]
+pages = [
+    "benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua",
+]
