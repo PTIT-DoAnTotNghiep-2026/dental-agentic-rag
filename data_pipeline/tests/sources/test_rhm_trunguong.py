@@ -1,9 +1,9 @@
 """
-Unit test cho crawler Bệnh viện Răng Hàm Mặt TW (dental_data/sources/ranghammat.py). Chạy offline.
+Unit test cho crawler Bệnh viện Răng Hàm Mặt TW Hà Nội (dental_data/sources/rhm_trunguong.py). Chạy offline.
 """
 from types import SimpleNamespace
 
-from dental_data.sources import ranghammat as source
+from dental_data.sources import rhm_trunguong as source
 from dental_data.storage import read_jsonl
 
 SAMPLE_HTML = """<!DOCTYPE html>
@@ -58,24 +58,34 @@ def test_clean_text():
         "Viêm nha chu gây hôi miệng.\n"
         "Chia sẻ: Facebook\n"
         "Ảnh: Bệnh viện cung cấp\n"
-        "Hình 1: Triệu chứng viêm nướu\n"
-        "Để đặt lịch khám xin vui lòng liên hệ hotline\n"
-        "Bài viết được tư vấn chuyên môn bởi Bác sĩ\n"
-        "Mọi thông tin trong bài viết chỉ mang tính chất tham khảo."
+        "Hotline: 024 3826 9722\n"
+        "Để đặt lịch khám vui lòng liên hệ\n"
+        "Đến Bệnh viện Răng hàm Mặt Trung ương để được điều trị.\n"
+        "- Đánh răng ngày 2 lần.\n"
     )
-    assert source.clean_text(raw) == "Viêm nha chu gây hôi miệng."
+    cleaned = source.clean_text(raw)
+    assert "Viêm nha chu gây hôi miệng." in cleaned
+    assert "- Đánh răng ngày 2 lần." in cleaned
+    assert "Chia sẻ: Facebook" not in cleaned
+    assert "Hotline" not in cleaned
+    assert "Để đặt lịch" not in cleaned
+    assert "Đến Bệnh viện" not in cleaned
 
 
-class FakeWeb:
-    def __init__(self, *a, **kw):
-        pass
-
-    def cached(self, url, path, refresh=False):
-        return SAMPLE_HTML
+def test_page_helpers():
+    assert source.page_url("benh-viem-quanh-rang") == "https://ranghammat.org.vn/benh-viem-quanh-rang"
+    assert source.page_id("benh-viem-quanh-rang") == "rhm-trunguong-benh-viem-quanh-rang"
 
 
-def test_run_writes_topic_file(tmp_path, monkeypatch):
-    monkeypatch.setattr(source, "WebFetcher", FakeWeb)
+def test_crawl_offline(tmp_path, monkeypatch):
+    class FakeFetcher:
+        def __init__(self, base, delay, ignore_missing_robots=True):
+            pass
+
+        def cached(self, url, path, refresh=False):
+            return SAMPLE_HTML
+
+    monkeypatch.setattr(source, "WebFetcher", FakeFetcher)
     monkeypatch.setattr(source, "raw_dir", lambda name: tmp_path / "raw")
     monkeypatch.setattr("dental_data.sources.base.topic_source_path",
                         lambda tid, name: tmp_path / tid / f"{name}.jsonl")
@@ -86,7 +96,7 @@ def test_run_writes_topic_file(tmp_path, monkeypatch):
     docs = read_jsonl(out_path)
     assert len(docs) == 1
     d = docs[0]
-    assert (d["id"], d["source"], d["topics"]) == ("ranghammat-benh-viem-quanh-rang", "ranghammat", ["viem-quanh-rang"])
+    assert (d["id"], d["source"], d["topics"]) == ("rhm-trunguong-benh-viem-quanh-rang", "rhm-trunguong", ["viem-quanh-rang"])
     assert d["url"] == "https://ranghammat.org.vn/benh-viem-quanh-rang"
     assert "Bệnh viêm quanh răng (nha chu): Những điều cần biết" in d["title"]
     assert d["breadcrumbs"] == ["Trang chủ", "Tin tức"]

@@ -1,6 +1,6 @@
 """
-Bệnh viện Răng Hàm Mặt Trung ương Hà Nội (https://ranghammat.org.vn):
-Các bài viết kiến thức, tin tức chuyên môn theo khai báo trong config/sources/ranghammat.toml.
+Bệnh viện Răng Hàm Mặt TP.HCM (https://bvranghammat.com):
+Các bài viết kiến thức y khoa, chuyên khoa Răng Hàm Mặt theo khai báo trong config/sources/rhm-tphcm.toml.
 """
 import re
 from pathlib import Path
@@ -12,62 +12,61 @@ from ..settings import raw_dir
 from ..text import clean, slugify
 from .base import CrawlError, WebFetcher, config_list, config_option, save_docs
 
-NAME = "ranghammat"
-HELP = "Bệnh viện Răng Hàm Mặt TW Hà Nội (vi): bài viết từ ranghammat.org.vn"
-LABEL = "BV Răng Hàm Mặt TW"
+NAME = "rhm-tphcm"
+HELP = "Bệnh viện Răng Hàm Mặt TP.HCM (vi): bài viết từ bvranghammat.com"
+LABEL = "BV Răng Hàm Mặt TP.HCM"
 CONFIG_KEY = "pages"
 GROUP = "vi"
 OPTIONS = {"skip_headings": []}
-BASE = "https://ranghammat.org.vn"
-LICENSE = "Bệnh viện Răng Hàm Mặt Trung ương Hà Nội - chỉ học tập / nghiên cứu"
+BASE = "https://bvranghammat.com"
+LICENSE = "Bệnh viện Răng Hàm Mặt TP.HCM - chỉ học tập / nghiên cứu"
 LANG = "vi"
 
 NOISE = (
     "script, style, noscript, nav, footer, header, form, button, iframe, svg, "
-    ".top-header, .bottom-header, .sticker-container, .tool, .copy-right, .news-other, "
-    ".banner-ab, .clock, .fixed-left, .back-top, ._loading, "
-    ".popup-schedule, .alrt-popup, .phone-popup, .head-popup, "
-    "aside, .sidebar, [class*='sidebar'], [class*='popup'], [class*='modal'], "
-    "[class*='hotline'], [class*='zalo'], [class*='chat'], [class*='banner'], "
-    "[class*='related'], [class*='comment'], .wp-caption-text, figcaption"
+    "#wpadminbar, .breadcrumbs, .breadcrumb-trail, #education-base-breadcrumbs, "
+    ".social-icons, .share-box, .post-share, .author-bio, .related-posts, .comments-area, "
+    ".sidebar, aside, [class*='sidebar'], [class*='widget'], "
+    "[class*='popup'], [class*='modal'], [class*='banner'], "
+    ".entry-meta, .post-meta, .nav-links, .pagination, "
+    "figure figcaption, .wp-caption-text"
 )
+
 JUNK_LINE = re.compile(
     r"^("
-    r"Chia sẻ:?|Xem thêm:?|Bản quyền:?|Nguồn:?|Nguồn ảnh:?|Ảnh:?|Ảnh minh họa:?|Hình \d+:?|Video:?|"
+    r"Chia sẻ:?|Xem thêm:?|>>>\s*Xem thêm:?|Bản quyền:?|Nguồn:?|Nguồn ảnh:?|Ảnh:?|Ảnh minh họa:?|Hình \d+:?|Video:?|"
     r"Hotline:?|Tổng đài:?|Điện thoại:?|Địa chỉ:?|Cơ sở \d+:?|Phòng khám:?|Email:?|Website:?|Fanpage:?|Zalo:?|"
     r"Để đặt lịch|Đặt lịch khám|Đặt lịch hẹn|Quý khách vui lòng|Người bệnh có thể đến khám|Hãy liên hệ|"
     r"Bài viết được tư vấn|Mọi thông tin.*chỉ mang tính chất tham khảo|"
     r"Thông tin trong bài viết chỉ mang tính chất tham khảo|"
-    r"Mọi thắc mắc xin vui lòng|Đăng ký khám|"
-    r"Đến Bệnh viện Răng hàm Mặt.*|Tại Bệnh viện Răng Hàm Mặt Trung ương.*với đội ngũ|"
-    r"Để được tư vấn.*bạn nên đến Bệnh viện Răng Hàm Mặt.*"
+    r"Mọi thắc mắc xin vui lòng|Đăng ký khám|Liên hệ ngay|"
+    r"Đến Bệnh viện Răng hàm Mặt TP.*|Tại Bệnh viện Răng Hàm Mặt TP.*|"
+    r"Để được tư vấn.*bạn nên đến Bệnh viện Răng Hàm Mặt.*|"
+    r".*(?:hotline|liên hệ với chúng tôi qua hotline|\b0\d{9,10}\b).*|"
+    r"(?:TS\.?\s*BS\.?|BS\.?|ThS\.?\s*BS\.?)\s+[^\.\,\:\;\?\!]{2,50}"
     r").*$",
     re.I,
 )
 
-# Loại bỏ các nội dung không cần thiết theo quy chuẩn y khoa:
-# - Góc tri ân / Thư cảm ơn: chứa PII (tên, ngày sinh, địa chỉ bệnh nhân)
-# - Tin trong ngành: bài dẫn lại từ báo ngoài (suckhoedoisong.vn...) có bản quyền bên thứ 3
-# - Tin hoạt động, vinh danh, quy hoạch, hội thao: không có giá trị y khoa
-BLOCKED_PATTERNS = re.compile(
-    r"(thu-cam-on|cam-on|tri-an|thu-khen|"
-    r"suckhoedoisong|suc-khoe-doi-song|"
-    r"ky-niem|chao-mung|vinh-danh|quy-hoach|bong-da|giao-huu|dai-hoi|"
-    r"cong-doan|doan-thanh-nien|bo-nhiem|trao-quyet-dinh)",
+SKIP_HEADING_PATTERNS = re.compile(
+    r"^("
+    r"đặt lịch khám|liên hệ|thông tin liên hệ|bài viết liên quan|bài viết khác|xem thêm|"
+    r"bảng giá.*|chi phí.*"
+    r")$",
     re.I,
 )
 
 
 def page_url(path: str) -> str:
-    return f"{BASE}/{path.strip('/')}"
+    return f"{BASE}/{path.strip('/')}/"
 
 
 def page_id(path: str) -> str:
-    return f"{NAME}-{slugify(path)}"
+    slug = path.strip("/").split("/")[-1]
+    return f"{NAME}-{slugify(slug)}"
 
 
 def _is_paragraph_heading(el) -> str | None:
-    """Kiểm tra nếu thẻ <p> thực chất là một tiêu đề con in đậm (thường gặp trong bài của trang này)."""
     b = el.find(["b", "strong"])
     if not b:
         return None
@@ -79,36 +78,30 @@ def _is_paragraph_heading(el) -> str | None:
     return None
 
 
-SKIP_HEADING_PATTERNS = re.compile(
-    r"^("
-    r"đặt lịch khám|liên hệ|thông tin liên hệ|bài viết liên quan|bài viết khác|xem thêm|"
-    r"bảng giá.*|chi phí.*"
-    r")$",
-    re.I,
-)
-
-
 def parse(html: str, skip_headings=()) -> dict:
-    """HTML một bài viết -> {"title", "sections", "breadcrumbs"}."""
     soup = BeautifulSoup(html, "lxml")
 
-    # 1. Trích xuất breadcrumbs (nếu có) trước khi xóa bỏ các khối header/nav
     breadcrumbs = []
-    bc_el = soup.select_one(".breadcrumb, ol.breadcrumb, [class*='breadcrumb']")
-    if bc_el:
-        bc_items = [clean(a.get_text(" ")) for a in bc_el.find_all(["a", "span", "li"]) if a.get_text(strip=True)]
-        breadcrumbs = list(dict.fromkeys([b for b in bc_items if b and b not in (">", "/", "»")]))
+    trail_items = soup.select(".trail-items li.trail-item")
+    if trail_items:
+        breadcrumbs = [clean(li.get_text(" ")) for li in trail_items if li.get_text(strip=True)]
+    else:
+        bc_el = soup.select_one(".breadcrumbs, .breadcrumb, [class*='breadcrumb']")
+        if bc_el:
+            bc_items = [clean(a.get_text(" ")) for a in bc_el.find_all(["a", "span", "li"]) if a.get_text(strip=True)]
+            breadcrumbs = list(dict.fromkeys([b for b in bc_items if b and b not in (">", "/", "»")]))
 
-    # 2. Xóa sạch toàn bộ comment HTML (<!-- ... -->)
     for comment in soup.find_all(string=lambda s: isinstance(s, Comment)):
         comment.extract()
 
-    main = soup.select_one(".detail-news") or soup.find("article") or soup.find("main") or soup.body
+    main = soup.select_one(".entry-content") or soup.find("article") or soup.find("main") or soup.body
     if main is None:
-        raise ValueError("trang không có nội dung (không thấy .detail-news hoặc <body>)")
+        raise ValueError("trang không có nội dung (không thấy .entry-content hoặc <body>)")
+
     for tag in main.select(NOISE):
         tag.decompose()
-    h1 = main.find("h1") or soup.find("h1")
+
+    h1 = soup.find("h1") or main.find("h1")
     title = clean(h1.get_text(" ")) if h1 else ""
     skip = {h.lower() for h in skip_headings}
 
@@ -145,22 +138,21 @@ def parse(html: str, skip_headings=()) -> dict:
 
 
 def clean_text(text: str) -> str:
-    """Bước process: làm sạch riêng của nguồn."""
-    return "\n".join(ln for ln in text.split("\n") if not JUNK_LINE.match(ln))
+    text = re.sub(r"https?://\S+", "", text)
+    return "\n".join(ln.strip() for ln in text.split("\n") if ln.strip() and not JUNK_LINE.match(ln.strip()))
 
 
 def add_arguments(p):
     p.add_argument("--delay", type=float, default=2.0, help="giây giữa các request")
     p.add_argument("--refresh", action="store_true", help=f"tải lại cả trang đã có HTML trong data/raw/{NAME}")
     p.add_argument("--ignore-missing-robots", action="store_true", default=True,
-                   help="tiếp tục khi site không có robots.txt (mặc định True vì trang trả về 404 cho robots.txt)")
+                   help="tiếp tục khi site không có robots.txt")
 
 
 def run(args, topic) -> Path:
     pages = config_list(topic, NAME, CONFIG_KEY)
     skip_headings = config_option(topic, NAME, OPTIONS, "skip_headings")
     print(f"[plan] {topic.id}: {len(pages)} trang {NAME}")
-    # ranghammat.org.vn trả về 404 cho robots.txt nên mặc định ignore_missing_robots=True
     web = WebFetcher(BASE, args.delay, ignore_missing_robots=getattr(args, "ignore_missing_robots", True))
     if hasattr(web, "session") and hasattr(web.session, "headers"):
         web.session.headers.update({
@@ -171,9 +163,6 @@ def run(args, topic) -> Path:
     raw = raw_dir(NAME)
     docs = []
     for i, path in enumerate(pages, 1):
-        if BLOCKED_PATTERNS.search(path):
-            print(f"[skip] loại bỏ {path}: thuộc danh sách loại trừ (thư cảm ơn/PII, báo ngoài, tin hoạt động)")
-            continue
         url = page_url(path)
         try:
             html = web.cached(url, raw / f"{page_id(path)}.html", args.refresh)

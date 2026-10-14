@@ -1,9 +1,9 @@
 """
-Unit test cho crawler Bệnh viện Răng Hàm Mặt TP.HCM (dental_data/sources/bvranghammat.py). Chạy offline.
+Unit test cho crawler Bệnh viện Răng Hàm Mặt TP.HCM (dental_data/sources/rhm_tphcm.py). Chạy offline.
 """
 from types import SimpleNamespace
 
-from dental_data.sources import bvranghammat as source
+from dental_data.sources import rhm_tphcm as source
 from dental_data.storage import read_jsonl
 
 SAMPLE_HTML = """<!DOCTYPE html>
@@ -65,19 +65,24 @@ def test_clean_text():
         "Chia sẻ: Facebook\n"
         "Hotline: 1900 1234\n"
         "Đặt lịch khám ngay để được tư vấn\n"
-        "- Dùng kem đánh răng chứa flour.\n"
+        "Liên hệ với chúng tôi qua hotline 0941007676 nhé.\n"
+        "- Dùng kem đánh răng chứa flour https://example.com/item.\n"
+        "TS. BS. NGUYỄN QUANG TÂM\n"
     )
     cleaned = source.clean_text(raw)
     assert "Ê buốt răng cần được chăm sóc đúng cách." in cleaned
-    assert "- Dùng kem đánh răng chứa flour." in cleaned
+    assert "- Dùng kem đánh răng chứa flour" in cleaned
+    assert "https://example.com/item" not in cleaned
+    assert "TS. BS. NGUYỄN QUANG TÂM" not in cleaned
     assert "Chia sẻ: Facebook" not in cleaned
     assert "Hotline" not in cleaned
     assert "Đặt lịch khám" not in cleaned
+    assert "0941007676" not in cleaned
 
 
 def test_page_helpers():
     assert source.page_url("suc-khoe-rang-mieng/e-buot") == "https://bvranghammat.com/suc-khoe-rang-mieng/e-buot/"
-    assert source.page_id("suc-khoe-rang-mieng/e-buot") == "bvranghammat-suc-khoe-rang-mieng-e-buot"
+    assert source.page_id("suc-khoe-rang-mieng/e-buot") == "rhm-tphcm-e-buot"
 
 
 def test_crawl_offline(tmp_path, monkeypatch):
@@ -90,7 +95,6 @@ def test_crawl_offline(tmp_path, monkeypatch):
 
     monkeypatch.setattr(source, "WebFetcher", FakeFetcher)
     monkeypatch.setattr(source, "raw_dir", lambda name: tmp_path / "raw")
-
     monkeypatch.setattr("dental_data.sources.base.topic_source_path",
                         lambda tid, name: tmp_path / tid / f"{name}.jsonl")
     cfg = {"pages": ["suc-khoe-rang-mieng/e-buot"], "skip_headings": ["Bài viết khác"]}
@@ -103,7 +107,7 @@ def test_crawl_offline(tmp_path, monkeypatch):
     docs = read_jsonl(out)
     assert len(docs) == 1
     d = docs[0]
-    assert (d["id"], d["source"], d["topics"]) == ("bvranghammat-suc-khoe-rang-mieng-e-buot", "bvranghammat", ["e-buot"])
+    assert (d["id"], d["source"], d["topics"]) == ("rhm-tphcm-e-buot", "rhm-tphcm", ["e-buot"])
     assert d["url"] == "https://bvranghammat.com/suc-khoe-rang-mieng/e-buot/"
     assert d["title"] == "Ê Buốt Răng Nên Uống Thuốc Gì?"
     assert d["breadcrumbs"] == ["Home", "Sức khỏe răng miệng", "Ê Buốt Răng Nên Uống Thuốc Gì?"]
