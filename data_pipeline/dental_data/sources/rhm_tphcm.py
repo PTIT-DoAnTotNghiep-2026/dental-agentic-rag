@@ -11,6 +11,7 @@ from ..schema import make_doc
 from ..settings import raw_dir
 from ..text import clean, slugify
 from .base import CrawlError, WebFetcher, config_list, config_option, save_docs
+from .tapchiyhoctphcm.spacing import fix_split_diacritics
 
 NAME = "rhm-tphcm"
 HELP = "Bệnh viện Răng Hàm Mặt TP.HCM (vi): bài viết từ bvranghammat.com"
@@ -138,8 +139,10 @@ def parse(html: str, skip_headings=()) -> dict:
 
 
 def clean_text(text: str) -> str:
+    """Bước process: bỏ URL, dòng rác; ghép chữ có dấu bị tách ("ng ườ i b ệ nh" -> "người bệnh")."""
     text = re.sub(r"https?://\S+", "", text)
-    return "\n".join(ln.strip() for ln in text.split("\n") if ln.strip() and not JUNK_LINE.match(ln.strip()))
+    text = "\n".join(ln.strip() for ln in text.split("\n") if ln.strip() and not JUNK_LINE.match(ln.strip()))
+    return fix_split_diacritics(text)
 
 
 def add_arguments(p):

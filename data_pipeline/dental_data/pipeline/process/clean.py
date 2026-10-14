@@ -20,7 +20,7 @@ METHOD_HEADINGS = re.compile(
     r"|eligibility criteria|study selection|data extraction|data collection|risk of bias|quality assessment"
     r"|statistical analysis|selection criteria|search methods)$")
 
-ZERO_WIDTH = re.compile(r"[​‌‍⁠﻿­]")
+ZERO_WIDTH = re.compile(r"[​-‏⁠﻿­]")  # zero-width, dấu định hướng LTR/RTL, soft hyphen
 BULLET = re.compile(r"^\s*[–—•▪●◦·*]\s+", re.M)
 INLINE_TAG = re.compile(r"</?(?:i|b|em|strong|sup|sub|u)>", re.I)
 # dòng bản quyền ảnh/video (MSD), hàng bảng rỗng "- |"

@@ -8,7 +8,7 @@ import pytest
 from dental_data.pipeline import process
 from dental_data.pipeline.process import runner
 from dental_data.pipeline.process.chunk import chunk_doc, select_chunks, split_long
-from dental_data.pipeline.process.clean import clean_sections, prepare
+from dental_data.pipeline.process.clean import clean_sections, normalize, prepare
 from dental_data.pipeline.process.dedup import dedup_chunks, dedup_docs
 from dental_data.pipeline.process.filtering import doc_topics, reject_reason, trim_off_topic_body, verified_topics
 from dental_data.storage import read_jsonl
@@ -87,6 +87,32 @@ def test_dedup_by_doi_merges_topics():
     assert [r["id"] for r in kept] == ["epmc-MED-2"]
     assert kept[0]["topics"] == ["sau-rang", "e-buot"]
     assert dropped[0][1] == "trùng với epmc-MED-2"
+
+
+def test_dedup_same_title_different_content_kept():
+    # ba bài "Halitosis." khác tạp chí, khác năm, nội dung khác nhau: không phải bản trùng
+    a = epmc("Halitosis.", "Oral malodour originates mainly from tongue coating bacteria and volatile sulfur compounds.",
+             id="epmc-MED-1", year="2003")
+    b = epmc("Halitosis", "This systematic review assesses mouthrinses and tongue scraping for chronic bad breath.",
+             id="epmc-MED-2", year="2021")
+    kept, dropped = dedup_docs([a, b])
+    assert [r["id"] for r in kept] == ["epmc-MED-1", "epmc-MED-2"] and dropped == []
+
+
+def test_dedup_same_title_copublication_merged():
+    # cùng bài đăng đồng thời ở hai tạp chí (J Clin Periodontol / J Periodontol): gộp, hợp nhất nhãn
+    text = "Plaque-induced gingivitis is defined as an inflammatory lesion resulting from interactions between " \
+           "the dental plaque biofilm and the host immune-inflammatory response. " * 3
+    a = epmc("Plaque-induced gingivitis: case definition", text, topics=["viem-loi"], id="epmc-MED-1", year="2018")
+    b = epmc("Plaque-induced gingivitis: Case definition.", text + " Extra sentence.", topics=["viem-quanh-rang"],
+             id="epmc-MED-2", year="2018")
+    kept, dropped = dedup_docs([a, b])
+    assert len(kept) == 1 and len(dropped) == 1
+    assert kept[0]["topics"] == ["viem-loi", "viem-quanh-rang"]
+
+
+def test_normalize_drops_direction_marks():
+    assert normalize("‎‎Canxi là thành phần‏ quan trọng") == "Canxi là thành phần quan trọng"
 
 
 def test_dedup_chunks_keeps_first():

@@ -64,6 +64,11 @@ def test_clean_text():
     assert "Theo suckhoedoisong.vn" not in cleaned
 
 
+def test_clean_text_fixes_eth():
+    assert source.clean_text("Ðặc biệt, hiện tượng này xảy ra ở độ tuổi 30 - 40.") == \
+        "Đặc biệt, hiện tượng này xảy ra ở độ tuổi 30 - 40."
+
+
 def test_is_pr_article():
     # Bài viết chứa từ khóa thương mại PR
     pr_sections = [{"heading": "Địa chỉ", "text": "Vui lòng liên hệ hotline: 19001234 và truy cập website: phongkham.vn"}]

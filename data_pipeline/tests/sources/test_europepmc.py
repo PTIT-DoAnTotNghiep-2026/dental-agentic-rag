@@ -374,3 +374,8 @@ def test_missing_fulltext_not_requested_again_by_other_topic(out):
     run(T1, fulltext=True)
     run(T2, fulltext=True)
     assert FakeAPI.fulltext_calls == 1
+
+
+def test_clean_text_drops_author_email_lines():
+    text = "Treatment improved outcomes.\nXiu-Xin Liu, Email: Xiuxin.liu@va.gov.\nContact the clinic, Email us for details."
+    assert source.clean_text(text) == "Treatment improved outcomes.\nContact the clinic, Email us for details."

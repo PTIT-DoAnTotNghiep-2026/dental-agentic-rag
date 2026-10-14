@@ -169,9 +169,15 @@ def parse(html: str, skip_headings=()) -> dict:
     }
 
 
+# câu mời đặt lịch khám tại bệnh viện nằm giữa dòng nội dung; lời khuyên đi khám chung ("nên đặt lịch hẹn với nha sĩ")
+# không nhắc Tâm Anh nên được giữ
+BOOKING_SENTENCE = re.compile(r"[^.!?\n]*đặt lịch[^.!?\n]*Tâm Anh[^.!?\n]*[.!?]?", re.IGNORECASE)
+
+
 def clean_text(text: str) -> str:
-    """Bước process: làm sạch riêng của nguồn."""
-    return "\n".join(ln for ln in text.split("\n") if not JUNK_LINE.match(ln))
+    """Bước process: bỏ dòng rác và câu mời đặt lịch khám tại Tâm Anh."""
+    lines = (BOOKING_SENTENCE.sub("", ln).strip() for ln in text.split("\n") if not JUNK_LINE.match(ln))
+    return "\n".join(ln for ln in lines if ln)
 
 
 def add_arguments(p):

@@ -124,6 +124,12 @@ def test_vinmec_qa_drops_asker_name_and_boilerplate():
     ]
 
 
+def test_vinmec_drops_sponsor_contact_line():
+    text = ("Kem đánh răng chứa fluor giúp ngừa sâu răng.\n- (ĐT) 1800 6091; (E) info@example.com\n"
+            "Khách hàng có thể trực tiếp đến hệ thống Y tế Vinmec trên toàn quốc để thăm khám.\n(Dịch) theo CDC.")
+    assert source.clean_text(text) == "Kem đánh răng chứa fluor giúp ngừa sâu răng.\n(Dịch) theo CDC."
+
+
 def test_vinmec_article_drops_advisor_line_only():
     text = "Bài viết được tư vấn chuyên môn bởi Bác sĩ C - Vinmec.\nCao răng đóng thành từng lớp.\nTrả lời"
     assert source.clean_text(text) == "Cao răng đóng thành từng lớp.\nTrả lời"  # không phải bài hỏi đáp: giữ dòng trước "Trả lời"

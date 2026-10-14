@@ -8,7 +8,8 @@ import re
 JUNK_LINE = re.compile(
     r"^(-\s*)?(Để đặt lịch khám|Để được tư vấn|Quý khách (có thể|vui lòng)|Tải và đặt lịch khám|Đăng ký khám|"
     r"Bệnh viện Đa khoa Quốc tế Vinmec là|Bài viết (này )?(được|có) tham vấn|Bài viết này được viết cho|"
-    r"Theo dõi website Bệnh viện|Hotline|Bấm số HOTLINE|Mời Quý khách)", re.IGNORECASE)
+    r"Theo dõi website Bệnh viện|Hotline|Bấm số HOTLINE|Mời Quý khách|Khách hàng có thể (trực tiếp )?đến hệ thống|"
+    r"\((?:ĐT|E)\))", re.IGNORECASE)  # "(ĐT) 1800 6091; (E) info@..." liên hệ nhà tài trợ
 # dòng khuôn mẫu của bài tư vấn / hỏi đáp: tên bác sĩ, lời chào, lời kết, mời đến Vinmec; chỉ bỏ ở bước process
 BOILERPLATE_LINE = re.compile(
     r"^(Bài viết được (tư vấn chuyên môn|viết) bởi|Được giải đáp bởi|Chào (bạn|bác sĩ)\b[,!. ]*$|"
