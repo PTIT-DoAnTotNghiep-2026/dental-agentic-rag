@@ -2,13 +2,14 @@
 bài mới nhất, loại bài lạc đề / bị rút lại, --fresh, cache và bổ sung toàn văn)."""
 import re
 from argparse import Namespace
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
 
 from dental_data.sources import europepmc as source
 from dental_data.sources.base import CrawlError
-from dental_data.sources.europepmc import jats, query
+from dental_data.sources.europepmc import quality, query, relevance
 from dental_data.storage import read_jsonl
 
 # ---------- kết quả tìm kiếm ----------
@@ -87,6 +88,13 @@ def test_jats_drops_citations_tables_figures_keeps_boxes():
         "Brush twice daily.")]
 
 
+def test_jats_drops_runs_of_citation_separators():
+    xml = b"""<article><body><p>Seven trials (<xref ref-type="bibr" rid="a">A 2001</xref>; <xref ref-type="bibr"
+rid="b">B 2002</xref>; <xref ref-type="bibr" rid="c">C 2003</xref>; Table 1) and more [<xref ref-type="bibr"
+rid="d">4</xref>, <xref ref-type="bibr" rid="e">5</xref>; see Fig. 2].</p></body></article>"""
+    assert source.jats_sections(xml)[0]["text"] == "Seven trials (Table 1) and more [see Fig. 2]."
+
+
 def test_jats_without_body():
     assert source.jats_sections(b"<article><front/></article>") == []
 
@@ -102,6 +110,50 @@ def test_build_filter():
         query.build_filter(["Systematic Review"], 2010, 2026)
     with pytest.raises(ValueError, match="year_from"):
         query.build_filter(["review"], 2026, 2010)
+
+
+def test_build_filter_by_title_for_recent_pass():
+    f = query.build_filter(["systematic-review", "practice-guideline"], 2010, 2026, by_title=True)
+    assert f.startswith('(PUB_TYPE:"systematic-review" OR PUB_TYPE:"practice-guideline" OR TITLE:"systematic review" OR '
+                        'TITLE:"guideline") AND')
+
+
+# ---------- kiểm tra đúng nhóm, sàng lọc chất lượng ----------
+
+CARIES = SimpleNamespace(id="sau-rang", pattern=re.compile(r"\b(?:caries|tooth decay)\b", re.I))
+
+
+def rec(title="Fluoride review", abstract="", mesh=(), keywords=(), year="2015", cited_by=50):
+    return {"title": title, "sections": [{"heading": title, "level": 1, "text": ""},
+                                         {"heading": "Abstract", "level": 2, "text": abstract}],
+            "mesh_terms": list(mesh), "keywords": list(keywords), "year": year, "cited_by": cited_by}
+
+
+def test_relevance_needs_title_or_enough_abstract_hits():
+    assert relevance.evidence(CARIES, rec("Dental caries in children"), 3)[0]
+    assert relevance.evidence(CARIES, rec(abstract="Caries. Caries risk. Root caries."), 3)[0]
+    assert not relevance.evidence(CARIES, rec(abstract="Caries. Caries risk."), 3)[0]
+    # MeSH / từ khóa tác giả không còn là bằng chứng
+    ok, why = relevance.evidence(CARIES, rec(abstract="Sugar raises caries risk.", mesh=["Dental Caries"],
+                                             keywords=["caries"]), 3)
+    assert not ok and "abstract 1 từ khóa" in why
+    assert relevance.evidence(CARIES, rec(), 0)[0]  # min_hits = 0: không kiểm tra
+
+
+def test_quality_screen():
+    excl = quality.compile_patterns(["in vitro", "rats?", "virulence"])
+    today = date(2026, 10, 14)
+    a = {"pubTypeList": {"pubType": ["Review"]}, "title": "x"}
+    assert quality.screen(a, rec(), excl, 3, today) is None
+    assert quality.screen({**a, "title": "Retracted: x"}, rec(), excl, 3, today) == "đã bị rút lại"
+    assert quality.screen(a, rec(mesh=["Animals", "Rats"]), excl, 3, today) == "nghiên cứu trên động vật"
+    assert quality.screen(a, rec(mesh=["Animals", "Humans"]), excl, 3, today) is None
+    assert quality.screen(a, rec("An In Vitro study of fluoride"), excl, 3, today) == "tiêu đề loại trừ ('In Vitro')"
+    assert quality.screen(a, rec("Virulence of S. mutans"), excl, 3, today).startswith("tiêu đề loại trừ")
+    assert quality.screen(a, rec("Fluoride in vitrogenic"), excl, 3, today) is None  # có ranh giới từ
+    assert quality.screen(a, rec(year="2018", cited_by=2), excl, 3, today) == "ít trích dẫn (2 < 3, năm 2018)"
+    assert quality.screen(a, rec(year="2024", cited_by=0), excl, 3, today) is None  # bài mới chưa kịp được trích dẫn
+    assert quality.screen(a, rec(year="2018", cited_by=0), None, 0, today) is None  # min_citations = 0: không xét
 
 
 def test_is_retracted():
@@ -192,7 +244,7 @@ def test_rerun_fetches_next_new_articles(out, capsys):
     assert ids(out) == ["epmc-MED-1", "epmc-MED-2"]
     run(T1, max_n=2)
     assert ids(out) == [f"epmc-MED-{i}" for i in (1, 2, 3, 4)]
-    assert "+2 bài mới (bỏ qua 2 đã có, 0 lạc đề)" in capsys.readouterr().out
+    assert "+2 bài mới (bỏ qua 2 đã có, loại 0)" in capsys.readouterr().out
     run(T1, max_n=2)
     assert ids(out) == [f"epmc-MED-{i}" for i in (1, 2, 3, 4, 5)]
     assert "hết kết quả" in capsys.readouterr().out
@@ -214,8 +266,11 @@ def test_recent_pass_adds_newest_articles(out):
 
 def test_recent_from_config(out):
     FakeAPI.RECENT = {"A": [9]}
-    run(topic("t1", "A", recent=1), max_n=1)
+    run(topic("t1", "A", recent=1), max_n=1, filter=None)
     assert ids(out) == ["epmc-MED-1", "epmc-MED-9"]
+    (main, _), (newest, sort) = FakeAPI.calls
+    assert sort == source.RECENT_SORT and 'PUB_TYPE:"review"' in main and 'PUB_TYPE:"review"' not in newest
+    assert 'PUB_TYPE:"meta-analysis"' in newest and 'TITLE:"systematic review"' in newest
 
 
 def test_filter_from_topic_options_and_override(out):
@@ -238,9 +293,18 @@ def test_off_topic_and_retracted_skipped_not_counted(out, capsys):
     run(T1, max_n=2)
     assert ids(out) == ["epmc-MED-3", "epmc-MED-4"]
     log = capsys.readouterr().out
-    assert "[skip] lạc đề" in log and "Other 1" in log and "+2 bài mới (bỏ qua 0 đã có, 1 lạc đề)" in log
+    assert "[skip] lạc đề" in log and "Other 1" in log and "[skip] đã bị rút lại: Paper 2" in log
+    assert "+2 bài mới (bỏ qua 0 đã có, loại 2)" in log and "loại 2 bài: lạc đề 1, đã bị rút lại 1" in log
     run(topic("t1", "A", min_hits=0), max_n=0)  # min_hits = 0: không kiểm tra lạc đề
     assert "epmc-MED-1" in ids(out) and "epmc-MED-2" not in ids(out)
+
+
+def test_exclude_title_from_config(out, capsys):
+    run(topic("t1", "A", exclude_title=["paper [13]"]), max_n=2)
+    assert ids(out) == ["epmc-MED-2", "epmc-MED-4"]
+    assert "tiêu đề loại trừ ('Paper 1')" in capsys.readouterr().out
+    with pytest.raises(CrawlError, match="exclude_title"):
+        run(topic("t9", "A", exclude_title=["(unclosed"]))
 
 
 def test_same_article_in_two_topics_saved_in_both(out):

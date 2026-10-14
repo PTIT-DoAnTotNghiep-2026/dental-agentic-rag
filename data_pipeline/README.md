@@ -197,7 +197,10 @@ abstract, không phải bài đã bị rút lại (retracted). Bộ lọc đư�
 | `pub_types` | review, systematic-review, practice-guideline | loại bài (PUB_TYPE của Europe PMC) |
 | `year_from`, `year_to` | 2010, 2026 | khoảng năm xuất bản |
 | `recent` | 50 | số bài mới nhất lấy thêm mỗi truy vấn, ngoài `--max` bài sắp theo trích dẫn; 0 = không |
-| `min_hits` | 2 | số lần abstract phải nhắc nhóm khi tiêu đề không khớp từ khóa; ít hơn thì loại ngay lúc crawl; 0 = không kiểm tra |
+| `recent_pub_types` | systematic-review, meta-analysis, practice-guideline | loại bài của lượt bài mới nhất (bài mới chưa có trích dẫn nên chỉ lấy loại có mức bằng chứng cao); nhận thêm bài có tiêu đề ghi loại bài, vì bài mới thường chưa được gắn loại |
+| `min_hits` | 3 | số lần abstract phải nhắc nhóm khi tiêu đề không khớp từ khóa của nhóm; ít hơn thì loại; 0 = không kiểm tra |
+| `min_citations` | 0 (cấu hình hiện tại đặt 3) | bài xuất bản từ 3 năm trước trở về trước có ít trích dẫn hơn thì loại; 0 = không xét |
+| `exclude_title` | `[]` (cấu hình hiện tại: nghiên cứu phòng thí nghiệm, động vật, gen / phân tử, hạt nano, ca lâm sàng) | regex; tiêu đề khớp thì loại |
 | `fulltext` | `false` (cấu hình hiện tại đặt `true`) | tải toàn văn bài Open Access, như `--fulltext` |
 
 | Nhóm | Loại bài | Năm | Lý do |
@@ -308,10 +311,18 @@ Kết quả của mọi nguồn: `data/<nhóm>/<nguồn>.jsonl`. Thêm nguồn m
 - **Mỗi lần chạy lại cùng lệnh** lấy thêm các bài kế tiếp theo thứ hạng.
   - `--max 0` lấy hết trong một lần (bỏ lượt bài mới nhất).
   - Hết kết quả thì log ghi `đã hết kết quả`.
-- **Bài lạc đề bị loại ngay lúc crawl**, trước khi tải toàn văn, và không tính vào giới hạn: bài phải có tiêu đề khớp từ
-  khóa của nhóm, hoặc abstract nhắc nhóm ít nhất `min_hits` lần, hoặc MeSH / từ khóa tác giả khớp và abstract nhắc nhóm
-  (cùng quy tắc với bước `process`). Log ghi `[skip] lạc đề (...)`. Bài đã bị rút lại (retracted) bị bỏ qua.
-- **Log mỗi lượt:** `[query] e-buot: +300 bài mới (bỏ qua 120 đã có, 15 lạc đề)`.
+- **Chất lượng hơn số lượng: bài bị loại ngay lúc crawl**, trước khi tải toàn văn, và không tính vào giới hạn. Một bài bị
+  loại khi:
+  - nhóm không phải chủ đề chính: tiêu đề không khớp từ khóa của nhóm và abstract nhắc nhóm ít hơn `min_hits` lần (MeSH /
+    từ khóa tác giả không được tính, vì MeSH gắn cả cho bài chỉ nhắc nhóm làm bối cảnh);
+  - tiêu đề khớp `exclude_title` (nghiên cứu phòng thí nghiệm, gen / phân tử, hạt nano, ca lâm sàng...);
+  - chỉ nghiên cứu trên động vật (MeSH có "Animals" mà không có "Humans");
+  - xuất bản từ 3 năm trước trở về trước mà có ít hơn `min_citations` trích dẫn;
+  - đã bị rút lại (retracted).
+
+  Log ghi từng bài `[skip] <lý do>: <tiêu đề>`, cuối mỗi nhóm có dòng tổng hợp
+  `[filter] viem-loi: loại 1101 bài: lạc đề 1080, tiêu đề loại trừ 9, ít trích dẫn 8, ...`.
+- **Log mỗi lượt:** `[query] e-buot: +300 bài mới (bỏ qua 120 đã có, loại 415)`.
 - **Toàn văn** (bật bằng `fulltext = true` trong cấu hình hoặc `--fulltext`): bài Open Access có giấy phép trong
   `--licenses`. Cache `data/raw/europepmc/<PMCID>.xml`; bài không có toàn văn được đánh dấu `<PMCID>.missing` để không hỏi
   lại. Bài đã có trong file mà chưa có toàn văn (crawl trước đó chưa bật) được bổ sung toàn văn ở lần chạy sau.
@@ -499,7 +510,7 @@ nhóm.
 | `nhóm ... chưa dùng nguồn ...` | `config/sources/<nguồn>.toml` chưa có mục `[<nhóm>]`; thêm mục nếu nguồn có bài cho nhóm đó |
 | `không nhóm nào dùng nguồn ...` | `config/sources/<nguồn>.toml` chưa có hoặc chưa có mục nhóm nào |
 | `--query chỉ dùng với --topic <một nhóm>` | Khi dùng `--query` phải chọn đúng một nhóm |
-| `config/sources/europepmc.toml [...]: pub_types ... sai` / `year_from ... lớn hơn year_to` | Loại bài phải viết thường, nối bằng `-` (vd. `systematic-review`); năm bắt đầu không được sau năm kết thúc |
+| `config/sources/europepmc.toml [...] pub_types: loại bài ... sai` / `year_from ... lớn hơn year_to` / `exclude_title có regex lỗi` | Loại bài phải viết thường, nối bằng `-` (vd. `systematic-review`); năm bắt đầu không được sau năm kết thúc; sửa regex được nêu |
 | `config/sources/<nguồn>.toml [...]: không có khóa ...` / `... sai kiểu` | Gõ sai tên khóa hoặc sai kiểu giá trị; khóa đúng in ở cuối thông báo |
 | `...toml: không có nhóm [...]` | Mục trong file cấu hình nguồn mang id nhóm không tồn tại (gõ sai id?) |
 | `mục [...] không thuộc file nhóm` | Cấu hình nguồn đặt nhầm trong `config/topics/<nhóm>.toml`; chuyển sang `config/sources/<nguồn>.toml`, mục `[<nhóm>]` |

@@ -8,21 +8,28 @@ gốc (review...) nên phải loại riêng; is_retracted() kiểm tra lại ở
 import re
 
 PUB_TYPE = re.compile(r"^[a-z][a-z-]*$")
+# bài mới xuất bản thường chưa được gắn loại bài (MEDLINE gắn sau vài tuần đến vài tháng): nhận thêm bài có tiêu đề ghi rõ
+# loại bài, dùng cho lượt bài mới nhất
+TITLE_EQUIV = {"systematic-review": "systematic review", "meta-analysis": "meta-analysis",
+               "practice-guideline": "guideline", "randomized-controlled-trial": "randomized controlled trial"}
 RETRACTED = re.compile(r"retract", re.IGNORECASE)
 RETRACTED_TITLE = re.compile(r"^\W*(retracted|retraction|withdrawn)\b", re.IGNORECASE)
 
 
-def build_filter(pub_types: list[str], year_from: int, year_to: int) -> str:
-    """Bộ lọc AND vào mọi truy vấn của nhóm. Báo ValueError khi tùy chọn sai (loại bài viết hoa / có khoảng trắng,
-    năm ngược)."""
+def build_filter(pub_types: list[str], year_from: int, year_to: int, by_title: bool = False) -> str:
+    """Bộ lọc AND vào mọi truy vấn của nhóm. by_title: nhận thêm bài có tiêu đề ghi loại bài (TITLE_EQUIV). Báo
+    ValueError khi tùy chọn sai (loại bài viết hoa / có khoảng trắng, năm ngược)."""
     bad = [p for p in pub_types if not isinstance(p, str) or not PUB_TYPE.match(p)]
     if bad:
-        raise ValueError(f"pub_types {bad!r} sai: viết thường, nối bằng '-', vd. \"systematic-review\"")
+        raise ValueError(f"loại bài {bad!r} sai: viết thường, nối bằng '-', vd. \"systematic-review\"")
     if year_from > year_to:
         raise ValueError(f"year_from = {year_from} lớn hơn year_to = {year_to}")
     parts = []
     if pub_types:
-        parts.append("(" + " OR ".join(f'PUB_TYPE:"{p}"' for p in pub_types) + ")")
+        types = [f'PUB_TYPE:"{p}"' for p in pub_types]
+        if by_title:
+            types += [f'TITLE:"{TITLE_EQUIV[p]}"' for p in pub_types if p in TITLE_EQUIV]
+        parts.append("(" + " OR ".join(types) + ")")
     parts += ["HAS_ABSTRACT:y", "LANG:eng", f"(PUB_YEAR:[{year_from} TO {year_to}])"]
     return " AND ".join(parts) + ' NOT PUB_TYPE:"retracted publication"'
 

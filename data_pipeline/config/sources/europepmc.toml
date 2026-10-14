@@ -4,10 +4,16 @@
 #               "randomized-controlled-trial", "clinical-trial"
 #   year_from, year_to = khoảng năm xuất bản
 #   recent    = số bài mới nhất lấy thêm mỗi truy vấn, ngoài --max bài sắp theo trích dẫn (0 = không)
+#   recent_pub_types = loại bài của lượt bài mới nhất (bài mới chưa có trích dẫn: chỉ lấy loại có mức bằng chứng cao;
+#               nhận thêm bài có tiêu đề ghi "systematic review", "meta-analysis", "guideline")
 #   min_hits  = số lần abstract phải nhắc nhóm khi tiêu đề không khớp từ khóa của nhóm; ít hơn thì bài bị loại ngay lúc
-#               crawl (0 = không kiểm tra)
+#               crawl (0 = không kiểm tra). MeSH / từ khóa tác giả không được tính.
+#   min_citations = bài xuất bản từ 3 năm trước trở về trước có ít trích dẫn hơn thì bị loại (0 = không xét)
+#   exclude_title = regex (không phân biệt hoa thường, có ranh giới từ): tiêu đề khớp thì bài bị loại
 #   fulltext  = true: tải toàn văn bài Open Access, như --fulltext
-# Bộ lọc luôn kèm: tiếng Anh, có abstract, không phải bài đã bị rút lại (retracted).
+# Ưu tiên chất lượng hơn số lượng: bài bị loại (lạc đề, nghiên cứu cơ bản / động vật, ít trích dẫn) không tính vào --max.
+# Bộ lọc luôn kèm: tiếng Anh, có abstract, không phải bài đã bị rút lại (retracted). Bài có MeSH "Animals" mà không có
+# "Humans" (chỉ nghiên cứu trên động vật) luôn bị loại.
 # Mỗi cụm trong truy vấn của một nhóm phải có trong từ khóa của nhóm (config/topics/<nhóm>.toml), nếu không bài tìm được
 # nhờ cụm đó bị loại vì "lạc đề". Truy vấn dùng NOT TITLE:"..." để loại bệnh khác tên gần giống (viêm quanh cuống răng,
 # viêm quanh implant). Sửa / bỏ truy vấn hoặc đổi bộ lọc thì chạy lại với --fresh.
@@ -17,6 +23,22 @@ pub_types = ["review", "systematic-review", "practice-guideline"]
 year_from = 2010
 year_to = 2026
 recent = 50
+recent_pub_types = ["systematic-review", "meta-analysis", "practice-guideline"]
+min_hits = 3
+min_citations = 3
+exclude_title = [
+    # nghiên cứu phòng thí nghiệm, trên động vật
+    'in vitro', 'in situ', 'ex vivo', 'laborator(y|ies)', 'bovine', 'extracted (human )?teeth',
+    'animal (models?|studies|study)', 'rats?', 'mice', 'murine', 'rodents?', 'dogs?', 'cats?', 'canine', 'feline',
+    'veterinary',
+    # nghiên cứu cơ bản: vi sinh, gen, phân tử, vật liệu nano
+    'glucosyltransferases?', 'virulence', 'exopolysaccharides?', 'quorum sensing', 'genes?', 'gene expression',
+    '(genetic )?polymorphisms?', 'genom(e|es|ic|ics)', 'transcriptom\w*', 'proteom\w*', 'metabolom\w*', 'microRNAs?',
+    'signal(l)?ing pathways?', 'molecular mechanisms?', 'stem cells?', 'cell lines?', 'nanoparticles?', 'nanomaterials?',
+    'nanotechnology',
+    # mức bằng chứng thấp
+    'case reports?', 'case series',
+]
 fulltext = true
 
 [sau-rang]
@@ -26,9 +48,11 @@ queries = [
     'TITLE_ABS:"caries" AND (TITLE_ABS:"restoration" OR TITLE_ABS:"minimal intervention" OR TITLE_ABS:"selective removal")',
 ]
 
+# truy vấn 1: "bleeding on probing", "gingival inflammation" là dấu hiệu chung của viêm lợi và viêm quanh răng; bỏ bài có
+# tiêu đề về viêm quanh răng mà không nhắc viêm lợi (các bài này đã có ở nhóm viem-quanh-rang)
 [viem-loi]
 queries = [
-    '(TITLE_ABS:"gingivitis" OR TITLE_ABS:"gingival inflammation" OR TITLE_ABS:"gingival bleeding" OR TITLE_ABS:"bleeding on probing") NOT TITLE:"peri-implant"',
+    '(TITLE_ABS:"gingivitis" OR TITLE_ABS:"gingival inflammation" OR TITLE_ABS:"gingival bleeding" OR TITLE_ABS:"bleeding on probing") NOT (TITLE:"peri-implant" OR (TITLE:"periodontitis" NOT (TITLE:"gingivitis" OR TITLE:"gingival")))',
     'TITLE_ABS:"necrotizing gingivitis" OR TITLE_ABS:"necrotizing periodontal" OR TITLE_ABS:"necrotising gingivitis"',
     '(TITLE_ABS:"dental plaque" OR TITLE_ABS:"plaque control") AND (TITLE_ABS:"mouthwash" OR TITLE_ABS:"chlorhexidine" OR TITLE_ABS:"toothbrush" OR TITLE_ABS:"interdental")',
 ]

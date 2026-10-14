@@ -17,8 +17,8 @@ SKIP_SECTIONS = ("reference", "acknowledg", "funding", "conflict", "competing in
 NON_TEXT = {"table-wrap", "table", "fig", "fig-group", "graphic", "media", "alternatives"}
 BOXES = {"boxed-text", "disp-quote"}
 EMPTY_BRACKETS = re.compile(r"\s*(?:\[[\s,;–\-]*\]|\([\s,;–\-]*\))")
-# dấu phân cách còn lại ở đầu / cuối ngoặc sau khi bỏ trích dẫn: "(; see Figure 1)", "(Figure 1;)"
-DANGLING_SEP = re.compile(r"(?<=[(\[])\s*[,;]\s*|\s*[,;]\s*(?=[)\]])")
+# dấu phân cách còn lại ở đầu / cuối ngoặc sau khi bỏ trích dẫn: "(; see Figure 1)", "(;;; Table 1)", "(Figure 1;)"
+DANGLING_SEP = re.compile(r"(?<=[(\[])[\s,;]*[,;]\s*|\s*[,;][\s,;]*(?=[)\]])")
 
 
 def _is_citation(el) -> bool:
