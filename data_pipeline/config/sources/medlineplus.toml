@@ -1,16 +1,18 @@
 # MedlinePlus health topics (en): các chủ đề lấy cho từng nhóm.
 # Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
 #   topics = tên chủ đề (title) trong file XML health topics: https://medlineplus.gov/xml.html
+# Không dùng "Dental Health": vài dòng lời khuyên chung, trùng phần Helpful Tips của NIDCR. Nhóm e-buot không có chủ đề
+# MedlinePlus tương ứng.
 # Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
 
 [sau-rang]
-topics = ["Tooth Decay", "Dental Health"]
+topics = ["Tooth Decay", "Child Dental Health"]
 
 [viem-loi]
-topics = ["Gum Disease", "Dental Health"]
+topics = ["Gum Disease"]
 
 [viem-quanh-rang]
 topics = ["Gum Disease"]
 
 [hoi-mieng]
-topics = ["Bad Breath"]
+topics = ["Bad Breath", "Dry Mouth"]  # khô miệng: nguyên nhân thường gặp của hôi miệng

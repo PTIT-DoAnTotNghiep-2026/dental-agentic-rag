@@ -1,13 +1,31 @@
 # NIDCR /health-info (en): các trang lấy cho từng nhóm.
 # Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
-#   pages = đường dẫn trang sau https://www.nidcr.nih.gov/health-info/
+#   pages = đường dẫn trang sau https://www.nidcr.nih.gov/health-info/ (danh sách: https://www.nidcr.nih.gov/sitemap.xml)
+# Không dùng: trang mục lục chỉ có liên kết (for-children, for-older-adults), text-alternative-fluoride-fast-facts-infographic
+# (trùng nội dung hai trang fluoride, kèm mô tả ảnh), fluoride/community-water-fluoridation (chính sách nước máy Mỹ).
 # Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn".
 
 [sau-rang]
-pages = ["tooth-decay", "tooth-decay/more-info/tooth-decay-process", "fluoride", "dental-sealants", "oral-hygiene"]
+pages = [
+    "tooth-decay",
+    "tooth-decay/more-info/tooth-decay-process",
+    "fluoride",
+    "fluoride/ask-expert-why-fluoride-good-dental-health",
+    "dental-sealants",
+    "dental-fillings",  # điều trị: trám, chụp răng
+    "dental-fillings/ask-expert-what-do-i-need-know-about-silver-fillings",
+    "oral-hygiene",
+]
 
 [viem-loi]
 pages = ["gum-disease", "gum-disease/ask-the-expert", "oral-hygiene"]
 
 [viem-quanh-rang]
-pages = ["gum-disease", "gum-disease/ask-the-expert"]
+pages = [
+    "gum-disease",
+    "gum-disease/ask-the-expert",
+    "diabetes",  # đái tháo đường và bệnh nha chu ảnh hưởng hai chiều
+]
+
+[hoi-mieng]
+pages = ["dry-mouth"]  # khô miệng: nguyên nhân thường gặp của hôi miệng
