@@ -1,0 +1,36 @@
+# Bệnh viện Răng – Hàm – Mặt TP. Đà Nẵng: Danh sách bài theo 5 nhóm bệnh
+# Hướng dẫn: data_pipeline/README.md
+
+[sau-rang]
+pages = [
+    "/ban-co-biet-thoi-diem-vang-de-bao-ve-rang-mieng-khoi-sau-rang/",
+    "/cac-loai-thuoc-dieu-tri-sau-rang-ban-can-biet/",
+    "/sau-rang-o-tre-em-nhan-biet-nguyen-nhan-va-dieu-tri/",
+    "/vi-sao-ban-khong-nen-danh-rang-ngay-sau-khi-bi-non-mua/",
+    "/viem-tuy-rang-o-tre-co-bieu-hien-gi-he-luy-ra-sao/",
+]
+
+[viem-loi]
+pages = [
+    "/khac-phuc-chung-chay-mau-chan-rang/",
+    "/canh-bao-nhung-benh-tat-lien-quan-den-rang-nuou/",
+]
+
+[viem-quanh-rang]
+pages = [
+    "/viem-loi-chay-mau-chan-rang-co-the-dan-toi-mat-rang-vi-benh-viem-quanh-rang-man-tinh/",
+    "/canh-bao-nhung-benh-tat-lien-quan-den-rang-nuou/",
+    "/benh-nha-chu-nguyen-nhan-dien-tien-phong-ngua/",
+]
+
+[e-buot]
+pages = [
+    "/can-lam-gi-khi-rang-e-buot-nhay-cam/",
+]
+
+[hoi-mieng]
+pages = [
+    "/danh-rang-may-lan-moi-ngay-tranh-hoi-mieng/",
+    "/thoi-quen-tot-va-te-nhat-cho-rang/",
+    "/dung-suc-mieng-sau-khi-danh-rang-nhung-meo-hay-de-giup-rang-mieng-khoe-hon/",
+]
