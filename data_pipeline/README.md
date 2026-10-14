@@ -45,6 +45,7 @@ python -m dental_data crawl nidcr --topic all                  # trang NIDCR
 python -m dental_data crawl medlineplus --topic all            # chủ đề MedlinePlus
 python -m dental_data crawl vinmec --topic all                 # bài viết + trang bệnh Vinmec 
 python -m dental_data crawl tapchiyhoctphcm --topic all        # tóm tắt bài Tạp chí Y học TP.HCM khớp tiêu đề
+python -m dental_data crawl jmphue --topic all --ignore-missing-robots   # Tạp chí Y Dược học Huế: tóm tắt + toàn văn PDF
 python -m dental_data crawl europepmc --topic hoi-mieng --max 5 --recent 2   # (tùy chọn) chạy thử, 5 + 2 bài mỗi truy vấn
 python -m dental_data crawl europepmc --topic all                 # 300 bài trích dẫn nhiều + 50 bài mới nhất mỗi truy vấn
 python -m dental_data crawl europepmc --topic e-buot --max 0      # lấy hết cho nhóm ít bài
@@ -89,8 +90,8 @@ dental_data/                package Python, chạy bằng: python -m dental_data
   pack.py                   đóng gói / giải nén dữ liệu của một nguồn để trao đổi
   settings.py  topics.py    đường dẫn, .env, phiên bản mã nguồn (commit); đọc config/topics/ + config/sources/, khớp từ khóa
   http.py  text.py  storage.py  schema.py   tải trang, làm sạch văn bản, đọc/ghi JSONL, schema tài liệu
-  sources/                  mỗi nguồn một module (hoặc một thư mục: europepmc/, vinmec/, tapchiyhoctphcm/), tự được
-                            nhận: qd3108, msd, nidcr, medlineplus, europepmc, vinmec, tapchiyhoctphcm
+  sources/                  mỗi nguồn một module (hoặc một thư mục: europepmc/, vinmec/, tapchiyhoctphcm/, jmphue/), tự
+                            được nhận: qd3108, msd, nidcr, medlineplus, europepmc, vinmec, tapchiyhoctphcm, jmphue
     __init__.py             tìm nguồn, các khai báo bắt buộc / tùy chọn của một module nguồn
     base.py                 phần dùng chung: WebFetcher (robots.txt, giãn cách, cache), config_option, save_docs
     _template.py            file mẫu cho nguồn mới (không được chạy)
@@ -178,6 +179,7 @@ queries = ['TITLE_ABS:"halitosis" OR TITLE_ABS:"bad breath" ...']
 | `europepmc.toml` | `queries`, `pub_types`, `year_from`, `year_to`, `recent`, `min_hits`, `fulltext` | danh sách truy vấn Europe PMC; các khóa còn lại tùy chọn, xem bảng "Bộ lọc Europe PMC" bên dưới |
 | `vinmec.toml` | `pages`, `skip_headings` | đường dẫn sau `https://www.vinmec.com/vie/` (`benh/...` hoặc `bai-viet/...`); tiêu đề mục bỏ qua (tùy chọn) |
 | `tapchiyhoctphcm.toml` | `title_patterns`, `exclude_patterns`, `english_abstract` | regex chọn bài theo tiêu đề; regex loại bài (tùy chọn); lấy thêm tóm tắt tiếng Anh (tùy chọn, mặc định `false`) |
+| `jmphue.toml` | `title_patterns`, `exclude_patterns`, `fulltext`, `keep_methods`, `languages`, `min_abstract_chars`, `evidence_patterns`, `min_hits` | regex chọn bài theo tiêu đề (viết cả tiếng Việt và tiếng Anh); các khóa còn lại tùy chọn, xem đầu file cấu hình |
 | `<nguồn mới>.toml` | `CONFIG_KEY` và các khóa trong `OPTIONS` của module nguồn | xem đầu file `dental_data/sources/<nguồn>.py` |
 
 `python -m dental_data list` cảnh báo file cấu hình không có crawler tương ứng (vd. gõ sai `europmc.toml`) và khóa không có
@@ -213,7 +215,7 @@ abstract, không phải bài đã bị rút lại (retracted). Bộ lọc đư�
 
 | Đã sửa | Chạy lại |
 |---|---|
-| Bài trong `msd.toml` / `nidcr.toml` / `medlineplus.toml` / `qd3108.toml` / `vinmec.toml`, regex trong `tapchiyhoctphcm.toml` | `crawl <nguồn> --topic <nhóm>` (file của nguồn được ghi lại theo cấu hình mới) |
+| Bài trong `msd.toml` / `nidcr.toml` / `medlineplus.toml` / `qd3108.toml` / `vinmec.toml`, regex trong `tapchiyhoctphcm.toml` / `jmphue.toml` | `crawl <nguồn> --topic <nhóm>` (file của nguồn được ghi lại theo cấu hình mới) |
 | **Thêm** truy vấn trong `europepmc.toml` | `crawl europepmc --topic <nhóm>` (chỉ tải bài mới) |
 | **Sửa / bỏ** truy vấn, hoặc đổi `pub_types` / `year_from` / `year_to` / `min_hits` | `crawl europepmc --topic <nhóm> --fresh` (dựng lại file, bỏ bài không còn khớp) |
 | Tùy chọn của một nguồn (khóa trong `OPTIONS`) | `crawl <nguồn> --topic <nhóm>` (Europe PMC: thêm `--fresh`) |
@@ -282,6 +284,7 @@ kê và test đọc thông tin của nguồn từ các khai báo trong module, n
 | `nidcr` | NIDCR /health-info: tooth decay, fluoride, sealants, gum disease, oral hygiene | en | Public domain, ghi nguồn |
 | `vinmec` | Vinmec: trang bệnh (`/vie/benh/`) và bài viết sức khỏe (`/vie/bai-viet/`) chọn lọc theo nhóm | vi | Bản quyền Vinmec, chỉ học tập / nghiên cứu |
 | `tapchiyhoctphcm` | Tạp chí Y học TP.HCM (ĐH Y Dược TP.HCM): tóm tắt các bài có tiêu đề khớp regex của nhóm | vi | CC BY 4.0, ghi tác giả, tạp chí, năm, DOI |
+| `jmphue` | Tạp chí Y Dược học (ĐH Y Dược Huế), 2011 - 2023: tóm tắt và toàn văn PDF các bài có tiêu đề khớp regex của nhóm, qua lọc chủ đề và chất lượng | vi, en | Bản quyền tạp chí, chỉ học tập / nghiên cứu; ghi tác giả, tạp chí, năm, DOI |
 
 Kết quả của mọi nguồn: `data/<nhóm>/<nguồn>.jsonl`. Thêm nguồn mới: xem [Thêm nguồn mới](#thêm-nguồn-mới).
 
@@ -300,7 +303,12 @@ Kết quả của mọi nguồn: `data/<nhóm>/<nguồn>.jsonl`. Thêm nguồn m
   - `--refresh-index` tải lại mục lục mọi số; `--refresh` tải lại trang bài (`data/raw/tapchiyhoctphcm/articles/`).
   - File của nhóm được ghi lại toàn bộ theo regex hiện tại: sửa `title_patterns` / `exclude_patterns` xong chạy lại là danh
     sách bài được cập nhật.
-- **robots.txt:** MSD, NIDCR, Vinmec và Tạp chí Y học TP.HCM kiểm tra robots.txt trước khi tải. Không đọc được thì dừng.
+- **Tạp chí Y Dược học Huế (`jmphue`):**
+  - Lần chạy đầu dựng chỉ mục từ mục lục của 85 số (cache `data/raw/jmphue/issues/`); trang bài và PDF cache ở
+    `data/raw/jmphue/articles/`, `data/raw/jmphue/pdf/`. `--refresh-index` / `--refresh` để tải lại.
+  - File của nhóm được ghi lại toàn bộ theo cấu hình hiện tại.
+- **robots.txt:** MSD, NIDCR, Vinmec, Tạp chí Y học TP.HCM và Tạp chí Y Dược học Huế kiểm tra robots.txt trước khi tải.
+  Không đọc được thì dừng. Tạp chí Y Dược học Huế không có robots.txt (404) nên phải chạy với `--ignore-missing-robots`.
 
 ### Europe PMC: chạy lại và dựng lại
 - **Hai lượt mỗi truy vấn.** Lượt chính lấy tối đa `--max` (mặc định 300) bài **mới** theo `--sort` (mặc định số trích
@@ -356,9 +364,10 @@ id, source, url, title, lang, license, topics[], sections[{heading, level, text}
   tìm ra bài: `CITED desc` hoặc `P_PDATE_D desc`), `fulltext_tried` (đã thử tải toàn văn).
 - Trường riêng của Tạp chí Y học TP.HCM: `title_en, authors, keywords, keywords_en, year, volume, issue, issue_label, doi,
   pdf_url, has_fulltext` (luôn `false`: chỉ lấy tóm tắt), `matched_pattern` (đoạn tiêu đề khớp regex). Vinmec: `page_type`
-  (`benh` / `bai-viet`).
+  (`benh` / `bai-viet`). Tạp chí Y Dược học Huế: `authors, keywords, year, volume, issue, first_page, issue_label, doi,
+  pdf_url, has_fulltext` (`true` khi thân bài PDF đạt kiểm tra chất lượng), `matched_pattern`; `lang` theo ngôn ngữ của bài.
 - Mã `id`: `msd-sau-rang`, `medlineplus-266`, `epmc-MED-12345`, `qd3108-09`, `nidcr-gum-disease`, `vinmec-sau-rang-4504`,
-  `tapchiyhoctphcm-16028`.
+  `tapchiyhoctphcm-16028`, `jmphue-20406` (bài cũ không có số: `jmphue-<slug tiêu đề>`).
 - `heading` ở QĐ 3108 và Europe PMC mang cả đường dẫn cha
   (`III. CHẨN ĐOÁN > 1. Viêm tủy có hồi phục > 1.1. Chẩn đoán xác định`), để mỗi mục tự đủ ngữ cảnh khi chia đoạn.
 - File `.csv` cùng tên: mỗi dòng là một mục.
@@ -486,6 +495,10 @@ nhóm.
 | | `--refresh` | tắt | tải lại trang bài đã có trong `data/raw/tapchiyhoctphcm/articles/` |
 | | `--refresh-index` | tắt | tải lại mục lục mọi số (mặc định chỉ tải số mới) |
 | | `--ignore-missing-robots` | tắt | như MSD |
+| `crawl jmphue` | `--delay S` | 1,5 | giây nghỉ giữa các request |
+| | `--fulltext` | `fulltext` trong cấu hình (đang bật) | tải PDF và thêm thân bài sau tóm tắt |
+| | `--refresh`, `--refresh-index` | tắt | như Tạp chí Y học TP.HCM |
+| | `--ignore-missing-robots` | tắt | **bắt buộc**: site không có robots.txt |
 | `crawl europepmc` | `--max N` | 300 | số bài **mới** tối đa mỗi truy vấn; 0 = lấy hết |
 | | `--fresh` | tắt | dựng lại file của nhóm theo cấu hình hiện tại |
 | | `--recent N` | `recent` của nhóm (50) | số bài mới nhất lấy thêm mỗi truy vấn; 0 = không |
@@ -523,6 +536,7 @@ nhóm.
 | `[warn] bỏ qua ...: không có trong sitemap NIDCR` | Đường dẫn NIDCR sai hoặc trang đã bị gỡ |
 | `[warn] 404: https://www.vinmec.com/vie/...` | Đường dẫn trong `config/sources/vinmec.toml` sai hoặc bài đã bị gỡ; tìm lại trong sitemap Vinmec |
 | `config/sources/tapchiyhoctphcm.toml [...]: regex lỗi ...` | Sửa regex trong `title_patterns` / `exclude_patterns` (thiếu ngoặc, ký tự đặc biệt chưa escape) |
+| `[warn] bỏ toàn văn ...: PDF bị cụt / không có lớp chữ / thân bài dưới ... ký tự` | `jmphue`: PDF không đạt kiểm tra chất lượng; bài vẫn được lưu với tóm tắt (`has_fulltext = false`) |
 | `[plan] <nhóm>: 0 bài khớp tiêu đề` | Regex trong `title_patterns` quá hẹp; thử regex trên danh sách tiêu đề (xem [Lưu ý từng nguồn](#lưu-ý-từng-nguồn)) |
 | `[warn] toàn văn PMC...: too many 500 error` | Lỗi máy chủ Europe PMC. Bài vẫn được lưu, chỉ thiếu toàn văn |
 | `[process] không có tham số ...` / `[process] ... không hợp lệ` | Sai tên khóa hoặc kiểu giá trị trong mục `[process]` của file cấu hình nhóm; tên khóa đúng in ở cuối thông báo |
@@ -577,8 +591,20 @@ Test của phần dùng chung đọc bản chụp cấu hình trong `tests/fixtu
   - Nhiều bài là nghiên cứu in vitro / vật liệu (vd. tế bào dây chằng nha chu); loại bằng `exclude_patterns` nếu không cần.
   - Mỗi cụm trong `title_patterns` nên có trong từ khóa của nhóm (`config/topics/<nhóm>.toml`), để đoạn văn được gắn đúng
     nhãn ở bước `process`.
+- **Tạp chí Y Dược học Huế (`jmphue`)**:
+  - Kho `https://jmp.huemed-univ.edu.vn` dừng ở Tập 13 số 4 (2023); các số sau nằm ở `https://huejmp.vn` (nền tảng OJS
+    khác, chưa có crawler). Tạp chí song ngữ: mỗi bài một ngôn ngữ, tóm tắt trên trang theo ngôn ngữ của bài.
+  - Tiêu đề trên toàn bộ 1570 bài được soát thủ công khi viết cấu hình: khoảng 25 bài thuộc 4 nhóm, không có bài về hôi
+    miệng. Một số link trên mục lục bị hỏng (`article.php?idbb=0`, kể cả DOI cũng trỏ tới trang trống) và bị bỏ.
+  - Lọc chất lượng (dữ liệu dùng để fine-tune): bỏ bài in vitro / động vật / implant / phục hình / nội nha
+    (`exclude_patterns`), tóm tắt quá ngắn (`min_abstract_chars`), bài lạc đề (tiêu đề hoặc tóm tắt phải nhắc nhóm, như
+    Tạp chí Y học TP.HCM). Bài khảo sát chung ("bệnh răng miệng") chỉ được giữ ở nhóm mà tóm tắt thật sự nói tới.
+  - Toàn văn PDF (`dental_data/sources/jmphue/pdf.py`): tách mục theo tiêu đề tiếng Việt / tiếng Anh, bỏ mục Đối tượng và
+    phương pháp (`keep_methods = true` để giữ), bảng, chú thích bảng / hình, câu bị cụt và tài liệu tham khảo (kể cả danh
+    sách không có tiêu đề). PDF scan, PDF bị cụt hoặc thân bài dưới 1500 ký tự: chỉ giữ tóm tắt.
 
 ## Lưu ý pháp lý
 Nội dung MSD thuộc bản quyền Merck & Co., Inc., nội dung Vinmec thuộc bản quyền Vinmec: chỉ dùng cá nhân, học tập hoặc
 nghiên cứu nội bộ. Dùng thương mại hoặc đăng lại cần xin phép. Bài của Tạp chí Y học TP.HCM theo CC BY 4.0: khi dùng phải
-ghi tác giả, tiêu đề, tên tạp chí, năm xuất bản và DOI. Các nguồn khác xem cột giấy phép ở trên và trường `license` trong dữ liệu.
+ghi tác giả, tiêu đề, tên tạp chí, năm xuất bản và DOI. Tạp chí Y Dược học Huế không công bố giấy phép mở: chỉ dùng học tập /
+nghiên cứu, ghi tác giả, tiêu đề, tên tạp chí, năm xuất bản và DOI. Các nguồn khác xem cột giấy phép ở trên và trường `license` trong dữ liệu.
