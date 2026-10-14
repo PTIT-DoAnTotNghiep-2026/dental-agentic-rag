@@ -188,8 +188,9 @@ trong `CONFIG_KEY` / `OPTIONS` (vd. gõ sai `artcles`); mục mang id nhóm khô
 
 **Bài chọn lọc**:
 - Một bài khai báo ở nhiều nhóm được ghi vào thư mục của từng nhóm; HTML/XML gốc chỉ tải một lần (cache `data/raw/`).
-- Một số bài nằm trong nhóm để phục vụ chẩn đoán phân biệt. Ví dụ: MSD "Viêm tủy" và QĐ 3108 số 10, 11 ở nhóm `e-buot`, vì
-  không nguồn tiếng Việt nào có bài riêng về ê buốt.
+- Một số bài nằm trong nhóm để phục vụ chẩn đoán phân biệt. Ví dụ: MSD "Viêm tủy" và QĐ 3108 số 9, 10, 11 ở nhóm `e-buot`,
+  vì không nguồn tiếng Việt nào có bài riêng về ê buốt; NIDCR / MedlinePlus "Dry Mouth" ở nhóm `hoi-mieng` (khô miệng là
+  nguyên nhân thường gặp của hôi miệng).
 
 **Bộ lọc Europe PMC.** Bộ lọc của mỗi nhóm được dựng từ `pub_types`, `year_from`, `year_to` và luôn kèm: bài tiếng Anh, có
 abstract, không phải bài đã bị rút lại (retracted). Bộ lọc được AND với mọi truy vấn của nhóm.
@@ -278,10 +279,10 @@ kê và test đọc thông tin của nguồn từ các khai báo trong module, n
 | Nguồn | Nội dung lấy | Ngôn ngữ | Giấy phép |
 |---|---|---|---|
 | `msd` | MSD Manuals bản chuyên gia, các bài trong mục Rối loạn Nha khoa | vi | Bản quyền Merck, chỉ học tập / nghiên cứu |
-| `medlineplus` | MedlinePlus health topics: Tooth Decay, Dental Health, Gum Disease, Bad Breath | en | ODbL 1.0 |
+| `medlineplus` | MedlinePlus health topics: Tooth Decay, Child Dental Health, Gum Disease, Bad Breath, Dry Mouth | en | ODbL 1.0 |
 | `europepmc` | Europe PMC (chứa toàn bộ PubMed): 2–3 truy vấn mỗi nhóm, bộ lọc loại bài theo nhóm, toàn văn bài OA | en | Tùy bài (trường `license`) |
 | `qd3108` | QĐ 3108/QĐ-BYT, các bệnh khai báo theo nhóm | vi | Văn bản hành chính nhà nước, ghi nguồn BYT |
-| `nidcr` | NIDCR /health-info: tooth decay, fluoride, sealants, gum disease, oral hygiene | en | Public domain, ghi nguồn |
+| `nidcr` | NIDCR /health-info: tooth decay, fluoride, sealants, fillings, gum disease, oral hygiene, diabetes, dry mouth (gồm các bài hỏi-đáp Ask the Expert) | en | Public domain, ghi nguồn |
 | `vinmec` | Vinmec: trang bệnh (`/vie/benh/`) và bài viết sức khỏe (`/vie/bai-viet/`) chọn lọc theo nhóm | vi | Bản quyền Vinmec, chỉ học tập / nghiên cứu |
 | `tapchiyhoctphcm` | Tạp chí Y học TP.HCM (ĐH Y Dược TP.HCM): tóm tắt các bài có tiêu đề khớp regex của nhóm | vi | CC BY 4.0, ghi tác giả, tạp chí, năm, DOI |
 | `jmphue` | Tạp chí Y Dược học (ĐH Y Dược Huế), 2011 - 2023: tóm tắt và toàn văn PDF các bài có tiêu đề khớp regex của nhóm, qua lọc chủ đề và chất lượng | vi, en | Bản quyền tạp chí, chỉ học tập / nghiên cứu; ghi tác giả, tạp chí, năm, DOI |
@@ -413,7 +414,7 @@ Các bước (mỗi bước một file trong `dental_data/pipeline/process/`):
    - Bỏ dòng bản quyền ảnh `©` và hàng bảng rỗng.
    - Làm sạch riêng của nguồn: hàm `clean_text` trong module nguồn (`dental_data/sources/<nguồn>.py`). Europe PMC bỏ trích
      dẫn `[1, 2]`, `(3, 5, 7–9)`, `(Table 2)`, `(Smith et al. 2019)` và câu bản quyền cuối abstract; MSD bỏ mục lục đầu
-     bài; MedlinePlus bỏ dòng ghi cơ quan nguồn.
+     bài; MedlinePlus bỏ dòng ghi cơ quan nguồn (crawler mới đã bỏ ngay khi crawl, hàm này giữ cho dữ liệu cũ).
 2. **Lọc mục** (`clean.py`): bỏ tài liệu tham khảo, lời cảm ơn, tài trợ, xung đột lợi ích... Bỏ cả mục Methods của Europe
    PMC (trừ khi `keep_methods`).
 3. **Gắn nhãn tài liệu** (`filtering.py`): nhãn từ crawler ∪ các nhóm có từ khóa khớp tiêu đề hoặc MeSH/keyword.
@@ -567,14 +568,26 @@ Test của phần dùng chung đọc bản chụp cấu hình trong `tests/fixtu
   - Đường dẫn bài xem trong sitemap `/vi/sitemaps/professional-topic.xml.gz`.
 - **MedlinePlus**:
   - Chỉ dùng health topics (ODbL). Không có chủ đề riêng cho ê buốt.
+  - Mỗi chủ đề chỉ có phần tóm tắt (vài trăm đến vài nghìn ký tự); chủ đề chỉ gồm lời khuyên chung (Dental Health) không
+    dùng.
+  - Danh sách lồng nhau giữ cấp ý: ý con ghi bằng `+ ` (bước process giữ `+`, bỏ thụt lề).
   - Bách khoa MedlinePlus (`/ency/`) thuộc bản quyền A.D.A.M. nên không dùng.
 - **Europe PMC**:
   - Truy vấn dùng `TITLE_ABS`, vì trường `MESH` cho kết quả thiếu và nhiễu.
   - Toàn văn chỉ lấy với giấy phép trong `--licenses` (mặc định loại `-nd`, No Derivatives).
   - Abstract của bài không Open Access thuộc bản quyền nhà xuất bản, chỉ dùng cho nghiên cứu.
   - Không gọi trực tiếp PubMed (NCBI E-utilities), vì Europe PMC đã chứa toàn bộ PubMed.
+- **NIDCR**:
+  - Danh sách trang trong sitemap `https://www.nidcr.nih.gov/sitemap.xml` (đường dẫn sau `/health-info/`).
+  - Lọc ngay khi crawl: số trích dẫn, video, bìa ấn phẩm, mục "Ask the Expert" / "Fast Facts" chỉ dẫn sang trang khác,
+    References ở mọi cấp, câu mời đọc / tải tài liệu. Đoạn ngắt bằng `<br><br>` được tách dòng; câu hỏi in đậm của bài
+    hỏi-đáp thành tiêu đề mục; chú thích ảnh minh họa từng bước (cách dùng chỉ nha khoa) được giữ.
+  - Trang có dưới 300 ký tự nội dung (trang mục lục chỉ có liên kết) bị bỏ.
 - **QĐ 3108**:
   - Đọc bản HTML do vnras.com đăng lại, vì PDF trích xuất bị lỗi font ("ƣ").
+  - Bản đăng lại có tiêu đề thiếu dấu cách ("1.Nguyên tắc"), tiêu đề viết liền nội dung ("2. Chẩn đoán phân biệt: ...")
+    và lỗi chính tả ("CHÂN ĐOÁN", "Chuẩn đoán"); parser nhận và sửa các trường hợp này. Bảng dàn hàng bằng nhiều `<p>` trong
+    một ô (bảng +/– chẩn đoán phân biệt) được tách lại thành từng hàng.
   - PDF gốc lưu ở `data/raw/qd3108/qd3108.pdf` để đối chiếu.
   - Không có bài riêng về hôi miệng.
 - **Vinmec**:

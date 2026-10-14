@@ -13,11 +13,12 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from ..http import make_session
-from ..schema import make_doc
-from ..settings import raw_dir
-from ..text import clean, table_to_text
-from .base import CrawlError, config_list, save_docs
+from ...http import make_session
+from ...schema import make_doc
+from ...settings import raw_dir
+from ...text import clean
+from .tables import table_to_text
+from ..base import CrawlError, config_list, save_docs
 
 NAME = "qd3108"
 HELP = "QĐ 3108/QĐ-BYT (vi): các bệnh khai báo trong config/sources/qd3108.toml"
@@ -33,8 +34,29 @@ N_DISEASES = 57
 
 DISEASE_RE = re.compile(r"^(\d{1,2})\.\s*(.+)$")          # "11. VIÊM TỦY RĂNG"
 MAJOR_RE = re.compile(r"^[IVX]+\.\s+\S")                   # "III. CHẨN ĐOÁN"
-MINOR_RE = re.compile(r"^\d+(\.\d+)*\.\s+\S")              # "1. Viêm tủy...", "1.1. Chẩn đoán..."
+# "1. Viêm tủy...", "1.1. Chẩn đoán...", cả khi thiếu dấu cách "1.Nguyên tắc" (không khớp số thập phân "1.5 mm")
+MINOR_RE = re.compile(r"^(\d+(?:\.\d+)*)\.\s*([^\d\s].*)$")
+# tiêu đề mục chuẩn của phác đồ viết liền nội dung: "2. Chẩn đoán phân biệt: Viêm quanh răng..." -> tiêu đề + đoạn văn;
+# "1. Lần 1: ..." (bước điều trị) không phải tiêu đề
+SECTION_WORDS = r"(?:Chẩn đoán|Điều trị|Lâm sàng|Cận lâm sàng|Nguyên tắc|Phác đồ|Sơ đồ|Tiên lượng|Biến chứng|Phòng bệnh)"
+INLINE_HEAD_RE = re.compile(rf"^(\d+(?:\.\d+)*)\.\s*({SECTION_WORDS}[^:]{{0,50}}):\s*(.*)$")
 TAIL_RE = re.compile(r"^(Ngày viết:|Facebook|Dược sĩ)")    # chữ ký / nút chia sẻ của trang đăng lại
+# lỗi chính tả trong bản đăng lại ("III. CHÂN ĐOÁN", "Chuẩn đoán xác định")
+TYPOS = {"CHÂN ĐOÁN": "CHẨN ĐOÁN", "CHUẨN ĐOÁN": "CHẨN ĐOÁN", "Chuẩn đoán": "Chẩn đoán", "chuẩn đoán": "chẩn đoán"}
+TYPO_RE = re.compile("|".join(TYPOS))
+
+
+def minor_heading(txt: str) -> tuple[int, str, str] | None:
+    """Tiêu đề đánh số "1." / "1.1." -> (cấp, tiêu đề, phần nội dung viết liền sau dấu ":"); None nếu là đoạn văn."""
+    m = INLINE_HEAD_RE.match(txt)
+    if m:
+        num, head, rest = m.groups()
+    else:
+        m = MINOR_RE.match(txt)
+        if not m or len(txt) >= 120 or txt.endswith((".", ";", ":")):
+            return None
+        (num, head), rest = m.groups(), ""
+    return 3 + num.count("."), f"{num}. {head.strip()}", rest  # "1." -> 3, "1.1." -> 4
 
 
 def parse(html: str) -> list[dict]:
@@ -63,22 +85,25 @@ def parse(html: str) -> list[dict]:
             continue
         if cur is None:
             continue
+        # bảng dàn hàng bằng nhiều <p> trong một ô (bảng chẩn đoán phân biệt +/–) được tách lại thành từng hàng
         txt = table_to_text(el) if el.name == "table" else clean(el.get_text(" "))
         if not txt or TAIL_RE.match(txt):
             continue
+        txt = TYPO_RE.sub(lambda m: TYPOS[m.group()], txt)
         # tiêu đề mục là đoạn <p> ngắn in đậm hoặc khớp mẫu đánh số
         bold = el.find(["strong", "b"]) if el.name == "p" else None
         is_bold = bold is not None and clean(bold.get_text(" ")) == txt
-        level = 0
+        head = None
         if el.name == "p" and MAJOR_RE.match(txt) and (is_bold or txt.isupper()):
-            level = 2
-        elif el.name == "p" and MINOR_RE.match(txt) and len(txt) < 120 and not txt.endswith((".", ";", ":")):
-            level = 2 + txt.split()[0].rstrip(".").count(".") + 1  # "1." -> 3, "1.1." -> 4
-        if level:
+            head = 2, txt, ""
+        elif el.name == "p":
+            head = minor_heading(txt)
+        if head:
+            level, txt, rest = head
             # heading mang cả đường dẫn cha để mỗi mục tự đủ ngữ cảnh khi chia đoạn
             del cur["path"][level - 2:]
             cur["path"].append(txt)
-            cur["sections"].append({"heading": " > ".join(cur["path"]), "level": level, "text": ""})
+            cur["sections"].append({"heading": " > ".join(cur["path"]), "level": level, "text": rest})
             continue
         if el.name == "li":
             txt = "- " + txt

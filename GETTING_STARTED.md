@@ -102,7 +102,7 @@ sau-rang         Sâu răng                        qd3108, msd, nidcr, medlinepl
 viem-loi         Viêm lợi                        qd3108, msd, nidcr, medlineplus, europepmc, jmphue, tapchiyhoctphcm, vinmec
 viem-quanh-rang  Viêm quanh răng (viêm nha chu)  qd3108, msd, nidcr, medlineplus, europepmc, jmphue, tapchiyhoctphcm, vinmec
 e-buot           Ê buốt răng                     qd3108, msd, europepmc, jmphue, tapchiyhoctphcm, vinmec
-hoi-mieng        Hôi miệng                       msd, medlineplus, europepmc, tapchiyhoctphcm, vinmec
+hoi-mieng        Hôi miệng                       msd, nidcr, medlineplus, europepmc, tapchiyhoctphcm, vinmec
 ```
 
 Crawl thử một nguồn nhỏ (2 bài MSD của nhóm Hôi miệng, vài giây):

@@ -14,4 +14,5 @@ diseases = [6, 8]
 diseases = [7, 52]  # 52 viêm quanh implant
 
 [e-buot]
-diseases = [5, 10, 11]
+# 9 sâu răng: sâu ngà là nguyên nhân ê buốt hay gặp, có bảng chẩn đoán phân biệt với viêm tủy
+diseases = [5, 9, 10, 11]

@@ -10,11 +10,12 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from ..http import make_session
-from ..schema import make_doc
-from ..settings import raw_dir
-from ..text import clean
-from .base import CrawlError, config_list, save_docs
+from ...http import make_session
+from ...schema import make_doc
+from ...settings import raw_dir
+from ...text import clean
+from ..base import CrawlError, config_list, save_docs
+from .lists import list_item_lines
 
 NAME = "medlineplus"
 HELP = "MedlinePlus health topics (en): các chủ đề khai báo trong config/sources/medlineplus.toml"
@@ -34,22 +35,23 @@ def clean_text(text: str) -> str:
 
 
 def summary_sections(html: str) -> list[dict]:
-    """full-summary là HTML (<p>, <ul>, <h3>) -> các mục."""
+    """full-summary là HTML (<p>, <ul>, <h3>) -> các mục. Danh sách lồng nhau giữ cấp ý ("+ "); dòng ghi cơ quan nguồn
+    cuối bài bị bỏ ngay ở đây."""
     soup = BeautifulSoup(html or "", "lxml")
     sections = [{"heading": "Summary", "level": 2, "text": ""}]
     for el in soup.find_all(["h2", "h3", "h4", "p", "li"]):
         if el.name in ("p", "li") and el.find_parent("li"):
             continue
-        txt = clean(el.get_text(" "))
-        if not txt:
-            continue
         if el.name in ("h2", "h3", "h4"):
-            sections.append({"heading": txt, "level": 2, "text": ""})
+            head = clean(el.get_text(" "))
+            if head:
+                sections.append({"heading": head, "level": 2, "text": ""})
             continue
-        if el.name == "li":
-            txt = "- " + txt
-        s = sections[-1]
-        s["text"] = (s["text"] + "\n" + txt).strip()
+        lines = list_item_lines(el) if el.name == "li" else [clean(el.get_text(" "))]
+        lines = [ln for ln in lines if ln and not CREDIT_LINE.match(ln)]
+        if lines:
+            s = sections[-1]
+            s["text"] = "\n".join([s["text"], *lines]).strip()
     return [s for s in sections if s["text"]]
 
 
