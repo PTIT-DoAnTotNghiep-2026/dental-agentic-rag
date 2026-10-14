@@ -1,0 +1,80 @@
+# Bệnh viện Đa khoa Tâm Anh (https://tamanhhospital.vn)
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   pages = danh sách đường dẫn bài viết chuyên môn sau https://tamanhhospital.vn/
+
+[sau-rang]
+pages = [
+    "benh/sau-rang",
+    "sau-rang-nhe",
+    "sau-rang-nang",
+    "muc-do-sau-rang",
+    "cach-tri-sau-rang-tai-nha",
+    "tram-rang-sau",
+    "tram-rang",
+    "tram-rang-composite",
+    "benh/viem-tuy-rang",
+    "dieu-tri-tuy-rang",
+    "nho-rang-sau",
+    "benh-ly-tuy-rang",
+    "viem-tuy-rang-o-tre-em",
+    "cham-soc-rang-sau-khi-nho",
+]
+
+[viem-loi]
+pages = [
+    "benh/viem-loi",
+    "benh/viem-nuou",
+    "benh/viem-loi-trum",
+    "viem-loi-trum-rang-khon",
+    "chay-mau-chan-rang",
+    "cac-benh-ve-loi",
+    "sung-nuou-rang",
+    "thu-thuat-ky-thuat/cat-loi",
+    "co-the-nguoi/nuou-rang",
+    "sung-nuou-rang-khon",
+    "cham-soc-rang-sau-khi-nho",
+]
+
+[viem-quanh-rang]
+pages = [
+    "benh/viem-quanh-rang",
+    "benh/viem-nha-chu",
+    "benh/benh-nha-chu",
+    "benh/tui-nha-chu",
+    "nao-tui-nha-chu",
+    "thu-thuat-ky-thuat/phau-thuat-nha-chu",
+    "co-the-nguoi/nha-chu",
+    "rang-lung-lay",
+    "co-the-nguoi/nuou-rang",
+    "cao-voi-danh-bong-rang",
+]
+
+[e-buot]
+pages = [
+    "e-buot-rang",
+    "mon-men-rang",
+    "mon-co-chan-rang",
+    "mon-rang",
+    "men-rang-yeu",
+    "cao-voi-rang-bang-song-sieu-am",
+    "lay-cao-rang",
+    "benh-ly-tuy-rang",
+    "hoai-tu-tuy-rang",
+    "rang-chet-tuy",
+    "lay-tuy-rang-xong-bi-dau",
+    "co-the-nguoi/tuy-rang",
+    "cao-voi-danh-bong-rang",
+]
+
+[hoi-mieng]
+pages = [
+    "benh/hoi-mieng",
+    "nguyen-nhan-gay-hoi-mieng",
+    "cach-tri-hoi-mieng",
+    "cach-tri-hoi-mieng-tai-nha",
+    "cao-rang",
+    "cao-voi-rang",
+    "ve-sinh-rang-mieng",
+    "hoi-mieng-do-amidan",
+    "cao-voi-danh-bong-rang",
+]

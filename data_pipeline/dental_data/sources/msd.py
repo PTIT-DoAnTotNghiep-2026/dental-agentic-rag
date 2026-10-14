@@ -28,6 +28,10 @@ HEADING_TAGS = ["h1", "h2", "h3", "h4"]
 CONTENT_TAGS = HEADING_TAGS + ["p", "li", "table"]
 NOISE_SELECTORS = [
     "script", "style", "noscript", "nav", "footer", "header", "form", "button", "svg", "iframe", "img",
+    "figure", "figcaption",
+    "[class*='TopicFigures']", "[class*='TopicImage']", "[class*='TopicThumbnail']",
+    "[class*='TopicCarousel']", "[class*='TopicThreeDModel']",
+    "[class*='TopicSubNavigation']",
     # footer bản quyền / "Giới thiệu" / "Từ chối trách nhiệm" nằm trong #mainContainer
     "[class*='Topic_footer']", "[class*='TopicFooter']",
     # link bẫy (honeypot) của site
@@ -35,11 +39,31 @@ NOISE_SELECTORS = [
 ]
 # mục lục đầu bài: "- Căn nguyên |", "- Triệu chứng và Dấu hiệu |"
 TOC_LINE = re.compile(r"^- [^|\n]{1,60} \|$")
+SEE_ALSO = re.compile(r"^\s*\(Xem thêm[^)]*\)\.?\s*$", re.I)
+CITE_NUM = re.compile(r"\s?\(\d{1,3}\)")
+CREDIT = re.compile(
+    r"^(?:"
+    r"(?:Hình ảnh|Ảnh|Bức ảnh)?\s*(?:do|của|từ)\s+(?:bác sĩ|thạc sĩ|tiến sĩ|nha sĩ|[A-Za-zÀ-ỹ\s]+).*cung cấp\.?"
+    r"|[^\n/]+/(?:THƯ VIỆN HÌNH ẢNH|SCIENCE PHOTO LIBRARY|SCIENCE SOURCE|CNRI).*"
+    r"|Hình ảnh (?:từ|của)\s+.*Thư viện [Hh]ình ảnh.*"
+    r")$",
+    re.I,
+)
 
 
 def clean_text(text: str) -> str:
-    """Bước process: bỏ dòng mục lục đầu bài."""
-    return "\n".join(ln for ln in text.split("\n") if not TOC_LINE.match(ln))
+    """Bước process: bỏ dòng mục lục đầu bài, liên kết 'Xem thêm', trích dẫn số (1) và credit ảnh."""
+    lines = []
+    for ln in text.split("\n"):
+        ln_s = ln.strip()
+        if TOC_LINE.match(ln_s) or SEE_ALSO.match(ln_s) or CREDIT.match(ln_s):
+            continue
+        ln_clean = CITE_NUM.sub("", ln_s)
+        # Sửa khoảng trắng trước dấu câu do xóa trích dẫn: "răng (1)." -> "răng."
+        ln_clean = re.sub(r" +([,.;:)])", r"\1", ln_clean)
+        if ln_clean.strip():
+            lines.append(ln_clean)
+    return "\n".join(lines)
 
 
 def article_url(slug: str) -> str:
@@ -48,6 +72,15 @@ def article_url(slug: str) -> str:
 
 def article_id(slug: str) -> str:
     return f"msd-{slugify(slug.rsplit('/', 1)[-1])}"
+
+
+SKIP_HEADING_PATTERNS = re.compile(
+    r"^(?:"
+    r"(?:tài liệu\s+)?tham khảo.*|"
+    r"references?.*"
+    r")$",
+    re.I,
+)
 
 
 def parse_article(html: str, url: str) -> dict:
@@ -63,6 +96,7 @@ def parse_article(html: str, url: str) -> dict:
     title = clean(h1.get_text(" ")) if h1 else clean(soup.title.get_text()) if soup.title else ""
 
     sections = [{"heading": title, "level": 1, "text": ""}]
+    skipping_section = False
     for el in main.find_all(CONTENT_TAGS):
         # bỏ phần tử lồng nhau để không bị lặp nội dung
         if el.name in ("p", "li") and el.find_parent(["li", "table"]):
@@ -73,7 +107,18 @@ def parse_article(html: str, url: str) -> dict:
             heading = clean(el.get_text(" "))
             if el is h1 or not heading:  # h3 rỗng là tiêu đề bảng/hình, không tạo mục mới
                 continue
+            if SKIP_HEADING_PATTERNS.match(heading):
+                skipping_section = True
+                continue
+            skipping_section = False
+            # Nếu là tiêu đề phụ trong ngoặc đơn ở ngay đầu bài: gộp vào tên tiêu đề chính
+            if heading.startswith("(") and heading.endswith(")") and len(sections) == 1 and not sections[0]["text"]:
+                title = f"{title} {heading}"
+                sections[0]["heading"] = title
+                continue
             sections.append({"heading": heading, "level": int(el.name[1]), "text": ""})
+            continue
+        if skipping_section:
             continue
         txt = table_to_text(el) if el.name == "table" else clean(el.get_text(" "))
         if not txt:

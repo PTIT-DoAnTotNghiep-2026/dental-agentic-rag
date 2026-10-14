@@ -1,0 +1,62 @@
+# Bệnh viện Răng Hàm Mặt TP.HCM (https://bvranghammat.com)
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   pages = danh sách đường dẫn bài viết chuyên môn sau https://bvranghammat.com/
+
+[sau-rang]
+pages = [
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/cac-giai-doan-cua-sau-rang-va-phuong-phap-dieu-tri",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/cac-bien-chung-cua-sau-rang",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/sau-rang-ai-cung-tung-mot-lan-dau",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/tram-rang",
+    "suc-khoe-rang-mieng/benh-sau-rang-co-gay-mat-rang-vinh-vien",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/quy-trinh-dieu-tri-tuy-o-benh-vien-rang-ham-mat-tp-hcm",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/dieu-tri-tuy-dieu-tri-noi-nha",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/dieu-tri-noi-nha",
+    "nha-khoa-ky-thuat-cao-home/dieu-tri-rang-tre-em/sau-rang-sua-do-bu-binh-cach-cham-soc-rang-mieng-cho-tre",
+    "suc-khoe-rang-mieng/nhung-thoi-quen-khong-tot-lam-ton-thuong-rang",
+    "suc-khoe-rang-mieng/su-dung-chi-to-nha-khoa-dung-cach",
+]
+
+[viem-loi]
+pages = [
+    "nha-khoa-ky-thuat-cao-home/nha-chu/nuou-sung-hoa-la-gi-va-tai-sao-chung-ta-can-no",
+    "nha-khoa-ky-thuat-cao-home/rang-khon-moc-lech",
+    "suc-khoe-rang-mieng/suc-khoe-rang-mieng-cho-phu-nu-mang-thai",
+    "thong-tin-thuoc-duoc-lam-sang/8649",
+    "suc-khoe-rang-mieng/su-dung-chi-to-nha-khoa-dung-cach",
+    "suc-khoe-rang-mieng/giu-ve-sinh-rang-mieng-de-bao-ve-suc-khoe-toan-co-the-p-1",
+    "suc-khoe-rang-mieng/cham-soc-kham-rang-mieng-dinh-ky-co-can-thiet",
+]
+
+[viem-quanh-rang]
+pages = [
+    "nha-khoa-ky-thuat-cao-home/nha-chu/khi-nao-can-thuc-hien-phau-thuat-nha-chu",
+    "nha-khoa-ky-thuat-cao-home/nha-chu/cac-loai-phau-thuat-nha-chu",
+    "nha-khoa-ky-thuat-cao-home/nha-chu/phau-thuat-nha-chu-duoc-thuc-hien-the-nao",
+    "nha-khoa-ky-thuat-cao-home/nha-chu/cac-luu-y-khac-sau-phau-thuat-nha-chu",
+    "nha-khoa-ky-thuat-cao-home/nha-chu/nuou-sung-hoa-la-gi-va-tai-sao-chung-ta-can-no",
+    "thong-tin-thuoc-duoc-lam-sang/8649",
+    "tin-tuc-thong-bao/nhung-nguy-co-tiem-an-can-tam-soat-truoc-khi-lam-thu-thuat-vung-rang-mieng-duoc-lam-sang-khuyen-cao",
+    "suc-khoe-rang-mieng/su-dung-chi-to-nha-khoa-dung-cach",
+]
+
+[e-buot]
+pages = [
+    "suc-khoe-rang-mieng/e-buot-rang-nen-uong-thuoc-gi",
+    "suc-khoe-rang-mieng/nhung-thoi-quen-khong-tot-lam-ton-thuong-rang",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/cac-giai-doan-cua-sau-rang-va-phuong-phap-dieu-tri",
+    "nha-khoa-ky-thuat-cao-home/chua-rang-noi-nha/cac-bien-chung-cua-sau-rang",
+    "suc-khoe-rang-mieng/cham-soc-kham-rang-mieng-dinh-ky-co-can-thiet",
+    "suc-khoe-rang-mieng/suc-khoe-rang-mieng-cho-phu-nu-mang-thai",
+]
+
+[hoi-mieng]
+pages = [
+    "nha-khoa-ky-thuat-cao-home/dieu-tri-hoi-mieng/dieu-tri-hoi-mieng",
+    "suc-khoe-rang-mieng/su-dung-chi-to-nha-khoa-dung-cach",
+    "suc-khoe-rang-mieng/giu-ve-sinh-rang-mieng-de-bao-ve-suc-khoe-toan-co-the-p-1",
+    "suc-khoe-rang-mieng/cham-soc-kham-rang-mieng-dinh-ky-co-can-thiet",
+    "tin-tuc-thong-bao/nhung-thoi-quen-xau-co-hai-cho-rang-mieng-o-tre-p-1",
+    "tin-tuc-thong-bao/nhung-thoi-quen-xau-co-hai-cho-rang-mieng-o-tre-p-2",
+    "suc-khoe-rang-mieng/nhung-thoi-quen-khong-tot-lam-ton-thuong-rang",
+]

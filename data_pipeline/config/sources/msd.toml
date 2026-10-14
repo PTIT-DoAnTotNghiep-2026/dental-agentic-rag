@@ -6,32 +6,64 @@
 
 [sau-rang]
 articles = [
-    "các-bệnh-nha-khoa-thường-gặp/sâu-răng", "các-bệnh-nha-khoa-thường-gặp/các-phục-hình-nha-khoa",
-    "tiếp-cận-bệnh-nhân-nha-khoa/giới-thiệu-về-bệnh-nhân-nha-khoa", "tiếp-cận-bệnh-nhân-nha-khoa/đánh-giá-bệnh-nhân-nha-khoa",
-    # khô miệng làm tăng nguy cơ sâu răng (và hôi miệng)
+    "các-bệnh-nha-khoa-thường-gặp/sâu-răng",
+    "các-bệnh-nha-khoa-thường-gặp/viêm-tủy",
+    "các-bệnh-nha-khoa-thường-gặp/các-phục-hình-nha-khoa",
+    "tiếp-cận-bệnh-nhân-nha-khoa/giải-phẫu-và-tăng-trưởng-của-răng",
+    "tiếp-cận-bệnh-nhân-nha-khoa/giới-thiệu-về-bệnh-nhân-nha-khoa",
+    "tiếp-cận-bệnh-nhân-nha-khoa/đánh-giá-bệnh-nhân-nha-khoa",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/đau-răng-và-nhiễm-trùng",
     "triệu-chứng-của-các-rối-loạn-răng-miệng/khô-miệng",
+    "cách-thực-hiện-các-thủ-thuật-nha-khoa/làm-thế-nào-để-dẫn-lưu-ổ-áp-xe-răng",
 ]
 
 [viem-loi]
 articles = [
-    "các-rối-loạn-nha-chu/viêm-lợi", "các-rối-loạn-nha-chu/viêm-lợi-loét-hoại-tử-cấp-anug",
-    "các-rối-loạn-nha-chu/tăng-sản-lợi",  # chẩn đoán phân biệt lợi sưng to
+    "các-rối-loạn-nha-chu/viêm-lợi",
+    "các-rối-loạn-nha-chu/viêm-lợi-loét-hoại-tử-cấp-anug",
+    "các-rối-loạn-nha-chu/tăng-sản-lợi",
+    "các-rối-loạn-nha-chu/viêm-quanh-răng",
     "tiếp-cận-bệnh-nhân-nha-khoa/giới-thiệu-về-bệnh-nhân-nha-khoa",
+    "tiếp-cận-bệnh-nhân-nha-khoa/đánh-giá-bệnh-nhân-nha-khoa",
+    "tiếp-cận-bệnh-nhân-nha-khoa/các-rối-loạn-hệ-thống-và-miệng",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/viêm-miệng",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/viêm-miệng-áp-tơ-tái-phát",
 ]
 
 [viem-quanh-rang]
 articles = [
-    "các-rối-loạn-nha-chu/viêm-quanh-răng", "các-rối-loạn-nha-chu/bệnh-peri-implant",
-    "tiếp-cận-bệnh-nhân-nha-khoa/các-rối-loạn-hệ-thống-và-miệng", "tiếp-cận-bệnh-nhân-nha-khoa/đánh-giá-bệnh-nhân-nha-khoa",
+    "các-rối-loạn-nha-chu/viêm-quanh-răng",
+    "các-rối-loạn-nha-chu/viêm-lợi",
+    "các-rối-loạn-nha-chu/viêm-lợi-loét-hoại-tử-cấp-anug",
+    "các-rối-loạn-nha-chu/bệnh-peri-implant",
+    "tiếp-cận-bệnh-nhân-nha-khoa/giải-phẫu-và-tăng-trưởng-của-răng",
+    "tiếp-cận-bệnh-nhân-nha-khoa/đánh-giá-bệnh-nhân-nha-khoa",
+    "tiếp-cận-bệnh-nhân-nha-khoa/các-rối-loạn-hệ-thống-và-miệng",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/nghiến-răng",
+    "cách-thực-hiện-các-thủ-thuật-nha-khoa/làm-thế-nào-để-dẫn-lưu-ổ-áp-xe-răng",
 ]
 
 [e-buot]
 articles = [
-    "các-bệnh-nha-khoa-thường-gặp/viêm-tủy", "triệu-chứng-của-các-rối-loạn-răng-miệng/đau-răng-và-nhiễm-trùng",
-    # nguyên nhân / chẩn đoán phân biệt: nghiến răng gây mòn răng, răng nứt gãy, ê buốt sau phục hình
-    "triệu-chứng-của-các-rối-loạn-răng-miệng/nghiến-răng", "cấp-cứu-nha-khoa/răng-bị-gãy-và-bị-bật-ra-khỏi-ổ-răng",
+    "các-bệnh-nha-khoa-thường-gặp/sâu-răng",
+    "các-bệnh-nha-khoa-thường-gặp/viêm-tủy",
     "các-bệnh-nha-khoa-thường-gặp/các-phục-hình-nha-khoa",
+    "tiếp-cận-bệnh-nhân-nha-khoa/giải-phẫu-và-tăng-trưởng-của-răng",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/đau-răng-và-nhiễm-trùng",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/nghiến-răng",
+    "cấp-cứu-nha-khoa/răng-bị-gãy-và-bị-bật-ra-khỏi-ổ-răng",
+    "cấp-cứu-nha-khoa/các-vấn-đề-gặp-phải-sau-nhổ-răng",
 ]
 
 [hoi-mieng]
-articles = ["triệu-chứng-của-các-rối-loạn-răng-miệng/hơi-thở-hôi", "triệu-chứng-của-các-rối-loạn-răng-miệng/khô-miệng"]
+articles = [
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/hơi-thở-hôi",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/khô-miệng",
+    "các-rối-loạn-nha-chu/viêm-lợi",
+    "các-rối-loạn-nha-chu/viêm-lợi-loét-hoại-tử-cấp-anug",
+    "các-rối-loạn-nha-chu/viêm-quanh-răng",
+    "tiếp-cận-bệnh-nhân-nha-khoa/giới-thiệu-về-bệnh-nhân-nha-khoa",
+    "triệu-chứng-của-các-rối-loạn-răng-miệng/viêm-miệng",
+    "rối-loạn-môi-và-lưỡi/thay-đổi-màu-sắc-lưỡi-và-các-thay-đổi-khác",
+    "cấp-cứu-nha-khoa/các-vấn-đề-gặp-phải-sau-nhổ-răng",
+]
