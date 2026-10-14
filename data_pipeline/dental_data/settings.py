@@ -11,7 +11,6 @@ CONFIG_DIR = ROOT / "config"
 DATA_DIR = ROOT / "data"
 TOPICS_DIR = CONFIG_DIR / "topics"
 SOURCES_CONFIG_DIR = CONFIG_DIR / "sources"
-FILTERS_FILE = CONFIG_DIR / "filters.toml"
 
 load_dotenv(ROOT / ".env")
 

@@ -13,7 +13,7 @@ mô tả chi tiết phần dữ liệu xem ở [data_pipeline/README.md](data_pi
 |---|---|
 | Python | 3.13 (dự án được kiểm thử với Python 3.13.3) |
 | Git | bản bất kỳ |
-| Mạng | truy cập được msdmanuals.com, medlineplus.gov, nidcr.nih.gov, ebi.ac.uk (Europe PMC), vnras.com |
+| Mạng | truy cập được msdmanuals.com, medlineplus.gov, nidcr.nih.gov, ebi.ac.uk (Europe PMC), vnras.com, vinmec.com, tapchiyhoctphcm.vn, jmp.huemed-univ.edu.vn |
 | Ổ đĩa | vài trăm MB cho dữ liệu crawl của cả 5 nhóm (phần lớn là toàn văn Europe PMC) |
 
 Không cần GPU, không cần tài khoản hay khóa API.
@@ -98,11 +98,11 @@ Xem 5 nhóm bệnh và các nguồn được bật cho từng nhóm:
 python -m dental_data list
 ```
 ```
-sau-rang         Sâu răng                        qd3108, msd, nidcr, medlineplus, europepmc
-viem-loi         Viêm lợi                        qd3108, msd, nidcr, medlineplus, europepmc
-viem-quanh-rang  Viêm quanh răng (viêm nha chu)  qd3108, msd, nidcr, medlineplus, europepmc
-e-buot           Ê buốt răng                     qd3108, msd, europepmc
-hoi-mieng        Hôi miệng                       msd, medlineplus, europepmc
+sau-rang         Sâu răng                        qd3108, msd, nidcr, medlineplus, europepmc, jmphue, tapchiyhoctphcm, vinmec
+viem-loi         Viêm lợi                        qd3108, msd, nidcr, medlineplus, europepmc, jmphue, tapchiyhoctphcm, vinmec
+viem-quanh-rang  Viêm quanh răng (viêm nha chu)  qd3108, msd, nidcr, medlineplus, europepmc, jmphue, tapchiyhoctphcm, vinmec
+e-buot           Ê buốt răng                     qd3108, msd, europepmc, jmphue, tapchiyhoctphcm, vinmec
+hoi-mieng        Hôi miệng                       msd, medlineplus, europepmc, tapchiyhoctphcm, vinmec
 ```
 
 Crawl thử một nguồn nhỏ (2 bài MSD của nhóm Hôi miệng, vài giây):

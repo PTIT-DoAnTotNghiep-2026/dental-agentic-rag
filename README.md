@@ -42,7 +42,7 @@ dental-agentic-rag/
   GETTING_STARTED.md        cài đặt và chạy
   docs/                     tài liệu chung của hệ thống (sơ đồ)
   data_pipeline/     thu thập và xử lý dữ liệu
-    config/          topics/<nhóm>.toml (mỗi nhóm một file), sources/<nguồn>.toml (mỗi nguồn một file), filters.toml
+    config/          topics/<nhóm>.toml (mỗi nhóm một file), sources/<nguồn>.toml (mỗi nguồn một file)
     dental_data/     package Python: python -m dental_data list | crawl | pack | unpack | process | stats
     tests/
     data/            (không có trong git) dữ liệu crawl và kết quả xử lý, tạo ra khi chạy

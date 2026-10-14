@@ -1,0 +1,50 @@
+# Tạp chí Y Dược học - ĐH Y Dược Huế (vi/en, 2011 - 2023, chỉ học tập / nghiên cứu): chọn bài theo tiêu đề, lấy tóm tắt và
+# toàn văn PDF. Site không có robots.txt: chạy với --ignore-missing-robots.
+# Mỗi nhóm một mục [<id nhóm>]; có mục = nhóm đó dùng nguồn này.
+#   title_patterns     = regex khớp tiêu đề bài (không phân biệt hoa thường, có ranh giới từ; viết trong nháy đơn).
+#                        Tạp chí song ngữ: viết cả mẫu tiếng Việt lẫn tiếng Anh
+#   exclude_patterns   = regex loại bài dù tiêu đề khớp title_patterns (tùy chọn, mặc định [])
+#   fulltext           = true: tải PDF lấy toàn văn (tùy chọn, mặc định false), như --fulltext. PDF scan / cụt / không
+#                        tách được thì giữ tóm tắt
+#   keep_methods       = true: giữ mục Đối tượng và phương pháp / Methods của toàn văn (tùy chọn, mặc định false)
+#   languages          = ngôn ngữ bài được lấy (tùy chọn, mặc định ["vi", "en"])
+#   min_abstract_chars = tóm tắt ngắn hơn mức này thì bỏ bài (tùy chọn, mặc định 400)
+#   evidence_patterns  = regex bổ sung cho từ khóa của nhóm khi kiểm tra bài có đúng chủ đề (tùy chọn, mặc định [])
+#   min_hits           = số lần tóm tắt phải nhắc nhóm khi tiêu đề không khớp (tùy chọn, mặc định 2)
+# Bài khảo sát chung ("bệnh răng miệng", "oral health") khớp tiêu đề của nhiều nhóm; bước kiểm tra chủ đề chỉ giữ bài ở
+# nhóm mà tóm tắt thật sự nói tới. Nghiên cứu in vitro / trên động vật, phục hình, implant, nội nha bị loại vì ít giá trị
+# cho tư vấn. Nhóm hôi miệng: tạp chí không có bài nào (đã soát toàn bộ 1570 tiêu đề) nên không có mục.
+# Hướng dẫn: data_pipeline/README.md, mục "Cấu hình nguồn" và "Lưu ý từng nguồn".
+
+fulltext = true
+exclude_patterns = [
+    'in vitro', 'in vivo', 'chuột', 'thỏ', 'tế bào', 'nuôi cấy', 'implant', 'cấy ghép', 'phục hình', 'nội nha', 'ống tủy',
+    'ung thư', 'tay chân miệng', 'khe hở môi',
+]
+
+[sau-rang]
+title_patterns = [
+    'sâu răng', 'răng sâu', 'tái khoáng( hóa| hoá)?', 'fluor(ide)?', 'trám bít hố rãnh', 'bệnh răng miệng',
+    'sức khỏe răng miệng', '(dental )?caries', 'tooth decay', 'oral (diseases?|health)',
+]
+
+[viem-loi]
+title_patterns = [
+    'viêm lợi', 'viêm nướu', 'gingivitis', 'mảng bám', '(lấy )?cao răng', 'scaling', 'bệnh răng miệng',
+    'sức khỏe răng miệng', 'oral (diseases?|health)', 'bệnh nha chu',
+]
+evidence_patterns = ['chỉ số (nướu|lợi)', 'gingival index', '(kiểm soát|loại bỏ|làm sạch) mảng bám']
+
+[viem-quanh-rang]
+title_patterns = [
+    'viêm quanh răng', 'viêm nha chu', '(bệnh|tình trạng|điều trị) nha chu', 'tụt (nướu|lợi)', 'mất bám dính',
+    'periodont(al|itis)', 'gingival recession',
+]
+evidence_patterns = ['tình trạng (nha chu|quanh răng)', 'periodontal (status|health|condition)', 'tụt (nướu|lợi)',
+                     'gingival recession']
+
+[e-buot]
+title_patterns = [
+    'ê buốt', 'ê răng', 'buốt răng', 'nhạy cảm ngà', 'quá cảm ngà', 'mòn răng', 'mòn cổ răng', '(tổn thương|sang thương) cổ răng',
+    'tooth wear', 'dentine? (hyper)?sensitivity', 'desensiti[sz]\w*',
+]
