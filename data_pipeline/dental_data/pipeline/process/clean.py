@@ -1,7 +1,8 @@
 """Bước 1-2: chuẩn hóa văn bản, làm sạch riêng của từng nguồn, bỏ mục không mang tri thức chuyên môn.
 
 Luật làm sạch riêng của một nguồn (bỏ trích dẫn, dòng rác...) nằm trong hàm clean_text của module nguồn
-(dental_data/sources/<nguồn>.py), không nằm ở đây."""
+(dental_data/sources/<nguồn>.py), không nằm ở đây. Module nguồn cũng có thể khai báo PROCESS_SKIP_HEADINGS /
+PROCESS_METHOD_HEADINGS (regex so với từng cấp heading, chữ thường) để bổ sung cho hai mẫu chung dưới đây."""
 import html
 import re
 import unicodedata
@@ -20,7 +21,7 @@ METHOD_HEADINGS = re.compile(
     r"|eligibility criteria|study selection|data extraction|data collection|risk of bias|quality assessment"
     r"|statistical analysis|selection criteria|search methods)$")
 
-ZERO_WIDTH = re.compile(r"[​‌‍⁠﻿­]")
+ZERO_WIDTH = re.compile(r"[​-‏⁠﻿­]")  # zero-width, dấu định hướng LTR/RTL, soft hyphen
 BULLET = re.compile(r"^\s*[–—•▪●◦·*]\s+", re.M)
 INLINE_TAG = re.compile(r"</?(?:i|b|em|strong|sup|sub|u)>", re.I)
 # dòng bản quyền ảnh/video (MSD), hàng bảng rỗng "- |"
@@ -64,7 +65,10 @@ def heading_paths(sections: list[dict]) -> list[dict]:
 
 def clean_sections(r: dict, keep_methods: bool, stats: Counter) -> list[dict]:
     out = []
-    source_clean = getattr(REGISTRY.get(r["source"]), "clean_text", None)
+    module = REGISTRY.get(r["source"])
+    source_clean = getattr(module, "clean_text", None)
+    skip = [p for p in (SKIP_HEADINGS, getattr(module, "PROCESS_SKIP_HEADINGS", None)) if p]
+    methods = [p for p in (METHOD_HEADINGS, getattr(module, "PROCESS_METHOD_HEADINGS", None)) if p]
     for s in heading_paths(r["sections"]):
         text = normalize(s["text"])
         if source_clean:
@@ -74,10 +78,10 @@ def clean_sections(r: dict, keep_methods: bool, stats: Counter) -> list[dict]:
         if not text:
             stats["mục rỗng"] += 1
             continue
-        if any(SKIP_HEADINGS.search(x) for x in low):
+        if any(p.search(x) for p in skip for x in low):
             stats["mục tham khảo / hành chính"] += 1
             continue
-        if not keep_methods and r["source"] == "europepmc" and any(METHOD_HEADINGS.match(x) for x in low):
+        if not keep_methods and r["source"] == "europepmc" and any(p.match(x) for p in methods for x in low):
             stats["mục phương pháp (Europe PMC)"] += 1
             continue
         # tiêu đề bài nằm ở trường title; tên mục cụt kiểu "M", "I" của một số bài IMRaD bỏ khỏi đường dẫn

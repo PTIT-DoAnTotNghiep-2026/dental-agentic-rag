@@ -124,6 +124,39 @@ def test_vinmec_qa_drops_asker_name_and_boilerplate():
     ]
 
 
+def test_vinmec_drops_sponsor_contact_line():
+    text = ("Kem đánh răng chứa fluor giúp ngừa sâu răng.\n- (ĐT) 1800 6091; (E) info@example.com\n"
+            "Khách hàng có thể trực tiếp đến hệ thống Y tế Vinmec trên toàn quốc để thăm khám.\n(Dịch) theo CDC.")
+    assert source.clean_text(text) == "Kem đánh răng chứa fluor giúp ngừa sâu răng.\n(Dịch) theo CDC."
+
+
 def test_vinmec_article_drops_advisor_line_only():
     text = "Bài viết được tư vấn chuyên môn bởi Bác sĩ C - Vinmec.\nCao răng đóng thành từng lớp.\nTrả lời"
     assert source.clean_text(text) == "Cao răng đóng thành từng lớp.\nTrả lời"  # không phải bài hỏi đáp: giữ dòng trước "Trả lời"
+
+
+def test_vinmec_drops_sponsored_product_block_and_see_also_links():
+    text = "\n".join([
+        "Trẻ cần chải răng hai lần mỗi ngày.",
+        "Thực Phẩm bảo vệ sức khỏe LAMINKID I:",
+        "Sản phẩm có công dụng bổ sung vi khoáng và vitamin cho cơ thể.",
+        "Đối tượng sử dụng:",
+        "- Trẻ biếng ăn, kém hấp thu thức ăn.",
+        "Chịu trách nhiệm về chất lượng sản phẩm:",
+        "- Công ty Cổ phần dược phẩm Elepharma",
+        "- (ĐT) 1800 6091; (E) info.elepharma@gmail.com",
+        "Cha mẹ có thể tìm hiểu thêm:",
+        "Các dấu hiệu bé thiếu kẽm",
+        "Vì sao cần bổ sung Lysine cho bé?",
+        "Hãy thường xuyên truy cập website Vinmec.com và cập nhật những thông tin hữu ích để chăm sóc cho bé.",
+        "Để đăng ký khám và điều trị tại Bệnh viện Đa khoa Quốc tế Vinmec, Quý Khách có thể liên hệ Hotline.",
+        "Nếu như bạn cần được tư vấn về tình trạng của bé yêu, mời bạn đặt hẹn ngay tại website.",
+        ">>> Các nguyên nhân phổ biến gây hôi miệng và cách hạn chế",
+        "Viêm lợi cần được điều trị sớm.",
+    ])
+    assert source.clean_text(text) == "Trẻ cần chải răng hai lần mỗi ngày.\nViêm lợi cần được điều trị sớm."
+
+
+def test_vinmec_product_line_without_block_end_drops_only_that_line():
+    text = "Thực phẩm bảo vệ sức khỏe giúp bổ sung kẽm:\nKẽm giúp vết thương ở lợi mau lành."
+    assert source.clean_text(text) == "Kẽm giúp vết thương ở lợi mau lành."

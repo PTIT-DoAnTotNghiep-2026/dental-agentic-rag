@@ -243,6 +243,15 @@ def run(args, topic) -> Path:
     return save_docs(topic, NAME, docs)
 
 
+# phần hành chính cuối toàn văn PDF, mỗi mục một dòng: "Lời cảm ơn ...", "ORCID <tên> https://orcid.org/..."
+ADMIN_LINE = re.compile(
+    r"^(ORCID|Lời cảm ơn|Nguồn tài trợ|Xung đột lợi ích|Đóng góp của (các )?tác giả|Chấp thuận của Hội đồng Đạo đức"
+    r"|Tác giả liên (hệ|lạc)|Cung cấp dữ liệu)\b")
+CITE_NUM = re.compile(r"\s?\[\d+(?:\s*[,–\-]\s*\d+)*\]")  # trích dẫn "[1,2,3]", "[4]"
+
+
 def clean_text(text: str) -> str:
-    """Bước process: ghép lại chữ có dấu bị tách trong tóm tắt HTML ("Đ á nh gi á" -> "Đánh giá")."""
-    return fix_split_diacritics(text)
+    """Bước process: ghép lại chữ có dấu bị tách trong tóm tắt HTML ("Đ á nh gi á" -> "Đánh giá"); bỏ phần hành chính
+    cuối toàn văn (lời cảm ơn, tài trợ, xung đột lợi ích, ORCID, đóng góp tác giả) và trích dẫn [n]."""
+    text = "\n".join(ln for ln in text.split("\n") if not ADMIN_LINE.match(ln))
+    return fix_split_diacritics(CITE_NUM.sub("", text))

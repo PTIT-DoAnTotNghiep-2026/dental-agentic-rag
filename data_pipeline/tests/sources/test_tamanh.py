@@ -75,6 +75,13 @@ class FakeWeb:
         return SAMPLE_HTML
 
 
+def test_clean_text_drops_booking_sentence_keeps_advice():
+    raw = ("Nếu răng nhạy cảm kéo dài, hãy nhớ đặt lịch hẹn với nha sĩ. Để được chẩn đoán chính xác, bạn nên đặt lịch "
+           "khám tại chuyên khoa Răng Hàm Mặt của Bệnh viện Đa khoa Tâm Anh.\n"
+           "Hãy đặt lịch khám chuyên khoa Răng Hàm Mặt tại Tâm Anh để nhận phác đồ điều trị.")
+    assert source.clean_text(raw) == "Nếu răng nhạy cảm kéo dài, hãy nhớ đặt lịch hẹn với nha sĩ."
+
+
 def test_run_writes_topic_file(tmp_path, monkeypatch):
     monkeypatch.setattr(source, "WebFetcher", FakeWeb)
     monkeypatch.setattr(source, "raw_dir", lambda name: tmp_path / "raw")

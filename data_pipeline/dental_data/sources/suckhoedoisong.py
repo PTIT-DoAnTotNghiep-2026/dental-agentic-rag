@@ -35,6 +35,8 @@ JUNK_LINE = re.compile(r"^(Xem thêm:|Mời độc giả xem video|Theo dõi S�
 IMAGE_CAPTION = re.compile(r"Ảnh minh họ[aạ](\s*.*Pexels)?.*$", re.IGNORECASE)
 VIDEO_PROMO = re.compile(r"Xem thêm video( đang được quan tâm)?:?.*$", re.IGNORECASE)
 SKDS_PREFIX = re.compile(r"^SKĐS\s*-\s*")
+# chữ Eth (Ð/ð, U+00D0/U+00F0) gõ nhầm thay cho Đ/đ tiếng Việt: "Ðể giảm ê buốt răng"
+ETH = str.maketrans("Ðð", "Đđ")
 AUTHOR_SIGNATURE = re.compile(r"(?:\n|^)(?:P/S\s*:?|Theo\s+|Nguồn\s*:?).*$", re.IGNORECASE)
 
 # 3. TỪ KHÓA NHẬN DIỆN BÀI PR/QUẢNG CÁO PHÒNG KHÁM
@@ -53,8 +55,8 @@ def page_id(path: str) -> str:
 
 
 def clean_text(text: str) -> str:
-    """Loại bỏ các dòng rác báo chí, chú thích ảnh, video chèn ngang và chữ ký cuối bài."""
-    text = AUTHOR_SIGNATURE.sub("", text)
+    """Loại bỏ các dòng rác báo chí, chú thích ảnh, video chèn ngang và chữ ký cuối bài; sửa Ð -> Đ."""
+    text = AUTHOR_SIGNATURE.sub("", text.translate(ETH))
     lines = []
     for ln in text.split("\n"):
         ln = ln.strip()
@@ -92,7 +94,7 @@ def parse(html: str, skip_headings=()) -> dict:
         tag.decompose()
 
     h1 = soup.find("h1") or main.find("h1")
-    title = clean(h1.get_text(" ")) if h1 else ""
+    title = clean(h1.get_text(" ")).translate(ETH) if h1 else ""
     skip = {h.lower() for h in skip_headings}
 
     # Giữ nguyên cấu trúc phân cấp bài viết theo từng đề mục

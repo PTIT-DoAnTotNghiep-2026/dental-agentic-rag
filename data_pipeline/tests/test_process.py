@@ -7,10 +7,11 @@ import pytest
 
 from dental_data.pipeline import process
 from dental_data.pipeline.process import runner
-from dental_data.pipeline.process.chunk import chunk_doc, select_chunks, split_long
-from dental_data.pipeline.process.clean import clean_sections, prepare
+from dental_data.pipeline.process.chunk import chunk_doc, select_chunks, split_long, split_sentences
+from dental_data.pipeline.process.clean import clean_sections, normalize, prepare
 from dental_data.pipeline.process.dedup import dedup_chunks, dedup_docs
 from dental_data.pipeline.process.filtering import doc_topics, reject_reason, trim_off_topic_body, verified_topics
+from dental_data.sources import REGISTRY
 from dental_data.storage import read_jsonl
 from dental_data.topics import TopicConfigError, load_topics
 
@@ -71,12 +72,80 @@ def test_chunk_topics(topics):
     assert by_heading[""] == ["sau-rang"]
     assert by_heading["Triệu chứng"] == ["sau-rang", "e-buot"]
     assert all(c["id"].startswith("msd-sau-rang#") and len(c["hash"]) == 16 for c in chunks)
+    assert all("embed_text" in c for c in chunks)
+    assert chunks[0]["embed_text"] == f"{r['title']}\n{chunks[0]['text']}"
+    assert chunks[1]["embed_text"] == f"{r['title']} > Triệu chứng\n{chunks[1]['text']}"
 
 
 def test_split_long_respects_max_chars():
     text = " ".join(f"Câu số {i} nói về sâu răng." for i in range(200))
     pieces = split_long(text, max_chars=300, overlap=60)
     assert len(pieces) > 1 and all(len(p) <= 300 for p in pieces)
+
+
+
+def test_split_sentences_keeps_abbreviations():
+    para = ("S. mutans and P. gingivalis were found (Smith et al. 2019). Fluoride, e.g. varnish, vs. placebo helped. "
+            "Caries fell; p < 0.05. Fig. 2 shows this. Next sentence.")
+    assert split_sentences(para) == [
+        "S. mutans and P. gingivalis were found (Smith et al. 2019).", "Fluoride, e.g. varnish, vs. placebo helped.",
+        "Caries fell;", "p < 0.05.", "Fig. 2 shows this.", "Next sentence."]
+
+
+def test_split_long_does_not_start_piece_inside_species_name():
+    text = " ".join(f"Sample {i} carried S. mutans at high levels in the plaque biofilm." for i in range(60))
+    pieces = split_long(text, max_chars=300, overlap=80)
+    assert len(pieces) > 1 and not any(p.startswith("mutans") for p in pieces)
+
+
+def test_split_sentences_keeps_numeric_ranges_after_semicolon():
+    assert split_sentences("Arginine reduced pain (2.22; 1.45-2.99). Placebo did not; however, both were safe.") == [
+        "Arginine reduced pain (2.22; 1.45-2.99).", "Placebo did not;", "however, both were safe."]
+
+
+def test_split_long_overlap_starts_at_sentence():
+    text = " ".join(f"Group {i} improved; however, effect {i} was small and varied between the included trials."
+                    for i in range(30))
+    pieces = split_long(text, max_chars=300, overlap=120)
+    assert len(pieces) > 1 and not any(p[:1].islower() for p in pieces[1:])
+
+
+def doc_with_sections(title, sections, **kw):
+    return {"id": "epmc-MED-9", "source": "europepmc", "url": "u", "lang": "en", "license": "x",
+            "topics": ["sau-rang"], "title": title, "sections": sections, **kw}
+
+
+def test_chunk_passage_has_title_and_heading():
+    title = "Fluoride varnish for early childhood caries"
+    r = doc_with_sections(title, [{"heading": "Results > Primary outcome", "level": 3,
+                                   "text": "Varnish reduced caries in children. " * 5}])
+    c = chunk_doc(r, [], max_chars=1600, min_chars=400, overlap=200)[0]
+    assert c["passage"] == f"{title}\nResults > Primary outcome\n{c['text']}"
+    assert c["passage_chars"] == len(c["passage"]) and c["chars"] == len(c["text"])
+
+
+def test_chunk_passage_without_heading(topics):
+    r = msd_doc()
+    r["sections"] = clean_sections(r, keep_methods=False, stats=Counter())
+    c = next(c for c in chunk_doc(r, topics, max_chars=1600, min_chars=400, overlap=200) if not c["heading"])
+    assert c["passage"] == f"Sâu răng\n{c['text']}"
+
+
+@pytest.mark.parametrize("title", [
+    "Fluoride varnish for early childhood caries: a randomized controlled trial in kindergartens",
+    "Caries " * 90,  # tiêu đề dài hơn 1/4 max_chars: phần đầu bị rút gọn
+])
+def test_chunk_passages_fit_max_chars(title):
+    sentences = [f"Sentence {i} reports caries outcomes in children aged {i % 12} years." for i in range(40)]
+    sections = [{"heading": "Introduction", "level": 2, "text": " ".join(sentences[:3])}]
+    sections += [{"heading": f"Results > Outcome {k}", "level": 3, "text": " ".join(sentences[k * 4:k * 4 + 3 + k])}
+                 for k in range(6)]
+    sections += [{"heading": "Discussion", "level": 2, "text": " ".join(sentences)},
+                 {"heading": "Conclusion", "level": 2, "text": "Varnish works."}]  # phần dư ngắn cuối bài
+    chunks = chunk_doc(doc_with_sections(title.strip(), sections), [], max_chars=600, min_chars=200, overlap=100)
+    assert len(chunks) > 3
+    assert all(c["passage_chars"] == len(c["passage"]) <= 600 for c in chunks)
+    assert all(c["passage"].endswith(c["text"]) for c in chunks)
 
 
 def test_dedup_by_doi_merges_topics():
@@ -87,6 +156,32 @@ def test_dedup_by_doi_merges_topics():
     assert [r["id"] for r in kept] == ["epmc-MED-2"]
     assert kept[0]["topics"] == ["sau-rang", "e-buot"]
     assert dropped[0][1] == "trùng với epmc-MED-2"
+
+
+def test_dedup_same_title_different_content_kept():
+    # ba bài "Halitosis." khác tạp chí, khác năm, nội dung khác nhau: không phải bản trùng
+    a = epmc("Halitosis.", "Oral malodour originates mainly from tongue coating bacteria and volatile sulfur compounds.",
+             id="epmc-MED-1", year="2003")
+    b = epmc("Halitosis", "This systematic review assesses mouthrinses and tongue scraping for chronic bad breath.",
+             id="epmc-MED-2", year="2021")
+    kept, dropped = dedup_docs([a, b])
+    assert [r["id"] for r in kept] == ["epmc-MED-1", "epmc-MED-2"] and dropped == []
+
+
+def test_dedup_same_title_copublication_merged():
+    # cùng bài đăng đồng thời ở hai tạp chí (J Clin Periodontol / J Periodontol): gộp, hợp nhất nhãn
+    text = "Plaque-induced gingivitis is defined as an inflammatory lesion resulting from interactions between " \
+           "the dental plaque biofilm and the host immune-inflammatory response. " * 3
+    a = epmc("Plaque-induced gingivitis: case definition", text, topics=["viem-loi"], id="epmc-MED-1", year="2018")
+    b = epmc("Plaque-induced gingivitis: Case definition.", text + " Extra sentence.", topics=["viem-quanh-rang"],
+             id="epmc-MED-2", year="2018")
+    kept, dropped = dedup_docs([a, b])
+    assert len(kept) == 1 and len(dropped) == 1
+    assert kept[0]["topics"] == ["viem-loi", "viem-quanh-rang"]
+
+
+def test_normalize_drops_direction_marks():
+    assert normalize("‎‎Canxi là thành phần‏ quan trọng") == "Canxi là thành phần quan trọng"
 
 
 def test_dedup_chunks_keeps_first():
@@ -144,6 +239,28 @@ def test_msd_toc_lines_removed():
                  "topics": [], "sections": [{"heading": "Sâu răng", "level": 1,
                                              "text": "Sâu răng là bệnh.\n- Căn nguyên |\n- Triệu chứng và Dấu hiệu |"}]})
     assert clean_sections(r, keep_methods=False, stats=Counter())[0]["text"] == "Sâu răng là bệnh."
+
+
+def test_source_heading_hooks_skip_admin_and_method_sections():
+    # biến thể tiêu đề riêng của Europe PMC (dấu nháy cong, mục phương pháp của Cochrane) khai báo trong package nguồn
+    r = prepare(epmc("Fluoride varnish", "Varnish prevents caries."))
+    r["sections"] += [{"heading": "Authors’ contributions", "level": 2, "text": "AB wrote the paper."},
+                      {"heading": "Data collection and analysis", "level": 2, "text": "Two authors screened."},
+                      {"heading": "Authors' conclusions", "level": 2, "text": "Varnish works."}]
+    stats = Counter()
+    kept = [s["heading"] for s in clean_sections(r, keep_methods=False, stats=stats)]
+    assert kept == ["Abstract", "Authors' conclusions"]
+    assert stats["mục tham khảo / hành chính"] == 1 and stats["mục phương pháp (Europe PMC)"] == 1
+    kept = [s["heading"] for s in clean_sections(r, keep_methods=True, stats=Counter())]
+    assert "Data collection and analysis" in kept and "Authors’ contributions" not in kept
+
+
+@pytest.mark.parametrize("source", list(REGISTRY))
+def test_clean_sections_runs_for_every_source(source):
+    # hook của nguồn (clean_text, PROCESS_*_HEADINGS) không được trùng tên với hằng số khác của module nguồn
+    r = prepare({"id": f"{source}-x", "source": source, "url": "u", "title": "Sâu răng", "lang": "vi", "license": "x",
+                 "topics": [], "sections": [{"heading": "Điều trị", "level": 2, "text": "Trám răng sâu."}]})
+    assert clean_sections(r, keep_methods=False, stats=Counter())[0]["heading"] == "Điều trị"
 
 
 # ---------- tham số [process] của nhóm ----------
@@ -221,6 +338,17 @@ def test_process_topic_writes_topic_folder(topics, by_id, data_dir, capsys):
     assert report["source_config"] == dict(by_id["hoi-mieng"].sources) and "process_commit" in report
     assert not (data_dir / "sau-rang").exists()  # nhóm khác không bị đụng
     assert "[skip] chưa có" in capsys.readouterr().out  # medlineplus được bật nhưng chưa crawl
+
+
+def test_process_topic_normalizes_all_caps_title(topics, by_id, data_dir):
+    msd = {"id": "msd-hoi", "source": "msd", "url": "u", "title": "HƠI THỞ HÔI VÀ VSC", "lang": "vi", "license": "x",
+           "topics": ["hoi-mieng"], "sections": [{"heading": "NGUYÊN NHÂN GÂY HÔI MIỆNG", "level": 2,
+                                                  "text": "Hôi miệng do hợp chất VSC từ vi khuẩn ở lưỡi. " * 20}]}
+    write_source(data_dir, "hoi-mieng", "msd", [msd])
+    out = process.process_topic(by_id["hoi-mieng"], topics, dict(process.DEFAULTS))
+    c = read_jsonl(out / "chunks.jsonl")[0]
+    assert c["title"] == "Hơi thở hôi và VSC" and c["heading"] == "Nguyên nhân gây hôi miệng"
+    assert c["passage"].startswith("Hơi thở hôi và VSC\nNguyên nhân gây hôi miệng\n")
 
 
 def test_process_topic_without_data(topics, by_id, data_dir, capsys):

@@ -80,6 +80,12 @@ def test_clean_text():
     assert "0941007676" not in cleaned
 
 
+def test_clean_text_rejoins_split_diacritics():
+    assert source.clean_text("*An toàn cho ng ườ i b ệ nh, t ầ m so á t c ẩ n th ậ n!") == \
+        "*An toàn cho người bệnh, tầm soát cẩn thận!"
+    assert source.clean_text("Bổ sung vitamin D ở trẻ em.") == "Bổ sung vitamin D ở trẻ em."
+
+
 def test_page_helpers():
     assert source.page_url("suc-khoe-rang-mieng/e-buot") == "https://bvranghammat.com/suc-khoe-rang-mieng/e-buot/"
     assert source.page_id("suc-khoe-rang-mieng/e-buot") == "rhm-tphcm-e-buot"
