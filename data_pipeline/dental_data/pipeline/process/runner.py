@@ -36,7 +36,7 @@ HELP = {
     "max_chunks_per_doc": "Europe PMC toàn văn: số đoạn tối đa mỗi bài (0 = không giới hạn)",
     "keep_methods": "giữ mục Methods của Europe PMC",
 }
-CHUNK_CSV_COLS = ["id", "source", "lang", "topics", "title", "heading", "chars", "text", "url"]
+CHUNK_CSV_COLS = ["id", "source", "lang", "topics", "title", "heading", "chars", "text", "embed_text", "url"]
 
 
 def add_arguments(p):

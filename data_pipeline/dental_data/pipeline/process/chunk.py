@@ -80,6 +80,7 @@ def chunk_doc(r: dict, topics, max_chars: int, min_chars: int, overlap: int) -> 
             body.append(text)
         heading = " > ".join(prefix) or " / ".join(dict.fromkeys(p[0] for p in paths if p))
         text = "\n".join(body)
+        embed_text = f"{r['title']} > {heading}\n{text}" if heading else f"{r['title']}\n{text}"
         chunks.append({
             "id": f"{r['id']}#{len(chunks):03d}",
             "doc_id": r["id"],
@@ -92,6 +93,7 @@ def chunk_doc(r: dict, topics, max_chars: int, min_chars: int, overlap: int) -> 
             "title": r["title"],
             "heading": heading,
             "text": text,
+            "embed_text": embed_text,
             "chars": len(text),
             # khóa ổn định theo nội dung: không đổi khi chạy lại nếu nội dung đoạn không đổi
             "hash": hashlib.sha1(text.encode("utf-8")).hexdigest()[:16],

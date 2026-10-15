@@ -442,10 +442,11 @@ doc_id, source, url, lang, license, title
 topics        ["sau-rang", "e-buot"]
 heading       III. CHẨN ĐOÁN > 2. Chẩn đoán phân biệt  (rỗng = phần mở đầu bài)
 text          nội dung đoạn, chưa kèm tiêu đề
+embed_text    đoạn kèm ngữ cảnh: f"{title} > {heading}\n{text}" (dùng để embed / BM25)
 chars         số ký tự của text
 hash          16 ký tự đầu của sha1(text), không đổi khi nội dung không đổi
 ```
-Khi embed hoặc đưa vào prompt, nên ghép ngữ cảnh: `f"{title} > {heading}\n{text}"`.
+Khi embed hoặc đưa vào prompt, dùng trực tiếp `embed_text` thay vì phải tự ghép chuỗi ngoài.
 
 **Sửa một bước xử lý**: sửa đúng file của bước đó, thêm test vào `tests/test_process.py`, chạy `pytest`, rồi
 `process --topic all` và so `process_report.json` trước / sau để thấy thay đổi ảnh hưởng tới nhóm nào. Luật làm sạch chỉ áp dụng cho một nguồn thì

@@ -71,6 +71,9 @@ def test_chunk_topics(topics):
     assert by_heading[""] == ["sau-rang"]
     assert by_heading["Triệu chứng"] == ["sau-rang", "e-buot"]
     assert all(c["id"].startswith("msd-sau-rang#") and len(c["hash"]) == 16 for c in chunks)
+    assert all("embed_text" in c for c in chunks)
+    assert chunks[0]["embed_text"] == f"{r['title']}\n{chunks[0]['text']}"
+    assert chunks[1]["embed_text"] == f"{r['title']} > Triệu chứng\n{chunks[1]['text']}"
 
 
 def test_split_long_respects_max_chars():
