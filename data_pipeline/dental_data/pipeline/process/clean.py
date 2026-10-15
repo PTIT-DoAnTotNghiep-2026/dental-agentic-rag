@@ -61,6 +61,20 @@ def heading_paths(sections: list[dict]) -> list[dict]:
         out.append({**s, "heading": h})
     return out
 
+def remove_duplicate_sentences(text: str) -> str:
+    lines = text.split("\n")
+    cleaned_lines = []
+    for line in lines:
+        sents = re.split(r"(?<=[.!?;])\s+", line)
+        dedup_sents = []
+        prev = ""
+        for s in sents:
+            s_clean = s.strip()
+            if s_clean and s_clean.lower() != prev.lower():
+                dedup_sents.append(s_clean)
+                prev = s_clean
+        cleaned_lines.append(" ".join(dedup_sents))
+    return "\n".join(cleaned_lines)
 
 def clean_sections(r: dict, keep_methods: bool, stats: Counter) -> list[dict]:
     out = []
