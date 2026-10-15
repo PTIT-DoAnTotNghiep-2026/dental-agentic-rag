@@ -158,3 +158,16 @@ def test_missing_pdf_link_is_dropped():
     assert source.parse_article(ARTICLE)["pdf_url"].endswith("001.pdf")
 
 
+
+
+def test_clean_text_drops_admin_lines_and_numeric_citations():
+    text = "\n".join([
+        "Hôi miệng ảnh hưởng đến giao tiếp [1,2,3]. Khoảng 80 – 90% nguyên nhân từ khoang miệng [4].",
+        "Lời cảm ơn Chúng tôi xin chân thành cảm ơn PGS.TS.BS. Phạm Anh Vũ Thụy.",
+        "Nguồn tài trợ Tổng quan này không nhận tài trợ.",
+        "Xung đột lợi ích Không có xung đột lợi ích tiềm ẩn nào liên quan đến bài viết này được báo cáo.",
+        "ORCID Trần Thị Phương Thảo https://orcid.org/0000-0002-4345-7575 Đóng góp của các tác giả Ý tưởng",
+        "Chấp thuận của Hội đồng Đạo đức Nghiên cứu đã được thông qua.",
+    ])
+    assert source.clean_text(text) == \
+        "Hôi miệng ảnh hưởng đến giao tiếp. Khoảng 80 – 90% nguyên nhân từ khoang miệng."

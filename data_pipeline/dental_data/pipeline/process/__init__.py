@@ -4,6 +4,7 @@ Xử lý dữ liệu crawl của từng nhóm: chuẩn hóa -> làm sạch -> g�
 Mỗi bước một file, để nhiều người sửa các bước khác nhau mà không đụng nhau:
 
     clean.py      bước 1-2  chuẩn hóa văn bản, bỏ trích dẫn / dòng rác theo nguồn, bỏ mục tham khảo / hành chính
+    casing.py     bước 2b   đổi tiêu đề / heading viết hoa toàn bộ về viết thường chữ đầu câu
     filtering.py  bước 3-4  gắn nhãn nhóm, loại bài Europe PMC lạc đề với nhóm, cắt thân bài lạc đề
     dedup.py      bước 5    khử trùng lặp tài liệu và đoạn văn
     chunk.py      bước 6-7  chia đoạn theo mục, chọn đoạn của bài Europe PMC toàn văn
