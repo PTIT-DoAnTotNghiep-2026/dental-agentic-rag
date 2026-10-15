@@ -9,6 +9,7 @@ from ...settings import code_version, topic_processed_dir, topic_source_path
 from ...sources import REGISTRY
 from ...storage import export_flat_csv, read_jsonl, write_jsonl
 from ...topics import TopicConfigError, ordered
+from .casing import normalize_caps
 from .chunk import chunk_doc, select_chunks
 from .clean import clean_sections, prepare
 from .dedup import dedup_chunks, dedup_docs
@@ -100,6 +101,7 @@ def process_topic(topic, topics, params: dict):
             crawl_commits.setdefault(source, Counter())[raw.get("crawl_commit") or "(không rõ)"] += 1
             r = prepare(raw)
             r["sections"] = clean_sections(r, params["keep_methods"], sec_stats)
+            normalize_caps(r)
             r["topics"] = doc_topics(r, topics)
             reason = reject_reason(r, topic, topics, params["min_topic_hits"])
             if reason:

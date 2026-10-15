@@ -36,7 +36,7 @@ from ...storage import append_jsonl, export_sections_csv, read_jsonl, write_json
 from ...text import join_sections
 from ..base import CrawlError, config_list, config_option
 from .api import EuropePMC
-from .cleaning import clean_text  # noqa: F401  (clean_text là hook của nguồn)
+from .cleaning import PROCESS_METHOD_HEADINGS, PROCESS_SKIP_HEADINGS, clean_text  # noqa: F401  (hook của nguồn cho bước process)
 from .jats import jats_sections
 from .quality import compile_patterns, screen
 from .query import build_filter, full_query
