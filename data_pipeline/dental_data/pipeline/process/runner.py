@@ -37,7 +37,7 @@ HELP = {
     "max_chunks_per_doc": "Europe PMC toàn văn: số đoạn tối đa mỗi bài (0 = không giới hạn)",
     "keep_methods": "giữ mục Methods của Europe PMC",
 }
-CHUNK_CSV_COLS = ["id", "disease_group","source", "lang", "topics", "title", "heading", "chars", "text", "embed_text", "url"]
+CHUNK_CSV_COLS = ["id","source", "lang", "topics", "title", "heading", "chars", "text", "embed_text", "url"]
 
 
 def add_arguments(p):
@@ -100,7 +100,6 @@ def process_topic(topic, topics, params: dict):
             n_in[source] += 1
             crawl_commits.setdefault(source, Counter())[raw.get("crawl_commit") or "(không rõ)"] += 1
             r = prepare(raw)
-            r["disease_group"] = topic.id
             r["sections"] = clean_sections(r, params["keep_methods"], sec_stats)
             normalize_caps(r)
             r["topics"] = doc_topics(r, topics)

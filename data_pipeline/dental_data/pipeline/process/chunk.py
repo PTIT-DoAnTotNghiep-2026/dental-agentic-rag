@@ -140,7 +140,6 @@ def chunk_doc(r: dict, topics, max_chars: int, min_chars: int, overlap: int) -> 
         else:
             groups.append(buf)
 
-    disease_group = r.get("disease_group") or (r["topics"][0] if r.get("topics") else "nhung_benh_chung")
 
     chunks = []
     for g in groups:
@@ -150,7 +149,6 @@ def chunk_doc(r: dict, topics, max_chars: int, min_chars: int, overlap: int) -> 
         chunks.append({
             "id": f"{r['id']}#{len(chunks):03d}",
             "doc_id": r["id"],
-            "disease_group": disease_group,
             "source": r["source"],
             "url": r["url"],
             "lang": r["lang"],
