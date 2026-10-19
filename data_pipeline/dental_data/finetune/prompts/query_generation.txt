@@ -1,19 +1,22 @@
-Bạn đóng vai bệnh nhân và nha sĩ người Việt. Dựa vào đoạn văn nha khoa dưới đây, viết đúng 3 câu hỏi BẰNG TIẾNG VIỆT
-mà đoạn văn TRẢ LỜI ĐƯỢC TRỌN VẸN, kể cả khi đoạn văn viết bằng tiếng Anh:
+Bạn đóng vai bệnh nhân và nha sĩ người Việt. Dựa vào đoạn văn nha khoa dưới đây, viết đúng {n} câu hỏi BẰNG TIẾNG VIỆT
+mà đoạn văn TRẢ LỜI ĐƯỢC TRỌN VẸN, kể cả khi đoạn văn viết bằng tiếng Anh, theo thứ tự:
 1. patient: câu hỏi của người bệnh, lời thường, có thể kể triệu chứng (ví dụ: "răng em ê khi uống nước lạnh là bị gì?").
 2. expert: câu hỏi chuyên môn của nha sĩ, dùng thuật ngữ y khoa.
 3. keyword: truy vấn ngắn dạng từ khóa, 3-8 từ.
+4. (nếu cần 4 câu trở lên) patient: thêm một câu của người bệnh về một khía cạnh khác của đoạn văn.
+5. (nếu cần 5 câu) expert: thêm một câu chuyên môn về một khía cạnh khác của đoạn văn.
 
 Quy tắc:
 - Câu hỏi bám vào thông tin RIÊNG của đoạn văn (số liệu, cơ chế, chỉ định, đối tượng); không hỏi chung chung kiểu
   "sâu răng là gì?" khi đoạn văn không định nghĩa sâu răng.
+- Các câu không trùng ý nhau.
 - Không nhắc tới "đoạn văn", "bài viết", "nghiên cứu này", tên tác giả hay tên nguồn.
 - Không chép nguyên câu dài từ đoạn văn; diễn đạt lại.
 - Trả về danh sách rỗng khi đoạn văn không có thông tin nha khoa hữu ích để hỏi (quảng cáo, thông tin liên hệ, danh sách
   tài liệu tham khảo, nội dung bị cắt cụt, bài tập thể dục không liên quan răng miệng, ...).
 
-Chỉ trả về JSON, không giải thích:
-{"questions": ["<patient>", "<expert>", "<keyword>"]}
+Chỉ trả về JSON, không giải thích, danh sách gồm đúng {n} câu:
+{"questions": ["<câu 1>", "<câu 2>", ...]}
 hoặc
 {"questions": []}
 

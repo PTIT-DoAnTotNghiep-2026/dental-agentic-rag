@@ -1,18 +1,29 @@
 # Sinh câu hỏi cho fine-tune embedding
 
-Module `dental_data.finetune.queries` tạo các cặp (câu hỏi, đoạn văn trả lời được câu hỏi) từ các chunk đã process. Các
-cặp này là phần (query, positive) của bộ triplet dùng để fine-tune mô hình embedding. Hard negative được đào ở bước sau,
-từ cùng file `corpus.jsonl`.
+Module `dental_data.finetune.queries` tạo các cặp (câu hỏi, đoạn văn trả lời được câu hỏi) từ các chunk của từng nhóm
+bệnh. Các cặp này là phần (query, positive) của bộ triplet dùng để fine-tune mô hình embedding. Mỗi nhóm bệnh có một mô
+hình fine-tune riêng, nên mọi bước đều chạy theo từng nhóm:
+- đầu vào: `data/chunk_data/<nhóm>/chunks.jsonl`;
+- đầu ra: `data/finetune/<nhóm>/`.
 
-Có hai loại câu hỏi:
+Hard negative được đào ở bước sau, trong cùng file chunk của nhóm.
 
-| Loại | Cách tạo | File |
+**Câu hỏi luôn là tiếng Việt.** Đoạn văn (positive) là tiếng Việt hoặc tiếng Anh, tạo thành hai loại cặp. Mỗi nhóm nhắm
+khoảng 3000 cặp, chia đều hai loại:
+
+| Loại cặp | Ý nghĩa | Mục tiêu mỗi nhóm |
 |---|---|---|
-| Có sẵn | Heading dạng câu hỏi của bài hỏi đáp (heading → phần thân chunk); tiêu đề bài Europe PMC → abstract | `queries_heading.jsonl` |
-| Sinh bằng LLM | Mỗi chunk 3 câu hỏi tiếng Việt: `patient` (lời người bệnh), `expert` (thuật ngữ chuyên môn), `keyword` (từ khóa) | `queries_llm.jsonl` |
+| `vi-vi` | câu hỏi tiếng Việt → đoạn văn tiếng Việt | 1500 |
+| `vi-en` | câu hỏi tiếng Việt → đoạn văn tiếng Anh (chủ yếu Europe PMC) | 1500 |
 
-Câu hỏi LLM luôn viết bằng tiếng Việt, kể cả với chunk tiếng Anh. Nhờ vậy có thêm các cặp chéo ngôn ngữ `vi-en` (câu hỏi
-tiếng Việt, đoạn văn tiếng Anh), phù hợp với truy vấn tiếng Việt trên một kho dữ liệu chủ yếu là tiếng Anh.
+Mục tiêu đổi được bằng `--target` (số cặp mỗi loại).
+
+Câu hỏi có hai nguồn:
+
+| Loại | Cách tạo | Cặp | File |
+|---|---|---|---|
+| Có sẵn | Heading tiếng Việt dạng câu hỏi của bài hỏi đáp → phần thân chunk | `vi-vi` | `<nhóm>/queries_heading.jsonl` |
+| Sinh bằng LLM | Mỗi chunk 3 đến 5 câu hỏi tiếng Việt: `patient` (lời người bệnh), `expert` (thuật ngữ chuyên môn), `keyword` (từ khóa); câu thứ 4, 5 thêm `patient`, `expert` ở khía cạnh khác | `vi-vi`, `vi-en` | `<nhóm>/queries_llm.jsonl` |
 
 LLM có thể là:
 - **API ngoài:** Gemini, OpenAI, Anthropic, hoặc dịch vụ tương thích OpenAI như OpenRouter, Groq, DeepSeek.
@@ -25,124 +36,169 @@ Cả ba cách dùng chung một prompt và ghi kết quả theo cùng một đ�
 
 - Môi trường ảo của `data_pipeline` (xem [../../README.md](../../README.md)). Mọi lệnh chạy trong thư mục `data_pipeline/`
   với môi trường ảo đã bật.
-- File `corpus.jsonl`: tạo bằng lệnh `corpus` từ dữ liệu đã process, hoặc chép từ máy khác.
+- Chunk của các nhóm bệnh, theo bố cục:
+  ```
+  data/chunk_data/
+    sau-rang/         chunks.jsonl  chunks.csv
+    viem-loi/         chunks.jsonl  chunks.csv
+    viem-quanh-rang/  chunks.jsonl  chunks.csv
+    e-buot/           chunks.jsonl  chunks.csv
+    hoi-mieng/        chunks.jsonl  chunks.csv
+  ```
+  Chỉ `chunks.jsonl` được đọc. Đây là cùng định dạng với đầu ra `data/<nhóm>/processed/chunks.jsonl` của
+  `python -m dental_data process`.
 - Khóa API của backend đang dùng, điền vào `.env` (xem `.env.example`). Mô hình local không cần khóa.
 
 ## Đường dẫn
 
 | Đối tượng | Tham số | Biến `.env` | Mặc định |
 |---|---|---|---|
-| File corpus dùng chung | `--corpus` | `FINETUNE_CORPUS` | `data/finetune/corpus.jsonl` |
-| Thư mục kết quả | `--out-dir` | `FINETUNE_OUT_DIR` | thư mục chứa file corpus |
+| Thư mục chứa `<nhóm>/chunks.jsonl` | `--data-dir` | `FINETUNE_DATA_DIR` | `data/chunk_data/` |
+| File chunk của một nhóm (thay cho `--data-dir`) | `--chunks` | | |
+| Thư mục kết quả | `--out-dir` | `FINETUNE_OUT_DIR` | `data/finetune/` |
 
-Thứ tự ưu tiên: tham số dòng lệnh, rồi biến `.env`, rồi mặc định. `--corpus` và `--out-dir` đặt **trước** tên lệnh:
+- Thứ tự ưu tiên: tham số dòng lệnh, rồi biến `.env`, rồi mặc định.
+- Trong thư mục `--data-dir`, file chunk của một nhóm được tìm ở `<nhóm>/chunks.jsonl`. Nếu không có, file
+  `<nhóm>/processed/chunks.jsonl` được dùng. Nhờ vậy `--data-dir data` đọc thẳng đầu ra của `process`.
+- `--chunks` chỉ dùng với một nhóm. File phải là `chunks.jsonl` của đúng nhóm ghi ở `--group`.
+- Các tham số đường dẫn đặt **trước** tên lệnh:
+
 ```powershell
-python -m dental_data.finetune.queries --corpus D:\shared\corpus.jsonl status
-```
-Để không phải gõ lại mỗi lần, ghi vào `.env`:
-```
-FINETUNE_CORPUS=D:\shared\corpus.jsonl
-FINETUNE_RUNNER=may-01
+python -m dental_data.finetune.queries --data-dir D:\shared\chunk_data status --group all
+python -m dental_data.finetune.queries --chunks D:\Downloads\e-buot\chunks.jsonl status --group e-buot
 ```
 
 Nội dung thư mục kết quả:
 ```
-<out-dir>/
-  selection.jsonl          danh sách chunk cần sinh câu hỏi, đánh số idx = 1..N (lệnh select)
-  answers/                 kết quả sinh câu hỏi, mỗi runner + mô hình một file <runner>__<generator>.jsonl
-  manual/                  file pending_*.jsonl xuất cho chế độ manual
-  queries_heading.jsonl    câu hỏi có sẵn (lệnh heading)
-  queries_llm.jsonl        câu hỏi LLM đã gộp (lệnh merge)
+data/finetune/
+  answers/                 kết quả LLM theo chunk, dùng chung cho mọi nhóm: <runner>__<generator>.jsonl
+  manual/                  file pending_<nhóm>_*.jsonl xuất cho chế độ manual
+  <nhóm>/
+    selection.jsonl        danh sách chunk cần sinh câu hỏi của nhóm, đánh số idx = 1..N (lệnh select)
+    queries_heading.jsonl  câu hỏi có sẵn (lệnh heading)
+    queries_llm.jsonl      câu hỏi LLM của nhóm (lệnh merge)
 ```
+`answers/` dùng chung vì một chunk có thể thuộc nhiều nhóm, trong khi câu hỏi chỉ phụ thuộc nội dung chunk. Chunk đã có
+câu hỏi khi chạy nhóm này sẽ được dùng lại cho nhóm kia, không gọi LLM lần nữa.
 
 ## Quy trình
 
-### 1. Tạo corpus
+`--group` nhận một trong `sau-rang`, `viem-loi`, `viem-quanh-rang`, `e-buot`, `hoi-mieng`. Các lệnh `select`, `heading`,
+`status` và `merge` còn nhận `all` (chạy lần lượt cho mọi nhóm).
+
+### 1. Câu hỏi có sẵn
 ```powershell
-python -m dental_data.finetune.queries corpus
-python -m dental_data.finetune.queries corpus --data-dir <thư mục data khác>
+python -m dental_data.finetune.queries heading --group all
 ```
-Lệnh này gộp `data/<nhóm>/processed/chunks.jsonl` của 5 nhóm bệnh và bỏ trùng theo `id`. Một chunk thuộc nhiều nhóm vẫn
-chỉ xuất hiện một lần, kèm danh sách `disease_groups`. Kết quả in ra có `corpus_version`, là dấu vân tay của corpus (tính
-từ danh sách id và hash nội dung). Các máy dùng chung một corpus sẽ có cùng `corpus_version`.
+Lệnh này không gọi LLM và chỉ dùng heading tiếng Việt kết thúc bằng `?`. Một mục hỏi đáp dài bị chia thành nhiều chunk
+thì cho ra một câu hỏi với nhiều positive (`pos_ids`). Heading tiếng Anh không được dùng, vì câu hỏi của bộ dữ liệu là
+tiếng Việt.
 
-Chỉ chạy lệnh này khi dữ liệu process thay đổi. Corpus mới làm số thứ tự chunk thay đổi (xem
-[Xử lý sự cố](#xử-lý-sự-cố)).
-
-### 2. Câu hỏi có sẵn
+### 2. Lập kế hoạch: chunk nào, mấy câu hỏi
 ```powershell
-python -m dental_data.finetune.queries heading
-```
-Lệnh này không gọi LLM. Một mục hỏi đáp dài bị chia thành nhiều chunk thì cho ra một câu hỏi với nhiều positive
-(`pos_ids`).
-
-### 3. Đánh số chunk cần sinh câu hỏi
-```powershell
-python -m dental_data.finetune.queries select --parts 3
+python -m dental_data.finetune.queries select --group all --parts 2
 ```
 ```
-select: 6208 chunk (vi: 1-2208, en: 2209-6208), corpus_version 52429095 -> ...\selection.jsonl
-  phần 1: --from 1 --to 2070
-  phần 2: --from 2071 --to 4140
-  phần 3: --from 4141 --to 6208
+select [sau-rang]: 1023 chunk (vi 498, en 525), dự kiến vi-vi 1577 (LLM 1494 + heading 83), vi-en 1575; ...
+  phần 1: --from 1 --to 512
+  phần 2: --from 513 --to 1023
+...
 ```
-Tiêu chí chọn chunk:
-- bỏ chunk ngắn hơn 200 ký tự;
-- lấy toàn bộ chunk tiếng Việt;
-- lấy `--en-per-group` chunk tiếng Anh cho mỗi nhóm bệnh (mặc định 800), để Europe PMC không lấn át phần tiếng Việt.
+Lệnh này ghi `<nhóm>/selection.jsonl`: số thứ tự `idx`, chunk, và số câu hỏi `n_questions` của chunk đó.
 
-Thứ tự: tiếng Việt trước, sau đó tiếng Anh xen kẽ các nhóm bệnh. Mẫu tiếng Anh được chọn theo hash của id, nên cùng một
-corpus luôn cho ra cùng danh sách và cùng số thứ tự, bất kể chạy trên máy nào. `--from` và `--to` ở các lệnh sau dùng số
-thứ tự này và tính cả hai đầu.
+Cách lập kế hoạch cho một nhóm:
+- Mỗi loại cặp cần `--target` × 1,05 câu hỏi (mặc định 1500 × 1,05 = 1575). Phần dư 5% bù cho những chunk mà LLM đánh giá
+  không đáng hỏi (`[]`).
+- Câu hỏi heading được tính vào phía `vi-vi`, nên LLM chỉ cần sinh phần còn lại.
+- Chỉ dùng chunk dài từ 200 ký tự.
+- **Đủ chunk:** mỗi chunk 3 câu hỏi, chỉ lấy số chunk cần.
+- **Thiếu chunk** (thường là phía tiếng Việt): dùng hết chunk và tăng số câu mỗi chunk lên 4–5. Số câu giữa các chunk
+  chênh nhau tối đa 1.
 
-Đổi `--en-per-group` sẽ đổi danh sách. Mọi lần chạy trên cùng một corpus cần dùng cùng một giá trị.
+Kế hoạch trên dữ liệu hiện tại:
 
-### 4. Sinh câu hỏi
+| Nhóm | Chunk vi (3 câu + 4 câu) | Chunk en (3 câu) | vi-vi dự kiến | vi-en dự kiến |
+|---|---|---|---|---|
+| sau-rang | 498 + 0 | 525 | 1577 | 1575 |
+| viem-loi | 398 + 74 | 525 | 1575 | 1575 |
+| viem-quanh-rang | 505 + 0 | 525 | 1577 | 1575 |
+| e-buot | 334 + 122 | 525 | 1575 | 1575 |
+| hoi-mieng | 156 + 263 | 525 | 1575 | 1575 |
+
+Khi cả 5 câu mỗi chunk vẫn không đủ, `select` in cảnh báo `nhóm không đủ chunk cho ... câu hỏi`.
+
+Thứ tự trong danh sách:
+- hai ngôn ngữ xếp **xen kẽ theo số câu hỏi tích lũy**: chunk tiếp theo luôn lấy từ phía đang có ít câu hơn. Vì vậy mọi
+  khoảng liên tiếp (một lần chạy `--limit`, một khoảng `--from/--to`) đều có số câu `vi-vi` và `vi-en` gần bằng nhau;
+- trong mỗi ngôn ngữ, chunk xếp theo hash của id. Vì vậy cùng một `chunks.jsonl` luôn cho ra cùng kế hoạch và cùng số thứ
+  tự, bất kể chạy trên máy nào.
+
+`--from` và `--to` ở các lệnh sau dùng số thứ tự này, tính cả hai đầu. Số thứ tự là riêng của từng nhóm.
+
+`corpus_version` là dấu vân tay của `chunks.jsonl` (tính từ id và hash nội dung). Các máy cùng `corpus_version` của một
+nhóm thì có cùng số thứ tự. `--target` làm đổi kế hoạch, nên mọi lần chạy trên cùng một nhóm cần dùng cùng một giá trị.
+
+### 3. Sinh câu hỏi
 
 **API ngoài**
 ```powershell
-python -m dental_data.finetune.queries generate --backend gemini    --model <tên mô hình> --from 1 --to 2070
-python -m dental_data.finetune.queries generate --backend openai    --model <tên mô hình> --from 1 --to 2070 --limit 300
-python -m dental_data.finetune.queries generate --backend anthropic --model <tên mô hình> --from 1 --to 2070
+python -m dental_data.finetune.queries generate --group sau-rang --backend gemini    --model <tên mô hình> --from 1 --to 512
+python -m dental_data.finetune.queries generate --group sau-rang --backend openai    --model <tên mô hình> --from 1 --to 512 --limit 300
+python -m dental_data.finetune.queries generate --group sau-rang --backend anthropic --model <tên mô hình> --from 1 --to 512
 # dịch vụ tương thích OpenAI (khóa đặt trong OPENAI_API_KEY)
-python -m dental_data.finetune.queries generate --backend openai --base-url https://openrouter.ai/api/v1 --model <tên> --from 1 --to 2070
+python -m dental_data.finetune.queries generate --group sau-rang --backend openai --base-url https://openrouter.ai/api/v1 --model <tên>
 ```
 
 **Mô hình local**
 ```powershell
 ollama pull qwen2.5:7b
-python -m dental_data.finetune.queries generate --backend ollama --model qwen2.5:7b --workers 1 --from 1 --to 2070
+python -m dental_data.finetune.queries generate --group e-buot --backend ollama --model qwen2.5:7b --workers 1
 # LM Studio, vLLM hoặc server khác tương thích OpenAI
-python -m dental_data.finetune.queries generate --backend openai --base-url http://localhost:1234/v1 --model <tên> --workers 1
+python -m dental_data.finetune.queries generate --group e-buot --backend openai --base-url http://localhost:1234/v1 --model <tên> --workers 1
 ```
 Mô hình nhỏ thường trả về sai định dạng. Lượt trả lời sai được tự thử lại tối đa 3 lần, chunk vẫn lỗi được để lại cho lần
 chạy sau. Đầu ra kiểu `<think>...</think>` của mô hình suy luận được bỏ trước khi đọc JSON.
 
 **LLM trong giao diện chat (manual)**
 ```powershell
-python -m dental_data.finetune.queries manual-export --from 1 --to 2070 --limit 25
-python -m dental_data.finetune.queries manual-import ket_qua.json --generator <tên mô hình>
+python -m dental_data.finetune.queries manual-export --group sau-rang --from 1 --to 512 --limit 25
+python -m dental_data.finetune.queries manual-import ket_qua.json --group sau-rang --generator <tên mô hình>
 ```
 Cách dán prompt và định dạng file kết quả: [prompts/query_generation.md](prompts/query_generation.md). Chunk đang nằm trong
 một file `pending_*.jsonl` chưa nhập sẽ không bị xuất lại ở lần `manual-export` sau.
 
-### 5. Theo dõi tiến độ
+### 4. Theo dõi tiến độ
 ```powershell
-python -m dental_data.finetune.queries status
-python -m dental_data.finetune.queries status --from 1 --to 2070
+python -m dental_data.finetune.queries status --group all
+python -m dental_data.finetune.queries status --group sau-rang --from 1 --to 512
 ```
-Lệnh này in số chunk đã có câu hỏi theo ngôn ngữ, chunk đầu tiên chưa có câu hỏi trong khoảng, số chunk theo từng
-runner / mô hình, và số bản trùng nếu có.
+Lệnh này in, cho từng nhóm:
+- số chunk đã có câu hỏi, chia theo ngôn ngữ;
+- số câu hỏi LLM đã có so với kế hoạch, cho từng loại cặp `vi-vi` và `vi-en`;
+- số chunk dùng lại kết quả từ nhóm khác;
+- chunk đầu tiên chưa có câu hỏi trong khoảng;
+- số bản trùng trong `answers/`, nếu có.
 
-### 6. Gộp
+### 5. Gộp
 ```powershell
-python -m dental_data.finetune.queries merge
+python -m dental_data.finetune.queries merge --group all
 ```
-Lệnh này đọc mọi file `answers/*.jsonl` và ghi `queries_llm.jsonl`, mỗi dòng một câu hỏi. Lệnh cảnh báo khi:
+```
+merge [sau-rang]: 3021 câu hỏi, 16 chunk bỏ qua ([]) -> ...\sau-rang\queries_llm.jsonl
+  cân bằng: vi-vi 1550/1500 (LLM 1467 + heading 83), vi-en 1554/1500
+```
+Lệnh này đọc mọi file `answers/*.jsonl` và ghi `<nhóm>/queries_llm.jsonl`, mỗi dòng một câu hỏi. Mọi chunk của nhóm đã có
+kết quả đều được đưa vào, kể cả chunk sinh câu hỏi khi chạy nhóm khác.
+
+Dòng `cân bằng` đếm cặp `vi-vi` (gồm cả câu hỏi heading) và cặp `vi-en`, so với `--target`. Hai số có thể lệch nhau, vì
+LLM bỏ qua (`[]`) chunk ở một ngôn ngữ nhiều hơn ngôn ngữ kia. Khi lệch quá 10%, lệnh in cảnh báo. Có hai cách cân lại:
+lấy mẫu lại khi tạo triplet, hoặc tăng `--target` rồi chạy `generate` thêm. Chunk đã có câu hỏi không bị sinh lại, nhưng
+kế hoạch mới sẽ đánh số lại.
+
+Lệnh cũng cảnh báo khi:
 - một chunk có ở nhiều file (chỉ giữ bản tạo sớm nhất);
-- chunk không còn trong corpus;
 - chunk đã đổi nội dung kể từ lúc sinh câu hỏi;
-- bản ghi được sinh từ một `corpus_version` khác.
+- bản ghi được sinh từ một `corpus_version` khác của nhóm.
 
 ## Chạy nhiều lần, trên nhiều máy
 
@@ -152,8 +208,11 @@ Lệnh này đọc mọi file `answers/*.jsonl` và ghi `queries_llm.jsonl`, m�
   mất. Chunk lỗi không được ghi, nên sẽ được thử lại ở lần chạy sau.
 - **Mỗi runner một file.** Kết quả ghi vào `answers/<runner>__<generator>.jsonl`. Tên runner lấy từ `--runner`, rồi
   `FINETUNE_RUNNER`, rồi tên máy. Các file không bao giờ ghi đè lên nhau.
-- **Chia khoảng.** Các máy chạy các khoảng `--from/--to` không giao nhau thì không trùng việc, kể cả khi chưa trao đổi
-  file. Lệnh `select --parts N` gợi ý cách chia.
+- **Chia việc.** Có hai cách, đều không trùng việc kể cả khi chưa trao đổi file:
+  - mỗi máy làm một nhóm khác nhau;
+  - hoặc chia một nhóm thành các khoảng `--from/--to` không giao nhau (`select --parts N` gợi ý cách chia).
+
+  Riêng chunk thuộc nhiều nhóm có thể bị sinh hai lần nếu hai máy chạy hai nhóm đó cùng lúc. `merge` chỉ giữ bản sớm nhất.
 - **Gộp kết quả.** Chép các file `answers/*.jsonl` từ các máy vào cùng một thư mục `answers/` rồi chạy `merge`. Kết quả
   giống nhau dù gộp trên máy nào.
 
@@ -161,29 +220,31 @@ Lệnh này đọc mọi file `answers/*.jsonl` và ghi `queries_llm.jsonl`, m�
 
 Mỗi dòng trong `answers/*.jsonl` ứng với một chunk:
 ```json
-{"chunk_id": "vinmec-mon-rang-3179#002", "idx": 57, "chunk_hash": "…", "questions": ["…", "…", "…"],
- "generator": "gemini-2.5-flash", "backend": "gemini", "prompt_version": "1a2b3c4d", "corpus_version": "52429095",
+{"chunk_id": "vinmec-mon-rang-3179#002", "group": "e-buot", "idx": 57, "chunk_hash": "…", "questions": ["…", "…", "…"],
+ "generator": "gemini-2.5-flash", "backend": "gemini", "prompt_version": "1a2b3c4d", "corpus_version": "c3acae9f",
  "runner": "may-01", "created_at": "2026-10-19T13:00:00+00:00"}
 ```
-`questions` rỗng nghĩa là LLM đánh giá chunk không có thông tin nha khoa đáng hỏi (quảng cáo, thông tin liên hệ, nội dung
-lạc đề, ...).
+- `group`, `idx` và `corpus_version` là nhóm, số thứ tự và phiên bản chunk tại lần chạy đã sinh ra bản ghi.
+- `questions` rỗng nghĩa là LLM đánh giá chunk không có thông tin nha khoa đáng hỏi (quảng cáo, thông tin liên hệ, nội dung
+  lạc đề, ...).
 
-Mỗi dòng trong `queries_llm.jsonl` và `queries_heading.jsonl` là một câu hỏi:
+Mỗi dòng trong `<nhóm>/queries_llm.jsonl` và `<nhóm>/queries_heading.jsonl` là một câu hỏi:
 ```json
-{"qid": "l00012", "query": "Bệnh nha chu tiến triển qua những giai đoạn nào?", "pos_id": "…#001", "pos_ids": ["…#001"],
- "method": "llm", "style": "patient", "query_lang": "vi", "lang_pair": "vi-vi", "disease_groups": ["viem-quanh-rang"],
- "generator": "claude-opus-5-5", "backend": "manual", "prompt_version": "1a2b3c4d", "runner": "may-01"}
+{"qid": "viem-quanh-rang-l00012", "query": "Bệnh nha chu tiến triển qua những giai đoạn nào?", "pos_id": "…#001",
+ "pos_ids": ["…#001"], "method": "llm", "style": "patient", "query_lang": "vi", "lang_pair": "vi-vi",
+ "group": "viem-quanh-rang", "generator": "claude-opus-5-5", "backend": "manual", "prompt_version": "1a2b3c4d",
+ "runner": "may-01"}
 ```
 
 | Trường | Ý nghĩa |
 |---|---|
-| `pos_id` / `pos_ids` | id chunk trả lời được câu hỏi, tra trong `corpus.jsonl` |
-| `method` | `llm`, `heading` (heading dạng câu hỏi), `title` (tiêu đề → abstract) |
-| `style` | `patient`, `expert`, `keyword` (câu hỏi LLM); `heading`, `title` (câu hỏi có sẵn) |
-| `lang_pair` | ngôn ngữ câu hỏi - ngôn ngữ chunk: `vi-vi`, `vi-en`, `en-en` |
+| `pos_id` / `pos_ids` | id chunk trả lời được câu hỏi, tra trong `chunks.jsonl` của nhóm |
+| `method` | `llm` hoặc `heading` |
+| `style` | `patient`, `expert`, `keyword` (câu hỏi LLM; câu thứ 4, 5 mang `patient`, `expert`); `heading` (câu hỏi có sẵn) |
+| `lang_pair` | ngôn ngữ câu hỏi - ngôn ngữ chunk: `vi-vi` hoặc `vi-en` |
 | `prompt_version` | 8 ký tự đầu hash SHA-1 của file prompt; sửa prompt thì giá trị này đổi theo |
 
-`qid` được đánh lại mỗi lần chạy `merge` / `heading`. Để tham chiếu ổn định, dùng cặp (`pos_id`, `style`).
+`qid` được đánh lại mỗi lần chạy `merge` / `heading`. Để tham chiếu ổn định, dùng cặp (`pos_id`, `query`).
 
 ## Prompt
 
@@ -198,9 +259,10 @@ Sau khi sửa prompt, các chunk đã có câu hỏi không được sinh lại.
 
 | Tham số | Lệnh | Ý nghĩa |
 |---|---|---|
-| `--from`, `--to` | generate, manual-export, status | khoảng số thứ tự chunk (tính cả hai đầu) |
+| `--group` | mọi lệnh | nhóm bệnh; `all` cho select, heading, status, merge |
+| `--from`, `--to` | generate, manual-export, status | khoảng số thứ tự chunk trong nhóm (tính cả hai đầu) |
 | `--limit` | generate, manual-export | số chunk tối đa trong lần chạy |
-| `--en-per-group` | select, generate, manual-export, status | số chunk tiếng Anh mỗi nhóm bệnh (mặc định 800) |
+| `--target` | select, generate, manual-export, manual-import, status, merge | số cặp mỗi loại `vi-vi` / `vi-en` của một nhóm (mặc định 1500) |
 | `--runner` | generate, manual-export, manual-import | tên runner ghi vào kết quả |
 | `--backend` | generate | `gemini`, `openai`, `anthropic`, `ollama` |
 | `--model` | generate | tên mô hình của backend |
@@ -208,19 +270,21 @@ Sau khi sửa prompt, các chunk đã có câu hỏi không được sinh lại.
 | `--generator` | generate, manual-import | tên mô hình ghi vào kết quả (generate: mặc định bằng `--model`) |
 | `--workers` | generate | số request song song (mặc định 4; mô hình local nên để 1) |
 | `--temperature` | generate | mặc định 0,7 |
-| `--parts` | select | gợi ý chia danh sách thành N khoảng |
-| `--data-dir` | corpus | thư mục chứa `<nhóm>/processed/` |
+| `--parts` | select | gợi ý chia danh sách của nhóm thành N khoảng |
 
 ## Xử lý sự cố
 
 | Thông báo | Nguyên nhân, cách xử lý |
 |---|---|
-| `không thấy corpus: ...` | Sai đường dẫn: dùng `--corpus <file>` hoặc đặt `FINETUNE_CORPUS` trong `.env` |
+| `không thấy chunk của nhóm ...` | Sai đường dẫn: dùng `--data-dir`, `--chunks` hoặc đặt `FINETUNE_DATA_DIR` trong `.env` |
+| `nhóm không đủ chunk cho ... câu hỏi` | Kể cả 5 câu mỗi chunk vẫn không đạt `--target`: chấp nhận ít hơn, hoặc lấy mẫu lại phía còn lại khi tạo triplet để cân bằng |
+| `vi-vi và vi-en lệch ...` | Xem mục [Gộp](#5-gộp) |
 | `thiếu GEMINI_API_KEY trong .env` | Điền khóa của backend đang dùng vào `.env` |
 | `HTTP 429` | Vượt giới hạn tốc độ của API: giảm `--workers`, chạy lại sau (chunk lỗi không bị ghi) |
-| `không đọc được JSON` / `cần 3 câu, nhận 2` | Mô hình trả về sai định dạng: chạy lại hoặc dùng mô hình lớn hơn |
-| `chunk sinh từ corpus khác (version ...)` | Có máy dùng `corpus.jsonl` khác: chép lại cùng một file corpus, so `corpus_version` in ở `status` |
-| `chunk đã đổi nội dung từ lúc sinh câu hỏi` | Corpus đã tạo lại sau khi process thay đổi: các câu hỏi đó cần kiểm tra lại hoặc sinh lại |
+| `không đọc được JSON` / `cần 4 câu, nhận 3` | Mô hình trả về sai định dạng: chạy lại hoặc dùng mô hình lớn hơn |
+| `id không có trong nhóm ...` (manual-import) | File kết quả thuộc nhóm khác: kiểm tra `--group` khớp tên file `pending_<nhóm>_*` |
+| `chunk sinh từ chunks.jsonl khác (version ...)` | Có máy dùng `chunks.jsonl` khác của nhóm: chép lại cùng một file, so `corpus_version` in ở `status` |
+| `chunk đã đổi nội dung từ lúc sinh câu hỏi` | Dữ liệu đã process lại: các câu hỏi đó cần kiểm tra lại hoặc sinh lại |
 
 ## Kiểm thử
 ```powershell
