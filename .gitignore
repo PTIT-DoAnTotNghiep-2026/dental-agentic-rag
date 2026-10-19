@@ -9,7 +9,12 @@ __pycache__/
 .mypy_cache/
 .ipynb_checkpoints/
 
+# Biến môi trường bí mật: không commit lên git
 .env
+**/.env
+*.env
+!.env.example
+!**/.env.example
 
 # Dữ liệu: quá nặng cho git, tạo lại bằng lệnh crawl (xem data_pipeline/README.md)
 data_pipeline/data/
