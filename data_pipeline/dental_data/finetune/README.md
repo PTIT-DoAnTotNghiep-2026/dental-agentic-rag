@@ -200,6 +200,20 @@ Lệnh cũng cảnh báo khi:
 - chunk đã đổi nội dung kể từ lúc sinh câu hỏi;
 - bản ghi được sinh từ một `corpus_version` khác của nhóm.
 
+### 6. Đối chiếu câu hỏi với chunk (kiểm tra thủ công)
+```powershell
+python -m dental_data.finetune.review --data-dir data --group e-buot viem-loi
+python -m dental_data.finetune.review --data-dir data --group e-buot --sample 50 --seed 1 --lang en
+```
+Lệnh này đọc `queries_heading.jsonl`, `queries_llm.jsonl`, `selection.jsonl` và `chunks.jsonl` của nhóm, rồi ghi vào
+`<nhóm>/`:
+- `review.md`: mỗi chunk một mục, gồm nguồn, tiêu đề, mục, toàn văn đoạn văn và các câu hỏi trỏ tới chunk đó (kèm `style`,
+  `qid`). Thứ tự theo `idx` trong `selection.jsonl`, chunk ngoài kế hoạch xếp sau;
+- `review.csv`: mỗi câu hỏi một dòng, kèm đoạn văn và hai cột trống `ok`, `note` để đánh dấu khi duyệt bằng Excel.
+
+`--sample N` lấy ngẫu nhiên N chunk (cố định theo `--seed`) và ghi ra `review_sample<N>.md/.csv`. `--lang vi|en` và
+`--method llm|heading` lọc theo ngôn ngữ chunk và loại câu hỏi.
+
 ## Chạy nhiều lần, trên nhiều máy
 
 - **Đơn vị công việc là chunk.** Chunk đã có câu hỏi ở bất kỳ file nào trong `answers/` sẽ được bỏ qua. Chạy lại cùng một

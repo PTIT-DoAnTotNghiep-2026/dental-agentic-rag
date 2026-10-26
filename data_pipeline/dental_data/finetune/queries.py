@@ -12,9 +12,12 @@
 <data-dir>/<nhóm>/processed/chunks.jsonl), hoặc một file chỉ định bằng --chunks.
 
 Câu hỏi luôn là tiếng Việt; đoạn văn (positive) là tiếng Việt hoặc tiếng Anh. Mỗi nhóm nhắm `--target` cặp vi-vi và
-`--target` cặp vi-en (mặc định 1500 + 1500), chọn dư BUFFER để bù chunk LLM bỏ qua. Mỗi chunk sinh MIN_Q câu; phía nào
+`--target` cặp vi-en (mặc định 2000 + 2000), chọn dư BUFFER để bù chunk LLM bỏ qua. Mỗi chunk sinh MIN_Q câu; phía nào
 thiếu chunk (thường là tiếng Việt) thì dùng hết chunk và tăng số câu mỗi chunk, tối đa MAX_Q. Chunk hai ngôn ngữ xếp xen
 kẽ theo số câu hỏi tích lũy, nên mọi khoảng --from/--to hay --limit đều giữ tỉ lệ gần 1:1.
+
+Chunk đã có câu hỏi nhưng ít hơn số câu kế hoạch giao (ví dụ sau khi tăng --target hay MIN_Q) được sinh thêm phần còn
+thiếu: prompt kèm các câu đã có để không trùng ý, kết quả ghi thành bản ghi mới với `offset` = số câu đã có.
 
 Đầu ra (mặc định data/finetune/):
     answers/<runner>__<generator>.jsonl   kết quả LLM theo chunk, dùng chung cho mọi nhóm
@@ -29,17 +32,19 @@ Chạy nhiều lần, trên nhiều máy mà không trùng / mất:
 - `select` đánh số 1..N cho các chunk cần sinh câu hỏi của một nhóm. Cùng một chunks.jsonl (và cùng --target) thì máy
   nào cũng ra cùng danh sách, nên các lần chạy dùng các khoảng `--from a --to b` (tính cả hai đầu) không giao nhau thì
   không trùng việc.
-- Chunk đã có câu hỏi ở bất kỳ file nào trong answers/ thì bỏ qua, kể cả khi được sinh lúc chạy nhóm khác (một chunk có
-  thể thuộc nhiều nhóm; câu hỏi chỉ phụ thuộc nội dung chunk).
+- Chunk đã đủ số câu kế hoạch giao ở các file trong answers/ thì bỏ qua, kể cả khi được sinh lúc chạy nhóm khác (một
+  chunk có thể thuộc nhiều nhóm; câu hỏi chỉ phụ thuộc nội dung chunk).
 - Mỗi runner (máy / lần chạy) ghi nối vào file riêng answers/<runner>__<generator>.jsonl, xong chunk nào flush ngay chunk đó.
-- Gộp: chép answers/*.jsonl của mọi máy vào cùng thư mục answers/ rồi chạy `merge`; chunk có ở nhiều file chỉ giữ bản
-  tạo sớm nhất. Mỗi bản ghi mang `corpus_version` của nhóm, merge cảnh báo nếu có bản ghi sinh từ chunks.jsonl khác.
+- Gộp: chép answers/*.jsonl của mọi máy vào cùng thư mục answers/ rồi chạy `merge`; cùng (chunk, offset) có ở nhiều file
+  chỉ giữ bản tạo sớm nhất. Mỗi bản ghi mang `corpus_version` của nhóm, merge cảnh báo nếu có bản ghi sinh từ
+  chunks.jsonl khác.
 """
 import argparse
 import hashlib
 import json
 import math
 import os
+import re
 import socket
 import time
 from collections import Counter
@@ -55,18 +60,35 @@ from .llm import BACKENDS, Client, LLMError, generate, parse_questions
 PROMPT_FILE = Path(__file__).parent / "prompts" / "query_generation.txt"
 
 DISEASE_GROUPS = ["sau-rang", "viem-loi", "viem-quanh-rang", "e-buot", "hoi-mieng"]
-STYLES = ["patient", "expert", "keyword"]  # câu thứ 4, 5 (nếu có) lặp lại patient, expert ở khía cạnh khác
+STYLES = ["patient", "expert", "keyword", "scenario", "expert"]  # kiểu câu theo vị trí trong chunk (tối đa MAX_Q câu)
+LEGACY_STYLES = ["patient", "expert", "keyword"]  # bản ghi không có `styles` (vòng đầu): lặp lại theo vị trí
 
-TARGET = 1500            # số cặp (câu hỏi, đoạn văn) mỗi phía vi-vi / vi-en của một nhóm
-BUFFER = 0.05            # chọn dư 5% để bù chunk LLM bỏ qua ([])
-MIN_Q, MAX_Q = 3, 5      # số câu hỏi LLM mỗi chunk
-MIN_CHARS = 200          # chunk ngắn hơn thường không đủ ý để hỏi
-MAX_PROMPT_CHARS = 1500  # cắt đoạn văn đưa vào prompt, đủ để LLM nắm ý chính
-BALANCE_WARN = 0.1       # merge cảnh báo khi số câu vi-vi và vi-en lệch nhau quá 10%
+TARGET = 2000                       # số cặp (câu hỏi, đoạn văn) mỗi phía vi-vi / vi-en của một nhóm
+BUFFER = {"vi": 0.05, "en": 0.15}   # chọn dư để bù chunk LLM bỏ qua ([]): tiếng Anh bị bỏ qua 12-19%, tiếng Việt ~5%
+MIN_Q, MAX_Q = 4, 5                 # số câu hỏi LLM mỗi chunk
+MIN_CHARS = 200                     # chunk ngắn hơn thường không đủ ý để hỏi
+MAX_PROMPT_CHARS = 1500             # cắt đoạn văn đưa vào prompt, đủ để LLM nắm ý chính
+BALANCE_WARN = 0.1                  # merge cảnh báo khi số câu vi-vi và vi-en lệch nhau quá 10%
+# mục của bài báo tiếng Anh mà LLM thường bỏ qua (đánh giá sai lệch, hạn chế, đặc điểm mẫu, phương pháp tìm kiếm, ...)
+SKIP_SECTIONS = re.compile(
+    r"risks? of bias|limitation|characteristics of (the )?(included )?(studies|participants)|study characteristics"
+    r"|search strateg|data (extraction|analysis)|statistical (analysis|power)|study (selection|population|duration)"
+    r"|eligibility|quality assessment|funding|conflicts? of interest|acknowledg|references", re.I)
 
 
 def style_of(i: int) -> str:
-    return STYLES[i % len(STYLES)]
+    """Kiểu câu thứ i của bản ghi vòng đầu (không có trường `styles`)."""
+    return LEGACY_STYLES[i % len(LEGACY_STYLES)]
+
+
+def next_styles(have: list[str], n: int) -> list[str]:
+    """Kiểu cho n câu sinh thêm: các kiểu trong STYLES mà chunk còn thiếu, theo thứ tự vị trí. Ví dụ chunk vòng đầu có
+    patient, expert, keyword, patient thì câu thứ 5 là scenario."""
+    missing = list(STYLES)
+    for s in have:
+        if s in missing:
+            missing.remove(s)
+    return (missing + STYLES * n)[:n]
 
 
 @dataclass
@@ -184,15 +206,20 @@ class Plan:
         return sum(k for _, c, k in self.items if (c["lang"] == "vi") == (lang == "vi"))
 
 
+def low_value(c: dict) -> bool:
+    """Chunk tiếng Anh thuộc mục ít thông tin để hỏi (SKIP_SECTIONS)."""
+    return c["lang"] != "vi" and bool(SKIP_SECTIONS.search(_last_heading(c["heading"])))
+
+
 def plan_group(chunks: list[dict], target: int = TARGET) -> Plan:
     """Kế hoạch sinh câu hỏi của một nhóm: `target` cặp vi-vi (trừ phần câu hỏi heading đã có) và `target` cặp vi-en,
-    cộng BUFFER. Trong mỗi ngôn ngữ chunk xếp theo hash id (cùng chunks.jsonl thì máy nào cũng ra cùng kế hoạch). Hai
-    ngôn ngữ xen kẽ theo số câu hỏi tích lũy: luôn lấy tiếp từ phía đang có ít câu hơn."""
-    ok = sorted((c for c in chunks if (c["chars"] or 0) >= MIN_CHARS), key=lambda c: _hash(c["id"]))
-    want = math.ceil(target * (1 + BUFFER))
+    cộng BUFFER. Trong mỗi ngôn ngữ chunk xếp theo hash id (cùng chunks.jsonl thì máy nào cũng ra cùng kế hoạch; tăng
+    `target` thì chỉ nối thêm chunk vào sau). Hai ngôn ngữ xen kẽ theo số câu hỏi tích lũy: luôn lấy tiếp từ phía đang
+    có ít câu hơn."""
+    ok = sorted((c for c in chunks if (c["chars"] or 0) >= MIN_CHARS and not low_value(c)), key=lambda c: _hash(c["id"]))
     heading = len(build_heading_queries(chunks, ""))
-    vi = allocate([c for c in ok if c["lang"] == "vi"], want - heading)
-    en = allocate([c for c in ok if c["lang"] != "vi"], want)
+    vi = allocate([c for c in ok if c["lang"] == "vi"], math.ceil(target * (1 + BUFFER["vi"])) - heading)
+    en = allocate([c for c in ok if c["lang"] != "vi"], math.ceil(target * (1 + BUFFER["en"])))
     out, qv, qe, i, j = [], heading, 0, 0, 0
     while i < len(vi) or j < len(en):
         if j >= len(en) or (i < len(vi) and qv <= qe):
@@ -254,8 +281,43 @@ def load_answers(paths: Paths) -> list[dict]:
     return out
 
 
-def done_ids(paths: Paths) -> set[str]:
-    return {r["chunk_id"] for r in load_answers(paths)}
+def _dedupe(answers: list[dict]) -> tuple[dict[tuple[str, int], dict], int]:
+    """Mỗi (chunk, offset) giữ một bản: bản tạo sớm nhất (cùng thời điểm thì theo tên file), nên gộp ở máy nào cũng ra
+    một kết quả."""
+    best: dict[tuple[str, int], dict] = {}
+    for r in sorted(answers, key=lambda r: (r["created_at"], r["_file"])):
+        best.setdefault((r["chunk_id"], r.get("offset", 0)), r)
+    return best, len(answers) - len(best)
+
+
+def chains(answers: list[dict]) -> dict[str, list[dict]]:
+    """Bản ghi của từng chunk, nối theo offset: bản đầu (offset 0), rồi bản sinh thêm có offset bằng số câu đã gom được.
+    Dừng ở bản ghi rỗng ([]): ở offset 0 là chunk bị bỏ qua, ở offset > 0 là chunk đã hết ý để hỏi thêm."""
+    best, _ = _dedupe(answers)
+    out = {cid: [r] for (cid, off), r in best.items() if off == 0}
+    for cid, chain in out.items():
+        n = len(chain[0]["questions"])
+        while chain[-1]["questions"] and (cid, n) in best:
+            chain.append(best[(cid, n)])
+            n += len(chain[-1]["questions"])
+    return out
+
+
+def chain_questions(chain: list[dict]) -> list[tuple[str, str, dict]]:
+    """(câu hỏi, kiểu, bản ghi chứa câu đó) của một chunk, theo thứ tự."""
+    out = []
+    for r in chain:
+        styles = r.get("styles") or [style_of(r.get("offset", 0) + i) for i in range(len(r["questions"]))]
+        out += [(q, s, r) for q, s in zip(r["questions"], styles)]
+    return out
+
+
+def todo_for(chain: list[dict] | None, k: int) -> tuple[list[tuple[str, str, dict]], int]:
+    """(câu đã có, số câu còn phải sinh) của một chunk được kế hoạch giao k câu."""
+    if not chain:
+        return [], k
+    have = chain_questions(chain)
+    return have, max(k - len(have), 0) if chain[-1]["questions"] else 0
 
 
 def prompt_version() -> str:
@@ -267,11 +329,11 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _record(chunk: dict, group: str, idx: int | None, questions: list[str], generator: str, backend: str,
-            runner: str, version: str) -> dict:
-    return {"chunk_id": chunk["id"], "group": group, "idx": idx, "chunk_hash": chunk.get("hash"),
-            "questions": questions, "generator": generator, "backend": backend, "prompt_version": prompt_version(),
-            "corpus_version": version, "runner": runner, "created_at": _now()}
+def _record(chunk: dict, group: str, idx: int | None, questions: list[str], styles: list[str], offset: int,
+            generator: str, backend: str, runner: str, version: str) -> dict:
+    return {"chunk_id": chunk["id"], "group": group, "idx": idx, "chunk_hash": chunk.get("hash"), "offset": offset,
+            "questions": questions, "styles": styles if questions else [], "generator": generator, "backend": backend,
+            "prompt_version": prompt_version(), "corpus_version": version, "runner": runner, "created_at": _now()}
 
 
 def _body(c: dict) -> str:
@@ -285,16 +347,33 @@ def _body(c: dict) -> str:
     return text
 
 
-def build_prompt(template: str, c: dict, n: int) -> str:
+def build_prompt(template: str, c: dict, styles: list[str], existing: list[str] = ()) -> str:
     # replace thay vì str.format: mẫu JSON trong prompt có dấu ngoặc nhọn
-    return (template.replace("{n}", str(n)).replace("{title}", c["title"] or "")
-            .replace("{heading}", c["heading"] or "").replace("{text}", _body(c)))
+    return (template.replace("{n}", str(len(styles)))
+            .replace("{styles}", "\n".join(f"{i}. {s}" for i, s in enumerate(styles, 1)))
+            .replace("{existing}", "\n".join(f"- {q}" for q in existing) or "(chưa có)")
+            .replace("{title}", c["title"] or "").replace("{heading}", c["heading"] or "").replace("{text}", _body(c)))
 
 
-def pending_chunks(paths: Paths, plan: Plan, args, exclude: set[str] = frozenset()) -> list[tuple[int, dict, int]]:
-    """Chunk trong khoảng --from..--to chưa có câu hỏi, theo thứ tự, tối đa --limit."""
-    done = done_ids(paths) | set(exclude)
-    todo = [(i, c, k) for i, c, k in plan.items if in_range(i, args.start, args.end) and c["id"] not in done]
+@dataclass
+class Task:
+    idx: int
+    chunk: dict
+    existing: list[str]  # câu đã có của chunk (offset = số câu này)
+    styles: list[str]    # kiểu của các câu cần sinh lần này
+
+
+def pending_chunks(paths: Paths, plan: Plan, args, exclude: set[tuple[str, int]] = frozenset()) -> list[Task]:
+    """Chunk trong khoảng --from..--to còn thiếu câu so với kế hoạch (chưa có câu nào, hoặc có ít hơn số câu được giao
+    và chưa bị bỏ qua), theo thứ tự, tối đa --limit. `exclude`: (chunk, số câu đã có) đang chờ ở file pending."""
+    ch = chains(load_answers(paths))
+    todo = []
+    for i, c, k in plan.items:
+        if not in_range(i, args.start, args.end):
+            continue
+        have, need = todo_for(ch.get(c["id"]), k)
+        if need and (c["id"], len(have)) not in exclude:
+            todo.append(Task(i, c, [q for q, *_ in have], next_styles([s for _, s, _ in have], need)))
     return todo[:args.limit] if args.limit else todo
 
 
@@ -313,22 +392,25 @@ def run_generate(paths: Paths, args):
     todo = pending_chunks(paths, plan_group(chunks, args.target), args)
     out_path = answer_file(paths, runner, generator)
     template = PROMPT_FILE.read_text(encoding="utf-8")
-    print(f"generate {_range_label(args.group, args)}: {len(todo)} chunk chưa có câu hỏi "
-          f"({sum(k for *_, k in todo)} câu dự kiến), {args.backend}/{args.model}, {args.workers} luồng -> {out_path}")
+    print(f"generate {_range_label(args.group, args)}: {len(todo)} chunk còn thiếu câu hỏi "
+          f"({sum(1 for t in todo if t.existing)} chunk sinh thêm, {sum(len(t.styles) for t in todo)} câu dự kiến), "
+          f"{args.backend}/{args.model}, {args.workers} luồng -> {out_path}")
     ok = skipped = failed = 0
     started = time.time()
     with append_jsonl(out_path) as write, ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futures = {pool.submit(generate, client, build_prompt(template, c, k), k): (i, c) for i, c, k in todo}
+        futures = {pool.submit(generate, client, build_prompt(template, t.chunk, t.styles, t.existing),
+                               len(t.styles)): t for t in todo}
         try:
             for n, fut in enumerate(as_completed(futures), 1):
-                i, c = futures[fut]
+                t = futures[fut]
                 try:
                     qs = fut.result()
                 except LLMError as e:  # không ghi gì, lần chạy sau thử lại chunk này
                     failed += 1
-                    print(f"  ! #{i} {c['id']}: {e}")
+                    print(f"  ! #{t.idx} {t.chunk['id']}: {e}")
                     continue
-                write(_record(c, args.group, i, qs, generator, args.backend, runner, version))
+                write(_record(t.chunk, args.group, t.idx, qs, t.styles, len(t.existing), generator, args.backend,
+                              runner, version))
                 ok += bool(qs)
                 skipped += not qs
                 if n % 20 == 0 or n == len(todo):
@@ -341,30 +423,30 @@ def run_generate(paths: Paths, args):
 
 # ---------- sinh thủ công (LLM trong giao diện chat) ----------
 
-def _open_manual_ids(paths: Paths) -> set[str]:
-    """Chunk đang nằm trong file pending chưa nhập: không xuất lại cho lần sau."""
-    ids = set()
-    for f in paths.manual.glob("pending_*.jsonl"):
-        ids |= {r["id"] for r in read_jsonl(f)}
-    return ids - done_ids(paths)
+def _open_manual(paths: Paths) -> set[tuple[str, int]]:
+    """(chunk, số câu đã có lúc xuất) trong các file pending: chunk chưa có thêm câu nào kể từ lúc xuất thì không xuất
+    lại cho lần sau. File pending cũ không có `offset` (= 0), nên không chặn việc sinh thêm cho chunk đã có câu hỏi."""
+    return {(r["id"], r.get("offset", 0)) for f in paths.manual.glob("pending_*.jsonl") for r in read_jsonl(f)}
 
 
 def manual_export(paths: Paths, args):
     runner = args.runner or default_runner()
     plan = plan_group(load_chunks(paths, args.group), args.target)
-    todo = pending_chunks(paths, plan, args, exclude=_open_manual_ids(paths))
+    todo = pending_chunks(paths, plan, args, exclude=_open_manual(paths))
     if not todo:
         print(f"không còn chunk nào cần sinh câu hỏi {_range_label(args.group, args)}")
         return
-    stem = f"pending_{args.group}_{_slug(runner)}_{todo[0][0]:05d}-{todo[-1][0]:05d}"
+    stem = f"pending_{args.group}_{_slug(runner)}_{todo[0].idx:05d}-{todo[-1].idx:05d}"
     path, n = paths.manual / f"{stem}.jsonl", 1
     while path.exists():  # không ghi đè file pending cũ
         n += 1
         path = paths.manual / f"{stem}-{n}.jsonl"
-    write_jsonl(path, [{"idx": i, "id": c["id"], "n_questions": k, "lang": c["lang"], "title": c["title"],
-                        "heading": c["heading"], "text": _body(c)} for i, c, k in todo])
-    print(f"manual-export {_range_label(args.group, args)}: {len(todo)} chunk (#{todo[0][0]}..#{todo[-1][0]}) "
-          f"-> {path}")
+    write_jsonl(path, [{"idx": t.idx, "id": t.chunk["id"], "offset": len(t.existing), "n_questions": len(t.styles),
+                        "styles": t.styles, "existing": t.existing, "lang": t.chunk["lang"],
+                        "title": t.chunk["title"], "heading": t.chunk["heading"], "text": _body(t.chunk)}
+                       for t in todo])
+    print(f"manual-export {_range_label(args.group, args)}: {len(todo)} chunk (#{todo[0].idx}..#{todo[-1].idx}, "
+          f"{sum(1 for t in todo if t.existing)} chunk sinh thêm, {sum(len(t.styles) for t in todo)} câu) -> {path}")
     print("  hướng dẫn: dental_data/finetune/prompts/query_generation.md")
 
 
@@ -375,7 +457,7 @@ def manual_import(paths: Paths, args):
     planned = {c["id"]: (i, k) for i, c, k in plan_group(chunks, args.target).items}
     version = corpus_version(chunks)
     answers = json.loads(Path(args.file).read_text(encoding="utf-8"))
-    done = done_ids(paths)
+    ch = chains(load_answers(paths))
     ok = dup = bad = 0
     with append_jsonl(answer_file(paths, runner, args.generator)) as write:
         for cid, qs in answers.items():
@@ -383,50 +465,47 @@ def manual_import(paths: Paths, args):
                 bad += 1
                 print(f"  ! id không có trong nhóm {args.group}: {cid}")
                 continue
-            if cid in done:
+            idx, k = planned.get(cid, (None, None))
+            if k is None:  # chunk ngoài kế hoạch: chỉ nhận lần đầu, MIN_Q..MAX_Q câu
+                have, need = [], 0 if cid in ch else min(max(len(qs) if isinstance(qs, list) else 0, MIN_Q), MAX_Q)
+            else:
+                have, need = todo_for(ch.get(cid), k)
+            if not need:
                 dup += 1
                 continue
-            idx, k = planned.get(cid, (None, None))
-            try:  # chunk ngoài kế hoạch: chấp nhận MIN_Q..MAX_Q câu
-                n = k or min(max(len(qs) if isinstance(qs, list) else 0, MIN_Q), MAX_Q)
-                qs = parse_questions(json.dumps(qs, ensure_ascii=False), n)
+            try:
+                qs = parse_questions(json.dumps(qs, ensure_ascii=False), need)
             except LLMError as e:
                 bad += 1
                 print(f"  ! {cid}: {e}")
                 continue
-            write(_record(by_id[cid], args.group, idx, qs, args.generator, "manual", runner, version))
-            done.add(cid)
+            rec = _record(by_id[cid], args.group, idx, qs, next_styles([s for _, s, _ in have], need), len(have),
+                          args.generator, "manual", runner, version)
+            write(rec)
+            ch[cid] = ch.get(cid, []) + [rec]
             ok += 1
-    print(f"manual-import [{args.group}]: {ok} chunk mới, {dup} chunk đã có (bỏ qua), {bad} lỗi")
+    print(f"manual-import [{args.group}]: {ok} chunk mới / sinh thêm, {dup} chunk đã đủ câu (bỏ qua), {bad} lỗi")
 
 
 # ---------- tiến độ và gộp ----------
 
-def _dedupe(answers: list[dict]) -> tuple[dict[str, dict], int]:
-    """Mỗi chunk giữ một bản: bản tạo sớm nhất (cùng thời điểm thì theo tên file), nên gộp ở máy nào cũng ra một kết
-    quả."""
-    best: dict[str, dict] = {}
-    for r in sorted(answers, key=lambda r: (r["created_at"], r["_file"])):
-        best.setdefault(r["chunk_id"], r)
-    return best, len(answers) - len(best)
-
-
 def status(paths: Paths, group: str, args):
     chunks = load_chunks(paths, group)
     items = [(i, c, k) for i, c, k in plan_group(chunks, args.target).items if in_range(i, args.start, args.end)]
-    best, _ = _dedupe(load_answers(paths))
+    ch = chains(load_answers(paths))
+    state = {c["id"]: todo_for(ch.get(c["id"]), k) for _, c, k in items}
     by_lang = Counter(c["lang"] for _, c, _ in items)
-    done_lang = Counter(c["lang"] for _, c, _ in items if c["id"] in best)
-    got = Counter(c["lang"] for _, c, _ in items if c["id"] in best for _ in best[c["id"]]["questions"])
+    done_lang = Counter(c["lang"] for _, c, _ in items if not state[c["id"]][1])
+    got = Counter({lang: sum(len(state[c["id"]][0]) for _, c, _ in items if c["lang"] == lang) for lang in by_lang})
     want = Counter({lang: sum(k for _, c, k in items if c["lang"] == lang) for lang in by_lang})
-    reused = sum(1 for _, c, _ in items if c["id"] in best and best[c["id"]].get("group") not in (None, group))
-    todo = [i for i, c, _ in items if c["id"] not in best]
+    reused = sum(1 for _, c, _ in items if c["id"] in ch and ch[c["id"]][0].get("group") not in (None, group))
+    todo = [i for i, c, _ in items if state[c["id"]][1]]
     print(f"{_range_label(group, args)} (corpus_version {corpus_version(chunks)}): "
           f"xong {sum(done_lang.values())}/{len(items)} chunk "
           f"({', '.join(f'{lang} {done_lang[lang]}/{n}' for lang, n in by_lang.items())}); câu hỏi LLM "
           + ", ".join(f"vi-{lang} {got[lang]}/{want[lang]}" for lang in by_lang)
           + (f"; {reused} chunk dùng lại từ nhóm khác" if reused else "")
-          + (f"; chunk đầu tiên chưa có câu hỏi: #{todo[0]}" if todo else ""))
+          + (f"; chunk đầu tiên còn thiếu câu hỏi: #{todo[0]}" if todo else ""))
 
 
 def report_balance(paths: Paths, group: str, llm_queries: list[dict], target: int):
@@ -445,20 +524,21 @@ def merge(paths: Paths, group: str, target: int = TARGET) -> list[dict]:
     được sinh khi chạy nhóm khác)."""
     chunks = load_chunks(paths, group)
     version = corpus_version(chunks)
-    best, _ = _dedupe(load_answers(paths))
+    ch = chains(load_answers(paths))
     out, skipped, changed, other = [], 0, 0, Counter()
     for c in sorted(chunks, key=lambda c: c["id"]):
-        r = best.get(c["id"])
-        if r is None:
+        chain = ch.get(c["id"])
+        if chain is None:
             continue
-        changed += r.get("chunk_hash") not in (None, c.get("hash"))
-        if r.get("group") == group and r.get("corpus_version") not in (None, version):
-            other[r["corpus_version"]] += 1
-        if not r["questions"]:
+        changed += any(r.get("chunk_hash") not in (None, c.get("hash")) for r in chain)
+        for r in chain:
+            if r.get("group") == group and r.get("corpus_version") not in (None, version):
+                other[r["corpus_version"]] += 1
+        if not chain[0]["questions"]:
             skipped += 1
             continue
-        for n, q in enumerate(r["questions"]):
-            out.append({"query": q, "pos_id": c["id"], "pos_ids": [c["id"]], "method": "llm", "style": style_of(n),
+        for q, style, r in chain_questions(chain):
+            out.append({"query": q, "pos_id": c["id"], "pos_ids": [c["id"]], "method": "llm", "style": style,
                         "query_lang": "vi", "lang_pair": f"vi-{c['lang']}", "group": group,
                         "generator": r["generator"], "backend": r["backend"],
                         "prompt_version": r["prompt_version"], "runner": r["runner"]})
@@ -469,6 +549,7 @@ def merge(paths: Paths, group: str, target: int = TARGET) -> list[dict]:
     print(f"merge [{group}]: {len(out)} câu hỏi, {skipped} chunk bỏ qua ([]) -> {path}")
     if out:
         print(f"  generator: {dict(Counter(q['generator'] for q in out))}")
+        print(f"  kiểu câu: {dict(Counter(q['style'] for q in out))}")
     report_balance(paths, group, out, target)
     if changed:
         print(f"  ! {changed} chunk đã đổi nội dung từ lúc sinh câu hỏi")

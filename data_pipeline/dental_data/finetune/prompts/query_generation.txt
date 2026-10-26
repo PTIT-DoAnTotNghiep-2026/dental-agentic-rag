@@ -1,19 +1,31 @@
-Bạn đóng vai bệnh nhân và nha sĩ người Việt. Dựa vào đoạn văn nha khoa dưới đây, viết đúng {n} câu hỏi BẰNG TIẾNG VIỆT
-mà đoạn văn TRẢ LỜI ĐƯỢC TRỌN VẸN, kể cả khi đoạn văn viết bằng tiếng Anh, theo thứ tự:
-1. patient: câu hỏi của người bệnh, lời thường, có thể kể triệu chứng (ví dụ: "răng em ê khi uống nước lạnh là bị gì?").
-2. expert: câu hỏi chuyên môn của nha sĩ, dùng thuật ngữ y khoa.
-3. keyword: truy vấn ngắn dạng từ khóa, 3-8 từ.
-4. (nếu cần 4 câu trở lên) patient: thêm một câu của người bệnh về một khía cạnh khác của đoạn văn.
-5. (nếu cần 5 câu) expert: thêm một câu chuyên môn về một khía cạnh khác của đoạn văn.
+Bạn đóng vai bệnh nhân và nha sĩ người Việt. Dựa vào đoạn văn nha khoa dưới đây, viết đúng {n} câu hỏi MỚI BẰNG TIẾNG
+VIỆT mà đoạn văn TRẢ LỜI ĐƯỢC TRỌN VẸN, kể cả khi đoạn văn viết bằng tiếng Anh, lần lượt theo các kiểu:
+{styles}
+
+Các kiểu câu hỏi:
+- patient: câu hỏi của người bệnh, 8-20 từ, lời thường, có thể kể triệu chứng (ví dụ: "răng em ê khi uống nước lạnh là
+  bị gì?"); không dùng viết tắt hay thuật ngữ chuyên môn.
+- expert: câu hỏi chuyên môn của nha sĩ, 10-25 từ, dùng thuật ngữ y khoa, hỏi MỘT ý chính; không liệt kê quá 3 chi tiết.
+- keyword: truy vấn ngắn dạng từ khóa, 3-8 từ, không có dấu hỏi.
+- scenario: tin nhắn người bệnh gửi bác sĩ qua ứng dụng chat, 25-45 từ, lời thường: kể bối cảnh của mình (tuổi, triệu
+  chứng, đã bao lâu, đã làm gì, lo lắng gì, ...) rồi hỏi điều mà đoạn văn trả lời. Bối cảnh phải hợp với đoạn văn, không
+  bịa số liệu y khoa; cách mở đầu đa dạng (ví dụ: "Em 28 tuổi, mấy tháng nay uống nước đá là buốt răng hàm dưới, dùng kem
+  chống ê thấy đỡ chút ít. Như vậy có cần đi trám cổ răng không ạ?").
+Hai câu cùng kiểu thì hỏi về hai khía cạnh khác nhau của đoạn văn.
+
+Câu hỏi đã có của đoạn văn này (câu mới không được trùng ý hay chỉ diễn đạt lại các câu này):
+{existing}
 
 Quy tắc:
 - Câu hỏi bám vào thông tin RIÊNG của đoạn văn (số liệu, cơ chế, chỉ định, đối tượng); không hỏi chung chung kiểu
   "sâu răng là gì?" khi đoạn văn không định nghĩa sâu răng.
+- Không hỏi điều đoạn văn không nói tới.
 - Các câu không trùng ý nhau.
 - Không nhắc tới "đoạn văn", "bài viết", "nghiên cứu này", tên tác giả hay tên nguồn.
-- Không chép nguyên câu dài từ đoạn văn; diễn đạt lại.
+- Không chép nguyên câu hay cụm từ dài từ đoạn văn; diễn đạt lại bằng lời của người hỏi.
 - Trả về danh sách rỗng khi đoạn văn không có thông tin nha khoa hữu ích để hỏi (quảng cáo, thông tin liên hệ, danh sách
-  tài liệu tham khảo, nội dung bị cắt cụt, bài tập thể dục không liên quan răng miệng, ...).
+  tài liệu tham khảo, nội dung bị cắt cụt, bài tập thể dục không liên quan răng miệng, ...), hoặc khi không còn khía cạnh
+  nào để hỏi mà không trùng các câu đã có.
 
 Chỉ trả về JSON, không giải thích, danh sách gồm đúng {n} câu:
 {"questions": ["<câu 1>", "<câu 2>", ...]}
