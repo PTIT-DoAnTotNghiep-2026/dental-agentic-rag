@@ -262,7 +262,7 @@ này sẽ không có negative nào.
 
 Câu hỏi không còn negative nào sau khi lọc bị bỏ khỏi tập train.
 
-Tập dev dùng để theo dõi khi huấn luyện và chọn checkpoint, không dùng để đánh giá cuối:
+Tập dev dùng để theo dõi khi huấn luyện và chọn tham số, không dùng để đánh giá cuối:
 - tách theo bài của positive, khoảng `--dev-ratio` số bài, xác định bằng hash `doc_id`;
 - mọi câu hỏi của một bài nằm cùng một phía, và cùng dữ liệu thì máy nào cũng cho ra cùng cách chia.
 
@@ -274,9 +274,9 @@ Kết quả ghi vào `<nhóm>/`:
 | `queries_dev.jsonl` | câu hỏi dev: `qid`, `query`, `pos_ids`, ... Kho tìm kiếm là toàn bộ chunk của nhóm |
 | `mining.json` | tham số, số lượng, và độ chính xác truy hồi của mô hình gốc (`hit@1`, `hit@10`, `mrr@10`) trên train và dev, dùng làm mốc so sánh trước fine-tune |
 
-Mặc định lưu 15 negative mỗi câu hỏi. Khi huấn luyện, `train_group_size 8` (1 positive + 7 negative) để bộ huấn luyện
-bốc ngẫu nhiên 7 negative trong số đó ở mỗi lượt. Với in-batch, một lô không được chứa hai câu hỏi cùng positive, vì một
-chunk có 3–5 câu hỏi. Bộ huấn luyện kiểm tra điều này qua trường `pos_ids`.
+Mặc định lưu 15 negative mỗi câu hỏi. Khi huấn luyện, mỗi epoch bốc ngẫu nhiên 7 negative trong số đó (1 positive + 7
+negative, tương đương `train_group_size 8` của FlagEmbedding). Với in-batch, một lô không được chứa hai câu hỏi cùng
+positive, vì một chunk có 3–5 câu hỏi (xem [Fine-tune](#fine-tune)).
 
 ### Vector và PostgreSQL
 
@@ -329,6 +329,60 @@ Thông tin kết nối lấy theo thứ tự:
 
 Lỗi `CSDL chưa có bảng chunk_embeddings` nghĩa là CSDL được tạo từ `init.sql` cũ. `init.sql` chỉ chạy khi volume còn
 trống: dùng `docker compose down -v` (xóa dữ liệu cũ) rồi `docker compose up -d`.
+
+## Fine-tune
+
+Module `dental_data.finetune.train` fine-tune một mô hình bge-m3 riêng cho mỗi nhóm, tên `bge-m3-ft-<nhóm>`. Việc
+huấn luyện cần GPU. Notebook [notebooks/finetune_colab.ipynb](../../notebooks/finetune_colab.ipynb) chạy toàn bộ các
+bước trên Google Colab.
+
+```powershell
+python -m dental_data.finetune.train pack --group all            # máy local: gói dữ liệu -> data/finetune/train_bundle.zip
+python -m dental_data.finetune.train run  --group sau-rang       # máy có GPU
+python -m dental_data.finetune.train eval --group sau-rang --model data/finetune/models/bge-m3-ft-sau-rang
+```
+
+`pack` gói `chunks.jsonl`, `triplets_train.jsonl`, `queries_dev.jsonl` và `mining.json` của các nhóm thành một file
+zip, theo bố cục `chunk_data/<nhóm>/` và `finetune/<nhóm>/`. Giải nén file này rồi trỏ `--data-dir` và `--out-dir` vào
+hai thư mục đó.
+
+`run` làm các bước sau cho mỗi nhóm:
+1. Đánh giá bge-m3 gốc trên dev. Kết quả gần với `mining.json` nhưng không trùng hẳn, vì `mining.json` dùng bản bge-m3
+   của Ollama.
+2. Huấn luyện bằng thư viện sentence-transformers. Chỉ phần vector dense của bge-m3 được huấn luyện, vì đây là phần lưu
+   trong pgvector.
+   - Mỗi dòng huấn luyện gồm câu hỏi, một positive và `--num-neg` negative. Negative được bốc ngẫu nhiên trong số 15
+     negative đã đào, và bốc lại ở mỗi epoch.
+   - Hàm mất mát `CachedMultipleNegativesRankingLoss` dạy mô hình xếp positive cao hơn mọi negative. Negative ở đây gồm
+     hard negative của dòng đó và mọi đoạn văn khác trong cùng lô (in-batch).
+   - Kỹ thuật GradCache giữ bộ nhớ GPU cố định theo `--mini-batch`, nên lô lớn vẫn chạy được trên GPU 16 GB. Lô lớn
+     nghĩa là nhiều negative in-batch hơn.
+   - Một lô không chứa hai văn bản trùng nhau (`BatchSamplers.NO_DUPLICATES`). Nhờ vậy hai câu hỏi cùng positive, hoặc
+     negative của câu này trùng positive của câu khác, không nằm chung lô.
+   - Dev được đánh giá khoảng mỗi epoch để theo dõi. Mô hình giữ lại là bản ở cuối quá trình huấn luyện.
+3. Lưu mô hình dạng float16 (khoảng 1,1 GB) vào `<model-dir>/bge-m3-ft-<nhóm>/`, mặc định `<out-dir>/models/`.
+4. Đánh giá mô hình mới trên dev.
+5. Mã hóa chunk của nhóm vào `emb/bge-m3-ft-<nhóm>/`, cùng định dạng `emb/bge-m3/`.
+6. Ghi `<nhóm>/train.json`: tham số, thời gian, và `hit@1`, `hit@10`, `mrr@10` trước và sau fine-tune, chung và theo
+   loại cặp (`vi-vi`, `vi-en`).
+
+Nhóm đã có `train.json` được bỏ qua, nên chạy lại sau khi bị ngắt sẽ tiếp tục từ nhóm chưa xong. Dùng `--force` để chạy
+lại.
+
+| Tham số | Mặc định | Ý nghĩa |
+|---|---|---|
+| `--epochs` | 2 | số lượt qua tập train |
+| `--batch` | 32 | số câu hỏi mỗi lô; mỗi câu có thêm 31 positive của câu khác làm negative in-batch |
+| `--mini-batch` | 8 | số văn bản mỗi lần qua GPU; giảm khi hết bộ nhớ GPU (không đổi kết quả, chỉ chậm hơn) |
+| `--num-neg` | 7 | hard negative mỗi dòng |
+| `--lr` | 1e-5 | learning rate |
+| `--base` | `BAAI/bge-m3` | mô hình gốc |
+| `--model-dir` | `<out-dir>/models/` | nơi lưu mô hình fine-tune |
+
+Nạp vector của mô hình fine-tune vào PostgreSQL. Chunk đã có sẵn trong CSDL, nên chỉ cần nạp vector:
+```powershell
+python -m dental_data.finetune.load_db --group sau-rang --model bge-m3-ft-sau-rang --skip-chunks
+```
 
 ## Chạy nhiều lần, trên nhiều máy
 
