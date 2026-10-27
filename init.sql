@@ -4,7 +4,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 -- Tạo bảng lưu trữ chunks tri thức nha khoa
 CREATE TABLE IF NOT EXISTS dental_clinic_knowledge (
     id BIGSERIAL PRIMARY KEY,
-    chunk_id VARCHAR(100) UNIQUE NOT NULL,      -- Ví dụ: qd3108-01#003, msd-sau-rang#012
+    chunk_id VARCHAR(255) UNIQUE NOT NULL,      -- Ví dụ: qd3108-01#003, msd-sau-rang#012 (id dài nhất hiện tại 113 ký tự)
     source VARCHAR(50) NOT NULL,               -- qd3108, msd, vinmec, europepmc...
     title TEXT,                                -- Tiêu đề bài viết
     heading TEXT,                              -- Đường dẫn mục phân cấp
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS dental_clinic_knowledge (
 --   model = 'bge-m3-ft-sau-rang'  mô hình fine-tune của nhóm sâu răng, tương tự cho các nhóm khác
 -- Nguồn: data/finetune/emb/<mô hình>/chunks.npy, dòng thứ i ứng với chunk_id ở dòng thứ i của chunks.jsonl.
 CREATE TABLE IF NOT EXISTS chunk_embeddings (
-    chunk_id VARCHAR(100) NOT NULL REFERENCES dental_clinic_knowledge (chunk_id) ON DELETE CASCADE,
+    chunk_id VARCHAR(255) NOT NULL REFERENCES dental_clinic_knowledge (chunk_id) ON DELETE CASCADE,
     model VARCHAR(100) NOT NULL,
     embedding vector(1024) NOT NULL,           -- 1024 chiều (BAAI/bge-m3), đã chuẩn hóa độ dài 1
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

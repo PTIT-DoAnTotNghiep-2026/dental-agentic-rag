@@ -14,7 +14,8 @@ Hai loại negative:
   được chứa hai câu hỏi cùng positive (một chunk có 3-5 câu hỏi), nên mỗi dòng giữ `pos_ids` để bộ huấn luyện kiểm tra.
 
 Lọc negative giả (đoạn cũng trả lời được câu hỏi): bỏ chunk cùng bài (`doc_id`) với positive, chunk trùng văn bản với
-positive hay với negative đã chọn, và chunk có điểm > MARGIN × điểm positive. Negative ưu tiên cùng ngôn ngữ với
+positive hay với negative đã chọn, và chunk có điểm > MARGIN × điểm positive; trong số còn lại xét TOP_K chunk cao điểm
+nhất. Câu hỏi mà mô hình gốc xếp positive ở hạng thấp vẫn có negative (ngay dưới positive), không bị bỏ. Negative ưu tiên cùng ngôn ngữ với
 positive (cặp vi-en lấy chunk tiếng Anh, vi-vi lấy chunk tiếng Việt), thêm tối đa OTHER_LANG chunk ngôn ngữ kia.
 
 Tập dev (theo dõi khi huấn luyện, chọn checkpoint) tách theo bài của positive (hash `doc_id`): mọi câu hỏi của một bài
@@ -50,9 +51,10 @@ OLLAMA_URL = "http://localhost:11434"
 TEXT_FIELD = "embed_text"  # cùng văn bản với cột embed_text trong bảng dental_clinic_knowledge
 BATCH = 32                 # số văn bản mỗi request
 SAVE_EVERY = 20            # lưu vector sau mỗi 20 lô
+PRINT_EVERY = 60           # in tiến độ mỗi 60 giây (trên CPU, 20 lô mất 10-15 phút)
 TIMEOUT = 300
 
-TOP_K = 50          # chỉ xét negative trong top 50 chunk giống câu hỏi nhất
+TOP_K = 50          # xét 50 chunk giống câu hỏi nhất trong số chunk có điểm ≤ MARGIN × điểm positive
 NUM_NEG = 15        # số negative lưu cho mỗi câu hỏi; bộ huấn luyện bốc ngẫu nhiên 7 trong số này mỗi lượt
 MARGIN = 0.95       # bỏ chunk có điểm > 95% điểm positive (dễ là đáp án thật)
 OTHER_LANG = 3      # số negative tối đa khác ngôn ngữ với positive
@@ -169,16 +171,22 @@ def encode_items(store: VectorStore, items: list[tuple[str, str]], embedder, bat
     """items: (id, văn bản). Mã hóa phần chưa có / đã đổi văn bản; trả về số mục mới mã hóa."""
     todo = [(k, t, text_hash(t)) for k, t in items if not store.has(k, text_hash(t))]
     print(f"  {label}: {len(items) - len(todo)} đã có, {len(todo)} cần mã hóa")
-    started = time.time()
+    started = last_print = time.time()
     try:
         for n in range(0, len(todo), batch):
             part = todo[n:n + batch]
             for (k, _, h), v in zip(part, embedder.embed([t for _, t, _ in part])):
                 store.put(k, h, v)
             done = n + len(part)
-            if (n // batch + 1) % SAVE_EVERY == 0 or done == len(todo):
+            saved = (n // batch + 1) % SAVE_EVERY == 0 or done == len(todo)
+            if saved:
                 store.save()
-                print(f"    {done}/{len(todo)} ({time.time() - started:.0f}s)")
+            if saved or time.time() - last_print >= PRINT_EVERY:
+                last_print = time.time()
+                elapsed = last_print - started
+                left = elapsed / done * (len(todo) - done)
+                print(f"    {done}/{len(todo)} ({elapsed / 60:.0f} phút, còn khoảng {left / 60:.0f} phút)"
+                      + (" - đã lưu" if saved else ""), flush=True)
     except EmbedError as e:
         store.save()
         raise SystemExit(f"lỗi khi mã hóa ({e}); phần đã xong vẫn được lưu, chạy lại để làm tiếp")
@@ -221,17 +229,24 @@ def is_dev(doc_id: str, ratio: float) -> bool:
 def pick_negatives(scores: np.ndarray, pos_rows: list[int], chunks: list[dict], texts: list[str],
                    top_k: int = TOP_K, num_neg: int = NUM_NEG, margin: float = MARGIN,
                    other_lang: int = OTHER_LANG) -> list[int]:
-    """Hàng chunk làm negative cho một câu hỏi, xếp theo điểm giảm dần. `scores`: cosine giữa câu hỏi và mọi chunk."""
+    """Hàng chunk làm negative cho một câu hỏi, xếp theo điểm giảm dần. `scores`: cosine giữa câu hỏi và mọi chunk.
+
+    Chỉ xét top_k chunk cao điểm nhất trong số chunk có điểm ≤ margin × điểm positive. Câu hỏi mà mô hình gốc xếp
+    positive ở hạng thấp (mọi chunk đứng đầu đều điểm cao hơn positive, có thể cũng là đáp án) vẫn có negative, lấy
+    ngay dưới positive, thay vì bị bỏ khỏi tập train."""
     pos_score = max(scores[r] for r in pos_rows)
     pos_docs = {chunks[r]["doc_id"] for r in pos_rows}
     pos_lang = chunks[pos_rows[0]]["lang"]
     seen = {texts[r] for r in pos_rows}
-    k = min(top_k, len(scores))
-    top = np.argpartition(-scores, k - 1)[:k]
+    eligible = np.flatnonzero(scores <= margin * pos_score)
+    k = min(top_k, len(eligible))
+    if not k:
+        return []
+    top = eligible[np.argpartition(-scores[eligible], k - 1)[:k]]
     same, other = [], []
     for r in top[np.argsort(-scores[top], kind="stable")]:
         c = chunks[r]
-        if r in pos_rows or c["doc_id"] in pos_docs or texts[r] in seen or scores[r] > margin * pos_score:
+        if r in pos_rows or c["doc_id"] in pos_docs or texts[r] in seen:
             continue
         seen.add(texts[r])
         (same if c["lang"] == pos_lang else other).append(int(r))

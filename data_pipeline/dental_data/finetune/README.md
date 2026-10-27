@@ -245,14 +245,20 @@ python -m dental_data.finetune.negatives status --group all
 ### Đào negative (mine)
 
 Với mỗi câu hỏi:
-1. Tính độ giống (cosine) với mọi chunk của nhóm và xét `--top-k` chunk cao nhất.
-2. Bỏ các chunk có thể cũng là đáp án (negative giả):
+1. Tính độ giống (cosine) với mọi chunk của nhóm.
+2. Bỏ các chunk có điểm lớn hơn `--margin` × điểm positive, vì có thể cũng là đáp án. Trong số còn lại, xét `--top-k`
+   chunk cao điểm nhất.
+3. Bỏ thêm các negative giả khác:
    - chunk positive và chunk cùng bài (`doc_id`) với positive;
-   - chunk trùng văn bản với positive hoặc với negative đã chọn;
-   - chunk có điểm lớn hơn `--margin` × điểm positive.
-3. Lấy tối đa `--num-neg` negative. Negative ưu tiên cùng ngôn ngữ với positive: cặp `vi-en` lấy chunk tiếng Anh, cặp
+   - chunk trùng văn bản với positive hoặc với negative đã chọn.
+4. Lấy tối đa `--num-neg` negative. Negative ưu tiên cùng ngôn ngữ với positive: cặp `vi-en` lấy chunk tiếng Anh, cặp
    `vi-vi` lấy chunk tiếng Việt. Thêm tối đa `--other-lang` chunk ngôn ngữ kia. Thiếu chunk cùng ngôn ngữ thì bù bằng
    ngôn ngữ kia.
+
+Bước 2 chọn khoảng xét theo điểm, không theo hạng. Vì vậy câu hỏi mà mô hình gốc xếp positive ở hạng thấp vẫn có
+negative, lấy ngay dưới positive. Đây là những câu mô hình gốc làm sai, cũng là những câu fine-tune cần học nhất. Nếu
+khoảng xét chỉ là `--top-k` hạng đầu, mọi chunk trong đó đều có điểm cao hơn positive và bị loại ở bước 2, nên những câu
+này sẽ không có negative nào.
 
 Câu hỏi không còn negative nào sau khi lọc bị bỏ khỏi tập train.
 
@@ -284,6 +290,45 @@ chunk có 3–5 câu hỏi. Bộ huấn luyện kiểm tra điều này qua trư
 Dòng thứ i của `chunks.npy` nạp vào bảng `chunk_embeddings` (`init.sql` ở thư mục gốc) với `chunk_id` ở dòng thứ i của
 `chunks.jsonl` và `model` là tên mô hình, ví dụ `bge-m3`. Mô hình fine-tune của từng nhóm được lưu cùng bảng với tên
 riêng, ví dụ `bge-m3-ft-sau-rang`.
+
+### Nạp vào PostgreSQL
+
+Module `dental_data.finetune.load_db` nạp chunk và vector vào CSDL tạo bởi `docker-compose.yml` và `init.sql` ở thư mục
+gốc.
+
+```powershell
+docker compose up -d                                              # ở thư mục gốc của repo
+python -m dental_data.finetune.load_db --group all --dry-run      # kiểm tra: bao nhiêu chunk có / chưa có vector
+python -m dental_data.finetune.load_db --group all                # nạp chunk + vector bge-m3
+```
+
+Lệnh này làm hai bước, cả hai đều ghi đè được nên chạy lại không tạo bản trùng:
+1. **`dental_clinic_knowledge`**: mỗi chunk một dòng.
+   - `topics` gồm các nhóm mà `<nhóm>/chunks.jsonl` chứa chunk. Đây cũng là kho đã dùng để sinh câu hỏi, đào negative và
+     đánh giá mô hình của nhóm, nên điều kiện lọc `'<nhóm>' = ANY(topics)` khi tìm kiếm cho ra đúng kho đó.
+   - Nhãn bệnh gốc của chunk (mọi bệnh được nhắc tới trong đoạn) được giữ ở `metadata.topic_tags`.
+   - Nạp lại một nhóm thì `topics` của nhóm đó được tính lại. Các nhóm không nạp lần này giữ nguyên.
+2. **`chunk_embeddings`**: vector trong `emb/<mô hình>/` với `model` = `--model` (mặc định `bge-m3`). Chỉ vector có
+   hash văn bản khớp `embed_text` hiện tại của chunk mới được nạp. Chunk chưa có vector và chunk đã đổi nội dung từ lúc
+   `encode` được báo lại. Lệnh tự tạo chỉ mục HNSW `idx_chunk_emb_<mô hình>` nếu chưa có.
+
+| Tham số | Ý nghĩa |
+|---|---|
+| `--group` | nhóm cần nạp (`all`: mọi nhóm) |
+| `--model` | tên mô hình, cũng là giá trị cột `model` (mặc định `bge-m3`) |
+| `--skip-chunks` | chỉ nạp vector, khi chunk đã có trong CSDL |
+| `--dry-run` | chỉ đếm và kiểm tra, không kết nối CSDL |
+| `--dsn` | chuỗi kết nối, ví dụ `postgresql://postgres:postgres123@localhost:5432/dental_rag` |
+
+Thông tin kết nối lấy theo thứ tự:
+1. `--dsn`;
+2. `DATABASE_URL`;
+3. các biến `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, trong
+   `data_pipeline/.env` hoặc trong `.env` ở thư mục gốc (file mà docker compose đọc);
+4. mặc định của `docker-compose.yml`.
+
+Lỗi `CSDL chưa có bảng chunk_embeddings` nghĩa là CSDL được tạo từ `init.sql` cũ. `init.sql` chỉ chạy khi volume còn
+trống: dùng `docker compose down -v` (xóa dữ liệu cũ) rồi `docker compose up -d`.
 
 ## Chạy nhiều lần, trên nhiều máy
 

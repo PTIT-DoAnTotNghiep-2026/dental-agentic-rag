@@ -66,7 +66,19 @@ def test_pick_negatives_filters_false_negatives_and_prefers_same_language():
     assert neg == [6, 4, 5]  # 1 tiếng Việt (khác ngôn ngữ), còn lại tiếng Anh; xếp theo điểm
     neg = negatives.pick_negatives(scores, [0], chunks, texts, top_k=8, num_neg=4, margin=0.95, other_lang=0)
     assert neg == [6, 7, 4, 5]  # hết chunk cùng ngôn ngữ thì bù bằng ngôn ngữ kia
-    assert negatives.pick_negatives(scores, [0], chunks, texts, top_k=3, num_neg=4) == []
+    # dup, near (trùng / sát positive) không được tính vào top_k: top 2 sau lọc điểm là vi1, vi2
+    assert negatives.pick_negatives(scores, [0], chunks, texts, top_k=2, num_neg=4, other_lang=0) == [6, 7]
+
+
+def test_pick_negatives_keeps_queries_with_low_ranked_positive():
+    """Mô hình gốc xếp positive ở hạng 31: 30 chunk đứng đầu đều điểm cao hơn positive (có thể cũng là đáp án), nên
+    negative được lấy ngay dưới positive thay vì không có."""
+    chunks = [chunk("pos#0", "en")] + [chunk(f"top{i}#0", "en") for i in range(30)] + \
+             [chunk(f"low{i}#0", "en") for i in range(10)]
+    texts = [c["embed_text"] for c in chunks]
+    scores = np.array([0.50] + [0.70 - i * 0.005 for i in range(30)] + [0.45 - i * 0.01 for i in range(10)])
+    neg = negatives.pick_negatives(scores, [0], chunks, texts, top_k=20, num_neg=3, margin=0.95)
+    assert neg == [31, 32, 33]
 
 
 def test_rank_metrics():
