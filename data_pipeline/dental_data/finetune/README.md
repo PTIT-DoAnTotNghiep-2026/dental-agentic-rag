@@ -6,7 +6,7 @@ hình fine-tune riêng, nên mọi bước đều chạy theo từng nhóm:
 - đầu vào: `data/chunk_data/<nhóm>/chunks.jsonl`;
 - đầu ra: `data/finetune/<nhóm>/`.
 
-Hard negative được đào ở bước sau, trong cùng file chunk của nhóm.
+Hard negative được đào ở bước sau, trong cùng file chunk của nhóm (xem [Đào hard negative](#đào-hard-negative)).
 
 **Câu hỏi luôn là tiếng Việt.** Đoạn văn (positive) là tiếng Việt hoặc tiếng Anh, tạo thành hai loại cặp. Mỗi nhóm nhắm
 khoảng 3000 cặp, chia đều hai loại:
@@ -213,6 +213,122 @@ Lệnh này đọc `queries_heading.jsonl`, `queries_llm.jsonl`, `selection.json
 
 `--sample N` lấy ngẫu nhiên N chunk (cố định theo `--seed`) và ghi ra `review_sample<N>.md/.csv`. `--lang vi|en` và
 `--method llm|heading` lọc theo ngôn ngữ chunk và loại câu hỏi.
+
+## Đào hard negative
+
+Module `dental_data.finetune.negatives` hoàn thiện bộ triplet (câu hỏi, positive, negative) của từng nhóm. Hard negative
+là đoạn văn giống câu hỏi (cùng chủ đề, cùng từ khóa) nhưng không trả lời câu hỏi. Có hai loại:
+
+| Loại | Cách tạo |
+|---|---|
+| dense | Đoạn văn mà bge-m3 gốc (chạy qua Ollama) xếp hạng cao cho câu hỏi nhưng không phải positive. Đào sẵn, ghi vào file |
+| in-batch | Positive của các câu hỏi khác trong cùng lô huấn luyện. Bộ huấn luyện tự lấy, không cần đào |
+
+```powershell
+ollama pull bge-m3
+python -m dental_data.finetune.negatives encode --group all   # mã hóa chunk và câu hỏi
+python -m dental_data.finetune.negatives mine   --group all   # đào negative, tách tập dev
+python -m dental_data.finetune.negatives status --group all
+```
+
+### Mã hóa (encode)
+
+- Chunk được mã hóa từ trường `embed_text` (`title > heading` + nội dung). Đây cũng là cột `embed_text` trong bảng
+  `dental_clinic_knowledge`, nên vector dùng lại được khi nạp vào PostgreSQL.
+- Vector được chuẩn hóa về độ dài 1, lưu ở `emb/<mô hình>/` và dùng chung cho mọi nhóm. Chunk thuộc nhiều nhóm chỉ mã
+  hóa một lần.
+- Lệnh chạy tiếp được: chỉ mã hóa chunk hoặc câu hỏi chưa có, hoặc có văn bản đã đổi. Vector được lưu sau mỗi 20 lô.
+  Khi bị ngắt, phần đã xong vẫn còn.
+- Trên CPU, bge-m3 qua Ollama mất khoảng 1,5–2 giây mỗi chunk. Có thể chạy từng nhóm và dừng, chạy lại nhiều lần.
+- Địa chỉ Ollama lấy từ `--base-url`, rồi `OLLAMA_URL`, rồi `http://localhost:11434`.
+
+### Đào negative (mine)
+
+Với mỗi câu hỏi:
+1. Tính độ giống (cosine) với mọi chunk của nhóm.
+2. Bỏ các chunk có điểm lớn hơn `--margin` × điểm positive, vì có thể cũng là đáp án. Trong số còn lại, xét `--top-k`
+   chunk cao điểm nhất.
+3. Bỏ thêm các negative giả khác:
+   - chunk positive và chunk cùng bài (`doc_id`) với positive;
+   - chunk trùng văn bản với positive hoặc với negative đã chọn.
+4. Lấy tối đa `--num-neg` negative. Negative ưu tiên cùng ngôn ngữ với positive: cặp `vi-en` lấy chunk tiếng Anh, cặp
+   `vi-vi` lấy chunk tiếng Việt. Thêm tối đa `--other-lang` chunk ngôn ngữ kia. Thiếu chunk cùng ngôn ngữ thì bù bằng
+   ngôn ngữ kia.
+
+Bước 2 chọn khoảng xét theo điểm, không theo hạng. Vì vậy câu hỏi mà mô hình gốc xếp positive ở hạng thấp vẫn có
+negative, lấy ngay dưới positive. Đây là những câu mô hình gốc làm sai, cũng là những câu fine-tune cần học nhất. Nếu
+khoảng xét chỉ là `--top-k` hạng đầu, mọi chunk trong đó đều có điểm cao hơn positive và bị loại ở bước 2, nên những câu
+này sẽ không có negative nào.
+
+Câu hỏi không còn negative nào sau khi lọc bị bỏ khỏi tập train.
+
+Tập dev dùng để theo dõi khi huấn luyện và chọn checkpoint, không dùng để đánh giá cuối:
+- tách theo bài của positive, khoảng `--dev-ratio` số bài, xác định bằng hash `doc_id`;
+- mọi câu hỏi của một bài nằm cùng một phía, và cùng dữ liệu thì máy nào cũng cho ra cùng cách chia.
+
+Kết quả ghi vào `<nhóm>/`:
+
+| File | Nội dung |
+|---|---|
+| `triplets_train.jsonl` | mỗi dòng một câu hỏi, theo định dạng FlagEmbedding: `query`, `pos`, `neg`, `pos_scores`, `neg_scores`, kèm `qid`, `pos_ids`, `neg_ids`, `lang_pair`, `method`, `style` |
+| `queries_dev.jsonl` | câu hỏi dev: `qid`, `query`, `pos_ids`, ... Kho tìm kiếm là toàn bộ chunk của nhóm |
+| `mining.json` | tham số, số lượng, và độ chính xác truy hồi của mô hình gốc (`hit@1`, `hit@10`, `mrr@10`) trên train và dev, dùng làm mốc so sánh trước fine-tune |
+
+Mặc định lưu 15 negative mỗi câu hỏi. Khi huấn luyện, `train_group_size 8` (1 positive + 7 negative) để bộ huấn luyện
+bốc ngẫu nhiên 7 negative trong số đó ở mỗi lượt. Với in-batch, một lô không được chứa hai câu hỏi cùng positive, vì một
+chunk có 3–5 câu hỏi. Bộ huấn luyện kiểm tra điều này qua trường `pos_ids`.
+
+### Vector và PostgreSQL
+
+`emb/<mô hình>/` có:
+- `chunks.npy`: ma trận float32, mỗi hàng một vector 1024 chiều;
+- `chunks.jsonl`: `id` (chunk_id) và `hash` của văn bản đã mã hóa, theo cùng thứ tự với `chunks.npy`;
+- `meta.json`: tên mô hình, trường văn bản, địa chỉ Ollama;
+- `queries.npy`, `queries.jsonl`: tương tự cho câu hỏi. Ở đây `id` là hash nội dung câu hỏi, không phải `qid`, vì `qid`
+  được đánh lại mỗi lần chạy `merge`.
+
+Dòng thứ i của `chunks.npy` nạp vào bảng `chunk_embeddings` (`init.sql` ở thư mục gốc) với `chunk_id` ở dòng thứ i của
+`chunks.jsonl` và `model` là tên mô hình, ví dụ `bge-m3`. Mô hình fine-tune của từng nhóm được lưu cùng bảng với tên
+riêng, ví dụ `bge-m3-ft-sau-rang`.
+
+### Nạp vào PostgreSQL
+
+Module `dental_data.finetune.load_db` nạp chunk và vector vào CSDL tạo bởi `docker-compose.yml` và `init.sql` ở thư mục
+gốc.
+
+```powershell
+docker compose up -d                                              # ở thư mục gốc của repo
+python -m dental_data.finetune.load_db --group all --dry-run      # kiểm tra: bao nhiêu chunk có / chưa có vector
+python -m dental_data.finetune.load_db --group all                # nạp chunk + vector bge-m3
+```
+
+Lệnh này làm hai bước, cả hai đều ghi đè được nên chạy lại không tạo bản trùng:
+1. **`dental_clinic_knowledge`**: mỗi chunk một dòng.
+   - `topics` gồm các nhóm mà `<nhóm>/chunks.jsonl` chứa chunk. Đây cũng là kho đã dùng để sinh câu hỏi, đào negative và
+     đánh giá mô hình của nhóm, nên điều kiện lọc `'<nhóm>' = ANY(topics)` khi tìm kiếm cho ra đúng kho đó.
+   - Nhãn bệnh gốc của chunk (mọi bệnh được nhắc tới trong đoạn) được giữ ở `metadata.topic_tags`.
+   - Nạp lại một nhóm thì `topics` của nhóm đó được tính lại. Các nhóm không nạp lần này giữ nguyên.
+2. **`chunk_embeddings`**: vector trong `emb/<mô hình>/` với `model` = `--model` (mặc định `bge-m3`). Chỉ vector có
+   hash văn bản khớp `embed_text` hiện tại của chunk mới được nạp. Chunk chưa có vector và chunk đã đổi nội dung từ lúc
+   `encode` được báo lại. Lệnh tự tạo chỉ mục HNSW `idx_chunk_emb_<mô hình>` nếu chưa có.
+
+| Tham số | Ý nghĩa |
+|---|---|
+| `--group` | nhóm cần nạp (`all`: mọi nhóm) |
+| `--model` | tên mô hình, cũng là giá trị cột `model` (mặc định `bge-m3`) |
+| `--skip-chunks` | chỉ nạp vector, khi chunk đã có trong CSDL |
+| `--dry-run` | chỉ đếm và kiểm tra, không kết nối CSDL |
+| `--dsn` | chuỗi kết nối, ví dụ `postgresql://postgres:postgres123@localhost:5432/dental_rag` |
+
+Thông tin kết nối lấy theo thứ tự:
+1. `--dsn`;
+2. `DATABASE_URL`;
+3. các biến `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, trong
+   `data_pipeline/.env` hoặc trong `.env` ở thư mục gốc (file mà docker compose đọc);
+4. mặc định của `docker-compose.yml`.
+
+Lỗi `CSDL chưa có bảng chunk_embeddings` nghĩa là CSDL được tạo từ `init.sql` cũ. `init.sql` chỉ chạy khi volume còn
+trống: dùng `docker compose down -v` (xóa dữ liệu cũ) rồi `docker compose up -d`.
 
 ## Chạy nhiều lần, trên nhiều máy
 
