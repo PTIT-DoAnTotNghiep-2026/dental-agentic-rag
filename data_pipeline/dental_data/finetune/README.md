@@ -330,6 +330,43 @@ Thông tin kết nối lấy theo thứ tự:
 Lỗi `CSDL chưa có bảng chunk_embeddings` nghĩa là CSDL được tạo từ `init.sql` cũ. `init.sql` chỉ chạy khi volume còn
 trống: dùng `docker compose down -v` (xóa dữ liệu cũ) rồi `docker compose up -d`.
 
+## Triplet tách ngôn ngữ
+
+Module `dental_data.finetune.embedding_lang_split` tạo bộ triplet cho Tool 1 tách ngôn ngữ: `query_vi` chỉ tìm trên đoạn tiếng Việt,
+`query_en` chỉ tìm trên đoạn tiếng Anh. Câu hỏi trong `queries_heading.jsonl` / `queries_llm.jsonl` được viết lại
+thành `safety`, `scope`, `query_vi`, `query_en` theo quy tắc nhãn ROUTE của bộ điều phối
+(`orchestrator/prompts/teacher/route_rules.md`). Các file viết lại `*.teacher.jsonl` nằm ở `data/requery/pending/`.
+
+```powershell
+python -m dental_data.finetune.embedding_lang_split build  --group all   # ghép cặp, lọc trùng, tách train/dev/test
+python -m dental_data.finetune.embedding_lang_split mine   --group all   # mã hóa câu hỏi bằng bge-m3 (Ollama), đào negative
+python -m dental_data.finetune.embedding_lang_split status --group all
+```
+
+`build`:
+1. Bỏ câu có `safety` khác `none` và câu có `scope` là `non_dental` / `need_clarify`. Positive tiếng Việt ghép với
+   `query_vi`, positive tiếng Anh ghép với `query_en`.
+2. Câu giống hệt nhau trong cùng ngôn ngữ được gộp, `pos_ids` là hợp các positive. Câu gần trùng cùng tập positive
+   (Jaccard theo từ ≥ 0,8) chỉ giữ câu đầu tiên.
+3. Tách theo bài của positive: hash(`doc_id`) % 1000 trong [0, 100) là dev, [100, 200) là test, còn lại là train (cùng
+   quy ước với `finetune/scripts/benchmark_system.py`). Câu `dental_out_of_kb` chỉ vào train (`--out-of-kb`).
+
+`mine` dùng lại vector chunk ở `data/data_final/finetune/emb/bge-m3/` (`--emb-dir`) và chỉ mã hóa câu hỏi mới, lưu ở
+`<out-dir>/emb/bge-m3/`. Negative chỉ lấy trong các chunk cùng ngôn ngữ với positive, với cùng cách lọc như mục
+[Đào negative](#đào-negative-mine). Độ chính xác của mô hình gốc trong `mining.json` được đo trên kho cùng ngôn ngữ, theo
+từng phía và từng ngôn ngữ.
+
+Đầu ra mặc định ở `data/data_final/finetune_embedding_lang_split/<nhóm>/`:
+
+| File | Nội dung |
+|---|---|
+| `queries_train.jsonl`, `queries_dev.jsonl`, `queries_test.jsonl` | `qid`, `query`, `lang`, `pos_ids`, `scope`, `method`, `original_query`, `merged_qids` |
+| `build.json` | số câu bị bỏ, gộp, tách ở từng bước |
+| `triplets_train.jsonl` | định dạng FlagEmbedding (`query`, `pos`, `neg`, `pos_scores`, `neg_scores`), kèm `qid`, `lang`, `pos_ids`, `neg_ids` |
+| `mining.json` | tham số, số lượng, mốc mô hình gốc |
+
+Khi huấn luyện, mỗi lô chỉ nên chứa một ngôn ngữ (trường `lang`), để in-batch negative cùng ngôn ngữ với câu hỏi.
+
 ## Chạy nhiều lần, trên nhiều máy
 
 - **Đơn vị công việc là chunk.** Chunk đã có câu hỏi ở bất kỳ file nào trong `answers/` sẽ được bỏ qua. Chạy lại cùng một
