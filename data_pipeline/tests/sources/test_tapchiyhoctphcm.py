@@ -171,3 +171,15 @@ def test_clean_text_drops_admin_lines_and_numeric_citations():
     ])
     assert source.clean_text(text) == \
         "Hôi miệng ảnh hưởng đến giao tiếp. Khoảng 80 – 90% nguyên nhân từ khoang miệng."
+
+
+def test_clean_text_drops_ieee_parenthesized_citations():
+    text = ("Béo phì theo ghi nhận của Tổ chức Y tế Thế giới(10). Tỷ lệ cao ở Philippine và Brunei(4,6), "
+            "nghiên cứu của Saito và cs (2005)(16) và Hoàng Hải(6-8); tỷ lệ là 86,1%(6).")
+    assert source.clean_text(text) == ("Béo phì theo ghi nhận của Tổ chức Y tế Thế giới. Tỷ lệ cao ở Philippine và "
+                                       "Brunei, nghiên cứu của Saito và cs (2005) và Hoàng Hải; tỷ lệ là 86,1%.")
+
+
+def test_clean_text_keeps_enumerations_and_table_notes():
+    text = "Kết quả: (1): Nhạy cảm ngà giảm.\n2,88±1,80(2) 2,79±1,65(1)\nKhâu với chỉ silk (4-0). Năm 1960 (9,2)."
+    assert source.clean_text(text) == text

@@ -35,6 +35,12 @@ SENTENCE_END = re.compile(r"[.!?:;]$")
 PARAGRAPH_START = re.compile(r"^([A-ZÀ-Ỵ0-9]|[-•–]\s)")
 TABLE_RUN = 6  # từ ngần này dòng ngắn liên tiếp trở lên là ô bảng (PDF tách mỗi ô một dòng)
 TABLE_LINE_MAX = 25
+# chú thích tác giả ở trang đầu: các dòng đơn vị "* Bộ môn ...", "Tác giả liên lạc: ...", "ĐT: ...", "Email: ..." (số từ
+# 2024: "*Tác giả liên hệ: <tên>. <đơn vị>. E-mail:" và địa chỉ email có thể xuống dòng)
+CONTACT_START = re.compile(r"^\*?\s*Tác giả liên (lạc|hệ)\s*:")
+CONTACT_LINE = re.compile(r"^(ĐT|Điện thoại|E-?mail)\s*:", re.IGNORECASE)
+AFFILIATION_LINE = re.compile(r"^\*+\s*\S")
+EMAIL = re.compile(r"\S+@\S+\.\w+")
 
 
 def _pdf_page_lines(data: bytes) -> list[list[str]]:
@@ -56,6 +62,25 @@ def _drop_page_furniture(pages: list[list[str]]) -> list[str]:
     for lines in pages:
         out += [ln for ln in lines
                 if ln and not ln.isdigit() and not (len(pages) >= 3 and pages_with[re.sub(r"\d+", "#", ln)] >= 3)]
+    return out
+
+
+def _drop_author_contact(lines: list[str]) -> list[str]:
+    """Bỏ chú thích tác giả (đơn vị, tên, số điện thoại, email). Chú thích có thể nằm sau "ĐẶT VẤN ĐỀ" và bị nối vào giữa
+    đoạn thân bài."""
+    out, i = [], 0
+    while i < len(lines):
+        if not CONTACT_START.match(lines[i]):
+            out.append(lines[i])
+            i += 1
+            continue
+        while out and AFFILIATION_LINE.match(out[-1]):
+            out.pop()
+        has_email = bool(EMAIL.search(lines[i]))
+        i += 1
+        while i < len(lines) and (CONTACT_LINE.match(lines[i]) or not has_email and EMAIL.search(lines[i])):
+            has_email = has_email or bool(EMAIL.search(lines[i]))
+            i += 1
     return out
 
 
@@ -98,7 +123,7 @@ def _heading(line: str) -> tuple[bool, str] | None:
 def pdf_sections(data: bytes) -> list[dict]:
     """PDF bài báo -> các mục thân bài [{"heading", "level": 2, "text"}], từ Đặt vấn đề / Mở đầu đến trước Tài liệu tham
     khảo. [] nếu không nhận ra cấu trúc (PDF scan không có lớp chữ, bố cục lạ): khi đó giữ tóm tắt."""
-    lines = _drop_table_cells(_drop_page_furniture(_pdf_page_lines(data)))
+    lines = _drop_table_cells(_drop_author_contact(_drop_page_furniture(_pdf_page_lines(data))))
     start = next((i for i, ln in enumerate(lines)
                   if PDF_BODY_START.match(re.sub(r"^\d{1,2}\.\s*", "", ln))), None)
     if start is None:

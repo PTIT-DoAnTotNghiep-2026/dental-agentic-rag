@@ -25,6 +25,19 @@ def test_pdf_sections_split_by_headings_and_stop_at_references(monkeypatch):
     assert "Nguyễn A" not in " ".join(t for _, t in got)
 
 
+def test_pdf_sections_drop_author_contact_footnote(monkeypatch):
+    pages = [["ĐẶT VẤN ĐỀ", "Tỷ lệ mắc bệnh nha chu ở", "*Bệnh viện Quận Thủ Đức", "Tác giả liên lạc: CN. Nguyễn A",
+              "ĐT: 0900000000", "Email: a@example.com", "người cao tuổi là 86,1%."]]
+    assert sections_of(monkeypatch, pages)[0]["text"] == "Tỷ lệ mắc bệnh nha chu ở người cao tuổi là 86,1%."
+
+
+def test_drop_author_contact_new_format_with_wrapped_email():
+    lines = ["Ngày đăng bài: 25-10-2024", "*Tác giả liên hệ: Nguyễn B. Đại học Y Dược TP.HCM. E-mail:",
+             "b@example.edu.vn", "© 2024 Bản quyền", "Tác giả liên hệ sẽ cung cấp dữ liệu nếu có yêu cầu."]
+    assert pdf._drop_author_contact(lines) == ["Ngày đăng bài: 25-10-2024", "© 2024 Bản quyền",
+                                               "Tác giả liên hệ sẽ cung cấp dữ liệu nếu có yêu cầu."]
+
+
 def test_pdf_sections_empty_without_body_heading(monkeypatch):
     assert sections_of(monkeypatch, [["Bài scan", "không có tiêu đề mục"]]) == []
 

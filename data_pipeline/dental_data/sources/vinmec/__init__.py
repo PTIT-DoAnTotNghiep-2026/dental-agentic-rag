@@ -17,7 +17,7 @@ from ...schema import make_doc
 from ...settings import raw_dir
 from ...text import clean, slugify, table_to_text
 from ..base import CrawlError, WebFetcher, config_list, config_option, save_docs
-from .cleaning import JUNK_LINE, clean_text  # noqa: F401  (clean_text là hook của nguồn)
+from .cleaning import CONTACT_LINE, JUNK_LINE, clean_text  # noqa: F401  (clean_text là hook của nguồn)
 
 NAME = "vinmec"
 HELP = "Vinmec (vi): bài viết và trang bệnh khai báo trong config/sources/vinmec.toml"
@@ -78,7 +78,7 @@ def parse(html: str, skip_headings=()) -> dict:
         if skipping:
             continue
         txt = table_to_text(el) if el.name == "table" else clean(el.get_text(" "))
-        if not txt or JUNK_LINE.match(txt):
+        if not txt or JUNK_LINE.match(txt) or CONTACT_LINE.search(txt):
             continue
         if STOP_PARA.match(txt):
             skipping = True

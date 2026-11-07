@@ -248,10 +248,13 @@ ADMIN_LINE = re.compile(
     r"^(ORCID|Lời cảm ơn|Nguồn tài trợ|Xung đột lợi ích|Đóng góp của (các )?tác giả|Chấp thuận của Hội đồng Đạo đức"
     r"|Tác giả liên (hệ|lạc)|Cung cấp dữ liệu)\b")
 CITE_NUM = re.compile(r"\s?\[\d+(?:\s*[,–\-]\s*\d+)*\]")  # trích dẫn "[1,2,3]", "[4]"
+# trích dẫn kiểu IEEE trong toàn văn PDF, viết liền sau chữ / dấu: "thế giới(10).", "Brunei(4,6)", "cs (2005)(17)".
+# Có khoảng trắng phía trước ("Kết quả: (1): ...") là liệt kê, sau chữ số ("1,80(2)") là chú thích bảng: giữ nguyên.
+CITE_PAREN = re.compile(r"(?:(?<=[^\W\d_])|(?<=[%).\]”\"]))\(\d{1,3}(?:\s*[,–\-]\s*\d{1,3})*\)")
 
 
 def clean_text(text: str) -> str:
     """Bước process: ghép lại chữ có dấu bị tách trong tóm tắt HTML ("Đ á nh gi á" -> "Đánh giá"); bỏ phần hành chính
-    cuối toàn văn (lời cảm ơn, tài trợ, xung đột lợi ích, ORCID, đóng góp tác giả) và trích dẫn [n]."""
+    cuối toàn văn (lời cảm ơn, tài trợ, xung đột lợi ích, ORCID, đóng góp tác giả) và trích dẫn [n], (n)."""
     text = "\n".join(ln for ln in text.split("\n") if not ADMIN_LINE.match(ln))
-    return fix_split_diacritics(CITE_NUM.sub("", text))
+    return fix_split_diacritics(CITE_PAREN.sub("", CITE_NUM.sub("", text)))
