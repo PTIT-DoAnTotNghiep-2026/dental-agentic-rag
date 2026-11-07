@@ -25,6 +25,7 @@ của nhóm đó.
 | Thư mục | Nội dung |
 |---|---|
 | [data_pipeline/](data_pipeline/README.md) | Thu thập dữ liệu theo nguồn (QĐ 3108, MSD, NIDCR, MedlinePlus, Europe PMC) cho từng nhóm bệnh, làm sạch, gắn nhãn nhóm, chia đoạn |
+| [finetune/](finetune/README.md) | Huấn luyện và đánh giá: đưa dữ liệu fine-tune lên Hugging Face, lưu kết quả từng lần chạy, benchmark LLM điều phối |
 
 Mỗi phần nằm trong một thư mục riêng, có README, `requirements.txt` và môi trường ảo riêng.
 
@@ -46,6 +47,9 @@ dental-agentic-rag/
     dental_data/     package Python: python -m dental_data list | crawl | pack | unpack | process | stats
     tests/
     data/            (không có trong git) dữ liệu crawl và kết quả xử lý, tạo ra khi chạy
+  finetune/          huấn luyện và đánh giá mô hình embedding, LLM điều phối
+    scripts/         đưa dữ liệu lên Hugging Face, lưu kết quả lần chạy, benchmark mô hình
+    reports/         báo cáo các lần fine-tune
 ```
 
 ## Bắt đầu nhanh

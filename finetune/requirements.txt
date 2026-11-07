@@ -1,0 +1,3 @@
+huggingface_hub>=0.34
+# tùy chọn: đo RAM khi benchmark mô hình điều phối
+# psutil>=5.9

@@ -19,6 +19,8 @@ __pycache__/
 # Dữ liệu: quá nặng cho git, tạo lại bằng lệnh crawl (xem data_pipeline/README.md)
 data_pipeline/data/
 data_pipeline/docs/
+finetune/docs/
+finetune/reports/
 
 # IDE / hệ điều hành
 .idea/
