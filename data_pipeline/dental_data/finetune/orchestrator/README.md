@@ -22,6 +22,7 @@ file.
 | `dental_out_of_kb` | ROUTE | Sinh mới: nha khoa ngoài 5 nhóm | 500 |
 | `non_dental` | ROUTE | Sinh mới: ngoài nha khoa | 400 |
 | `check` | CHECK | Query + đoạn đúng + đoạn sai của triplets, ghép đủ / một phần / chưa đủ (40/30/30) | 3.000 |
+| `check_hard` | CHECK | Như `check` nhưng đoạn sai lấy trong 8 đoạn sai điểm cao nhất (cùng chủ đề); ghép đủ / chưa đủ | 450 |
 | `answer` | ANSWER | Query + đoạn đúng | 2.100 |
 | `check_tool2` | CHECK + ANSWER | Câu `drug` / `contrast` đã nhập + abstract PubMed thật | 900 |
 
@@ -83,3 +84,7 @@ Trạng thái nằm hoàn toàn trong các file trên, không phụ thuộc phi�
 [prompts/system_route.txt](prompts/system_route.txt), [prompts/system_check.txt](prompts/system_check.txt),
 [prompts/system_answer.txt](prompts/system_answer.txt) là system prompt của 3 chế độ. Script ghép file SFT và code
 pipeline lúc chạy thật phải dùng nguyên văn các file này.
+
+Sau khi sửa một file system prompt, chạy `python -m dental_data.finetune.orchestrator refresh-system` để ghi prompt mới
+vào mọi mẫu của các tập đã tách (`data_final/finetune_llm/sft/`, `test/`); câu hỏi, đoạn văn và nhãn giữ nguyên. Mô hình
+phải được huấn luyện lại trên dữ liệu mới: mô hình đã huấn luyện với prompt cũ thì đánh giá bằng bản dữ liệu cũ.

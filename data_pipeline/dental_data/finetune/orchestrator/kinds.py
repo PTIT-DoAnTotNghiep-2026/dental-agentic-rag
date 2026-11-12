@@ -13,8 +13,12 @@ from . import schema, slots, tool2
 PROMPTS = Path(__file__).parent / "prompts"
 PASSAGE_CHARS = 1500  # ~300-400 token mỗi đoạn
 CHECK_PATTERN = ["sufficient"] * 4 + ["partial"] * 3 + ["insufficient"] * 4  # xuất dư "chưa đủ" vì teacher loại nhiều hơn; sau lọc ~40/30/30
+# check_hard: đoạn gây nhiễu lấy trong HARD_TOP đoạn sai điểm cao nhất (cùng chủ đề, gần với câu hỏi). Dạy CHECK không
+# kết luận "đủ" khi đoạn chỉ cùng chủ đề; xuất dư "chưa đủ" vì teacher loại nhiều mẫu có đoạn thật ra trả lời được.
+CHECK_HARD_PATTERN = ["insufficient_hard"] * 2 + ["sufficient_hard"]
 REVIEW_RATE = 0.1
 INSUFFICIENT_SKIP = 8  # mẫu "chưa đủ" lấy đoạn sai từ hạng 9 trở đi
+HARD_TOP = 8           # mẫu *_hard lấy đoạn sai từ hạng 1 đến 8
 
 
 @dataclass(frozen=True)
@@ -26,10 +30,11 @@ class Kind:
     rows_per_item: int = 1
     expect: tuple = ()   # ràng buộc nhãn của câu sinh mới: (trường, giá trị)
     review_all: bool = False
+    prompt_name: str | None = None  # prompt teacher dùng chung với loại khác (mặc định: tên loại)
 
     @property
     def prompt(self) -> Path:
-        return PROMPTS / "teacher" / f"{self.name}.md"
+        return PROMPTS / "teacher" / f"{self.prompt_name or self.name}.md"
 
     def prompt_files(self) -> list[Path]:
         shared = {"route": ["route_rules.md"], "check_answer": ["answer.md"]}.get(self.task, [])
@@ -53,6 +58,7 @@ KINDS = {k.name: k for k in [
     Kind("dental_out_of_kb", "route", "synthetic", 500, expect=(("scope", "dental_out_of_kb"),)),
     Kind("non_dental", "route", "synthetic", 400, expect=(("scope", "non_dental"),)),
     Kind("check", "check", "triplet", 3000),
+    Kind("check_hard", "check", "triplet", 450, prompt_name="check"),
     Kind("answer", "answer", "triplet", 2100),
     Kind("check_tool2", "check_answer", "tool2", 900),
 ]}
@@ -97,6 +103,7 @@ SELECT = {
     "route_relabel": (0.75, lambda r: r["style"] in ("patient", "keyword", "scenario")
                       and (_vn(r) or r["style"] in ("patient", "keyword"))),
     "check": (0.5, lambda r: r["style"] != "heading"),
+    "check_hard": (0.5, lambda r: r["style"] != "heading"),
     "answer": (0.6, lambda r: not (r["lang_pair"] == "vi-en" and r["style"] == "expert")),
 }
 
@@ -127,26 +134,36 @@ def tag(p: dict) -> str:
     return f"(Tool1 · {p['group']})" if p["tool"] == "tool1" else "(Tool2)"
 
 
+def base_variant(variant: str) -> str:
+    """Verdict của cách ghép: "insufficient_hard" -> "insufficient"."""
+    return variant.removesuffix("_hard")
+
+
 def check_item(r: dict, variant: str, sources: dict[str, str]) -> dict:
     rng = random.Random(r["qid"])
     negs = list(zip(r["neg_ids"], r["neg"], r["neg_scores"]))
-    if variant == "insufficient":
-        # bỏ các đoạn sai điểm cao nhất: thường là trang khác viết cùng chủ đề, thật ra trả lời được câu hỏi
-        ranked = sorted(negs, key=lambda x: -x[2])
-        pool = ranked[min(INSUFFICIENT_SKIP, len(ranked) - 3):]
+    ranked = sorted(negs, key=lambda x: -x[2])
+    hard = variant.endswith("_hard")
+    if base_variant(variant) == "insufficient":
+        # bản thường bỏ các đoạn sai điểm cao nhất (thường là trang khác viết cùng chủ đề, thật ra trả lời được câu
+        # hỏi); bản _hard lấy chính các đoạn đó, teacher loại mẫu nếu có đoạn trả lời được
+        pool = ranked[:max(HARD_TOP, 3)] if hard else ranked[min(INSUFFICIENT_SKIP, len(ranked) - 3):]
         chosen = [(i, t, False) for i, t, _ in sorted(rng.sample(pool, 3), key=lambda x: -x[2])]
     else:
-        chosen = [(r["pos_ids"][0], r["pos"][0], True)] + [(i, t, False) for i, t, _ in rng.sample(negs, 2)]
+        pool = ranked[:max(HARD_TOP, 2)] if hard else negs
+        chosen = [(r["pos_ids"][0], r["pos"][0], True)] + [(i, t, False) for i, t, _ in rng.sample(pool, 2)]
         rng.shuffle(chosen)
     passages = [_passage(n, i, t, r["group"], sources) for n, (i, t, _) in enumerate(chosen, 1)]
-    return {"id": f"ck-{r['qid']}", "source_id": r["qid"], "group": r["group"], "lang_pair": r["lang_pair"],
+    return {"id": f"{'ckh' if hard else 'ck'}-{r['qid']}", "source_id": r["qid"], "group": r["group"],
+            "lang_pair": r["lang_pair"],
             "variant": variant, "query": r["query"], "passages": passages,
             "pos_n": [n for n, (_, _, pos) in enumerate(chosen, 1) if pos]}
 
 
 def export_items(kind: Kind, n: int, start: int, used: set[str], finetune_dir: Path, chunk_dir: Path,
                  out_dir: Path, groups: list[str] | None = None) -> list[dict]:
-    """Đầu vào cho teacher. `start` là số khe đã xuất của loại sinh mới; `used` là id nguồn đã dùng."""
+    """Đầu vào cho teacher. `start` là số khe đã xuất của loại sinh mới (với check / check_hard: số mẫu đã xuất, để
+    xoay vòng cách ghép); `used` là id nguồn đã dùng."""
     if kind.source == "synthetic":
         return [{"id": f"{kind.name}-{i:05d}", **slots.slot(kind.name, i)} for i in range(start, start + n)]
     if kind.source == "tool2":
@@ -155,8 +172,9 @@ def export_items(kind: Kind, n: int, start: int, used: set[str], finetune_dir: P
     if kind.name == "route_relabel":
         return [{"id": f"rl-{r['qid']}","source_id": r["qid"], "query": r["query"], "orig_group": r["group"],
                  "style": r["style"], "lang_pair": r["lang_pair"]} for r in rows]
-    if kind.name == "check":
-        return [check_item(r, CHECK_PATTERN[(start + i) % len(CHECK_PATTERN)],
+    if kind.task == "check":
+        pattern = CHECK_HARD_PATTERN if kind.name == "check_hard" else CHECK_PATTERN
+        return [check_item(r, pattern[(start + i) % len(pattern)],
                            chunk_sources(chunk_dir, r["group"])) for i, r in enumerate(rows)]
     return [{"id": f"an-{r['qid']}", "source_id": r["qid"], "group": r["group"], "lang_pair": r["lang_pair"],
              "query": r["query"],
@@ -228,11 +246,12 @@ def to_rows(kind: Kind, item: dict, answer) -> list[dict]:
         return [row]
     if kind.task == "check":
         query = answer.get("query") or item["query"]
-        if item["variant"] != "partial" and query != item["query"]:
+        variant = base_variant(item["variant"])
+        if variant != "partial" and query != item["query"]:
             raise ValueError("chỉ mẫu partial được viết lại câu hỏi")
-        if item["variant"] == "partial" and query.strip() == item["query"].strip():
+        if variant == "partial" and query.strip() == item["query"].strip():
             raise ValueError("mẫu partial phải thêm một ý mà các đoạn không trả lời")
-        label = schema.validate_check(answer, len(item["passages"]), item["variant"], query)
+        label = schema.validate_check(answer, len(item["passages"]), variant, query)
         return [{**{k: v for k, v in item.items() if k != "query"}, "kind": kind.name, "task": "check",
                  "orig_query": item["query"], "query": query, "label": label}]
     if kind.task == "answer":

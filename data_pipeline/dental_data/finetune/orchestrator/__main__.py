@@ -5,6 +5,8 @@
     python -m dental_data.finetune.orchestrator import --kind route_relabel --generator claude-sonnet-5-5 [--batch <tên>]
     python -m dental_data.finetune.orchestrator status
     python -m dental_data.finetune.orchestrator build-sft            # -> sft/sft_train.jsonl
+    python -m dental_data.finetune.orchestrator merge-check-hard     # check_hard -> data_final/finetune_llm/sft/
+    python -m dental_data.finetune.orchestrator refresh-system       # system prompt mới -> các tập đã tách
 
 Mỗi lô đi qua 3 thư mục trong <out-dir> (mặc định data/orchestrator/, hoặc ORCHESTRATOR_OUT_DIR):
     pending/<loại>/<lô>.jsonl          mẫu đầy đủ (id chunk, nguồn, vị trí đoạn đúng), dùng lúc import
@@ -17,6 +19,7 @@ có raw/ là lô đang mở (export không cấp lại các mẫu của nó). M�
 `status` ghi tóm tắt vào <out-dir>/progress.json. `build-sft` ghép mọi raw/ thành sft/sft_train.jsonl (xem sft.py).
 """
 import argparse
+import hashlib
 import json
 import os
 import random
@@ -30,11 +33,24 @@ from .kinds import KINDS, Kind, export_items, needs_review, norm_query, teacher_
 from .sft import SEED, build, system_prompts, to_samples
 
 
+def _first_dir(*options: Path) -> Path:
+    return next((p for p in options if p.is_dir()), options[0])
+
+
+def final_qids(final: Path) -> set[str]:
+    """qid của mọi mẫu trong các tập đã tách (train / dev / test): mẫu mới không dùng lại câu hỏi đã có, nhất là câu của
+    tập dev / test."""
+    files = [*final.glob("sft/*.jsonl"), *final.glob("test/*.jsonl")]
+    return {s["meta"]["qid"] for f in files for s in read_jsonl(f) if s.get("meta", {}).get("qid")}
+
+
 class Paths:
     def __init__(self, out_dir: str | None = None):
         self.out = Path(out_dir or os.getenv("ORCHESTRATOR_OUT_DIR") or DATA_DIR / "orchestrator").resolve()
-        self.finetune = DATA_DIR / "finetune"
-        self.chunks = DATA_DIR / "chunk_data"
+        # dữ liệu embedding và chunk nằm trong data/ (bản cũ) hoặc data/data_final/ (sau khi tách tập)
+        self.finetune = _first_dir(DATA_DIR / "finetune", DATA_DIR / "data_final" / "finetune")
+        self.chunks = _first_dir(DATA_DIR / "chunk_data", DATA_DIR / "data_final" / "chunk_data")
+        self.final = DATA_DIR / "data_final" / "finetune_llm"
 
     def pending(self, kind: str) -> Path:
         return self.out / "pending" / kind
@@ -73,6 +89,8 @@ def export(paths: Paths, args):
     # nguồn đã bị teacher loại thì không xuất lại: teacher sẽ loại lần nữa vì đầu vào giống hệt
     rejected = {r["id"] for f in paths.raw(kind.name).glob("*.rejects.jsonl") for r in read_jsonl(f)}
     used |= {r["source_id"] for r in exported if r["id"] in rejected and r.get("source_id")}
+    if kind.name == "check_hard":  # bổ sung cho dữ liệu đã tách: không lấy câu hỏi đã có ở bất kỳ tập nào
+        used |= final_qids(paths.final)
     groups = args.groups.split(",") if args.groups else None
     items = export_items(kind, args.n, len(exported), used, paths.finetune, paths.chunks, paths.out, groups)
     if not items:
@@ -191,6 +209,53 @@ def merge_tool2(paths: Paths, args):
         print(f"merge-tool2: {rel}: {len(kept)} mẫu cũ + {len(new.get(rel, []))} mẫu Tool 2 = {len(rows)}")
 
 
+CHECK_HARD_DEV = 0.1  # tỉ lệ mẫu check_hard đưa vào sft_dev (theo hash của câu hỏi gốc)
+
+
+def merge_check_hard(paths: Paths, args):
+    """Đưa mẫu CHECK có đoạn gây nhiễu khó (raw/check_hard) vào sft_train / sft_dev đã tách. Câu hỏi gốc không trùng
+    với tập nào (export đã loại), nên các tập test giữ nguyên để so sánh trước / sau. Chạy lại được: mẫu check_hard cũ
+    trong các file đích được thay bằng bản mới."""
+    final = Path(args.final_dir) if args.final_dir else paths.final
+    systems = system_prompts()
+    new = {"sft/sft_train.jsonl": [], "sft/sft_dev.jsonl": []}
+    for r in raw_rows(paths, "check_hard"):
+        bucket = int(hashlib.sha1(r["source_id"].encode()).hexdigest()[:8], 16) % 1000
+        split = "dev" if bucket < CHECK_HARD_DEV * 1000 else "train"
+        for s in to_samples(r, systems):
+            s["meta"].update(split=split, qid=r["source_id"], source="triplet", category=r["label"]["verdict"],
+                             variant=r["variant"], orig_group=r["group"], lang_pair=r["lang_pair"], pos_n=r["pos_n"],
+                             chunk_ids=[p["id"] for p in r["passages"]], query_rewritten=r["query"] != r["orig_query"])
+            new[f"sft/sft_{split}.jsonl"].append(s)
+    for rel, add in new.items():
+        path = final / rel
+        kept = [s for s in read_jsonl(path) if s["meta"].get("kind") != "check_hard"]
+        rows = kept + add
+        random.Random(SEED).shuffle(rows)
+        write_jsonl(path, rows)
+        print(f"merge-check-hard: {rel}: {len(kept)} mẫu cũ + {len(add)} mẫu check_hard = {len(rows)} "
+              f"({dict(Counter(s['meta']['category'] for s in add))})")
+
+
+def refresh_system(paths: Paths, args):
+    """Ghi lại system prompt của mọi mẫu trong các tập đã tách (train / dev / test) theo prompts/system_*.txt hiện
+    tại. Câu hỏi, đoạn văn, nhãn và thứ tự mẫu giữ nguyên, nên sửa system prompt không phải gán nhãn hay tách lại."""
+    final = Path(args.final_dir) if args.final_dir else paths.final
+    systems = system_prompts()
+    for path in sorted([*final.glob("sft/*.jsonl"), *final.glob("test/*.jsonl")]):
+        rows, changed = read_jsonl(path), Counter()
+        for s in rows:
+            system = s["messages"][0]
+            if system["role"] != "system":
+                raise SystemExit(f"{path}: mẫu {s['meta'].get('id')} không bắt đầu bằng system")
+            if system["content"] != systems[s["meta"]["task"]]:
+                system["content"] = systems[s["meta"]["task"]]
+                changed[s["meta"]["task"]] += 1
+        if changed:
+            write_jsonl(path, rows)
+        print(f"refresh-system: {path.relative_to(final).as_posix()}: {len(rows)} mẫu, đổi {dict(changed) or 0}")
+
+
 def list_kinds(paths: Paths, args):
     for k in KINDS.values():
         print(f"{k.name:<18}{k.task:<14}{k.source:<10}{k.target:>6}  {k.prompt.relative_to(k.prompt.parents[2])}")
@@ -216,9 +281,14 @@ def main():
     b.add_argument("--reviewed-only", action="store_true", help="bỏ bản ghi cần duyệt mà chưa được duyệt")
     m = sub.add_parser("merge-tool2", help="đưa mẫu check_tool2 vào train / dev / test đã tách theo tập của câu gốc")
     m.add_argument("--final-dir", help="thư mục các tập đã tách (mặc định data/data_final/finetune_llm)")
+    h = sub.add_parser("merge-check-hard", help="đưa mẫu check_hard vào sft_train / sft_dev đã tách (test giữ nguyên)")
+    h.add_argument("--final-dir", help="thư mục các tập đã tách (mặc định data/data_final/finetune_llm)")
+    s = sub.add_parser("refresh-system", help="ghi lại system prompt của các tập đã tách theo prompts/system_*.txt")
+    s.add_argument("--final-dir", help="thư mục các tập đã tách (mặc định data/data_final/finetune_llm)")
     args = p.parse_args()
     {"kinds": list_kinds, "export": export, "import": import_batches, "status": status,
-     "build-sft": build_sft, "merge-tool2": merge_tool2}[args.cmd](
+     "build-sft": build_sft, "merge-tool2": merge_tool2, "merge-check-hard": merge_check_hard,
+     "refresh-system": refresh_system}[args.cmd](
         Paths(args.out_dir), args)
 
 
