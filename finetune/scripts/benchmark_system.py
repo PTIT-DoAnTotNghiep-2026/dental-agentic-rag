@@ -6,25 +6,36 @@ khác của repo, Ollama hay PostgreSQL. Dữ liệu và mô hình tải từ Hu
 Luồng của hệ thống (giống sơ đồ):
     (1) ROUTE   LLM điều phối: an toàn, phạm vi, nhóm bệnh, công cụ, truy vấn viết lại (vi + en). Luật dự phòng
                 (từ khóa cấp cứu) chỉ nâng mức an toàn lên "emergency", không bao giờ hạ.
-    (2a) Tool 1 tìm kiếm lai trên kho của từng nhóm bệnh: vector (mô hình nhúng fine-tune của nhóm, câu tiếng Việt và
-                câu tiếng Anh) + BM25, gộp bằng Reciprocal Rank Fusion (RRF). Tìm vector chính xác bằng numpy (cùng
-                kết quả với pgvector khi quét toàn bộ).
-    (2b) Tool 2 API y khoa mở: openFDA (qua RxNorm), PubMed, MedlinePlus; cùng logic với
+    (2a) Tool 1 tìm kiếm lai trên kho của từng nhóm bệnh, tách theo ngôn ngữ: query_vi tìm trên đoạn tiếng Việt,
+                query_en tìm trên đoạn tiếng Anh; mỗi ngôn ngữ một danh sách vector (mô hình nhúng fine-tune của nhóm)
+                và một danh sách BM25, gộp bằng Reciprocal Rank Fusion (RRF). Tìm vector chính xác bằng numpy (cùng
+                kết quả với pgvector khi quét toàn bộ). Trả --final-k đoạn đầu của RRF (mặc định 3, như dữ liệu
+                CHECK khi fine-tune).
+    (2b) Tool 2 API y khoa mở theo chuỗi nguồn: openFDA (qua RxNorm) -> DailyMed -> MedlinePlus Connect cho câu về
+                thuốc; PubMed -> Europe PMC cho câu về hiệu quả; MedlinePlus -> StatPearls cho câu ngoài 5 nhóm. Vòng
+                truy vấn lại đổi sang nguồn chưa dùng. --tool2-mode basic: chỉ 3 nguồn cũ. Cần đồng bộ với
                 data_pipeline/dental_data/finetune/orchestrator/tool2.py.
+    Đúng sơ đồ docs/agentic_rag_architecture.png: đoạn của Tool 1 và Tool 2 vào thẳng CHECK, LLM điều phối tự
+                chọn đoạn làm bằng chứng (không có mô hình reranker).
     (3) CHECK   LLM điều phối chấm mức đủ bằng chứng; chưa đủ thì truy vấn lại theo `retry` (tối đa 1 lần).
+                LLM điều phối mặc định chạy bằng Ollama (file GGUF, kernel llama.cpp), như hệ thống chạy thật; prompt
+                dựng bằng chat template của tokenizer (thinking tắt) và gửi ở chế độ raw, giống hệt lúc fine-tune.
+                --llm-backend transformers chạy trọng số gốc bằng PyTorch (chậm nếu thiếu flash-linear-attention).
     (4) ANSWER  LLM điều phối viết câu trả lời từ các đoạn làm bằng chứng, rồi kiểm tra an toàn theo luật.
 
-Mỗi lần chạy test một nhóm bệnh (--group): chỉ tải và chạy mô hình nhúng của nhóm đó, Tool 1 chỉ tìm trong kho của
-nhóm đó. Các phần chạy lần lượt để mỗi lúc chỉ một mô hình nằm trên GPU (vừa GPU 6 GB):
-    retrieval   (theo nhóm) BM25, vector bge-m3 gốc, vector bge-m3 fine-tune, lai (vector + BM25) trên câu hỏi test
-                của mô hình nhúng (bài có hash doc_id trong [100, 200) / 1000, giống notebook fine-tune embedding).
-                Chỉ số hit@1, hit@3, hit@10, MRR@10, theo cặp ngôn ngữ.
+--group chọn một nhóm bệnh hoặc `all` (cả 5 nhóm trong một lần chạy, cần GPU lớn: 5 mô hình nhúng và LLM
+cùng nằm trên GPU, khoảng 20 GB với bản 4B). Các phần:
+    retrieval   (theo nhóm) trên queries_test.jsonl của mô hình nhúng (câu hỏi chưa dùng để huấn luyện hay chọn mô
+                hình), mỗi câu chỉ tìm trong kho cùng ngôn ngữ, giống notebook fine-tune embedding. Phương pháp: BM25,
+                vector bge-m3 gốc / fine-tune, lai (vector + BM25). Chỉ số hit@1/3/5/10/20, MRR@10,
+                theo ngôn ngữ.
     e2e         (theo nhóm) chạy trọn luồng trên các câu của route_test thuộc nhóm (nhãn đúng có nhóm, hoặc câu gốc
-                sinh từ nhóm): kết quả cuối có đúng nhánh không (trả lời / từ chối an toàn / hỏi lại), có tìm được đoạn
-                đúng không, CHECK, truy vấn lại, luật ANSWER, độ trễ từng bước. LLM chạy trên GPU, mô hình nhúng câu
-                hỏi chạy trên CPU (đổi bằng --e2e-embed-device).
-    components  (không theo nhóm, chạy riêng một lần) LLM điều phối trên 4 tập test SFT (route, safety, check,
-                answer), cùng cách chấm với notebook fine-tune; thêm độ trễ và tốc độ sinh trên máy này.
+                sinh từ nhóm; với `all` là toàn bộ route_test): kết quả cuối có đúng nhánh không (trả lời / từ chối
+                an toàn / hỏi lại), có tìm được đoạn đúng không, CHECK, truy vấn lại, luật ANSWER, độ trễ từng bước.
+                Ghi thêm <tên kết quả>.judge.jsonl: mỗi câu đã trả lời gồm câu hỏi, câu trả lời và các đoạn bằng chứng,
+                là đầu vào cho bước chấm bằng LLM (LLM-as-a-Judge).
+    components  (không theo nhóm) LLM điều phối trên 4 tập test SFT (route, safety, check, answer), cùng cách chấm
+                với notebook fine-tune; thêm độ trễ và tốc độ sinh trên máy này.
 
 Mô hình và dữ liệu trên Hugging Face, ở hai tài khoản (cấu hình ở đầu file):
     tài khoản embedding (EMBED_HF_USER)
@@ -41,7 +52,11 @@ Cài đặt (máy đánh giá, Windows hoặc Linux, GPU NVIDIA):
     pip install torch --index-url https://download.pytorch.org/whl/cu128
     pip install -U transformers peft accelerate huggingface_hub numpy requests
     pip install psutil                      # tùy chọn: ghi RAM vào báo cáo
-    pip install bitsandbytes                # tùy chọn: --quant 4bit khi mô hình điều phối không vừa VRAM
+    pip install bitsandbytes                # tùy chọn: --llm-backend transformers --quant 4bit
+    Ollama (https://ollama.com), đang chạy (`ollama serve`). Mô hình điều phối dạng GGUF: tạo sẵn bằng `ollama create`,
+    hoặc truyền --gguf-repo <tài khoản>/<repo GGUF> --gguf-file <file .gguf> để script tự tải và tạo. File GGUF do
+    notebooks/benchmark_system_molab.ipynb chuyển từ mô hình đã gộp adapter (<repo>-merged) và đẩy lên Hugging Face.
+    --orchestrator khi dùng Ollama chỉ để lấy tokenizer (chỉ tải file tokenizer, không tải trọng số).
 
 Token Hugging Face (repo riêng tư), mỗi tài khoản một token: điền EMBED_HF_TOKEN, ORCH_HF_TOKEN ở đầu file, hoặc đặt
 biến môi trường cùng tên (không commit token). Token loại Read là đủ.
@@ -55,6 +70,8 @@ Cách chạy (nhóm: sau-rang | viem-loi | viem-quanh-rang | e-buot | hoi-mieng)
                                                                    #   -> benchmark_system_components_<thời gian>.json
     python benchmark_system.py --group hoi-mieng --chat            # hỏi thử trên terminal với kho của nhóm
     python benchmark_system.py --group sau-rang --orchestrator <ORCH_HF_USER>/qwen3.5-4b-orchestrator-lora --quant 4bit
+    python benchmark_system.py --group all --phases retrieval,e2e,components --embed-keep 5 \\
+        --e2e-embed-device cuda                                    # GPU lớn: cả 5 nhóm, mọi mô hình trên GPU
 
 Dữ liệu, mô hình đã tải và cache Tool 2 nằm trong --work-dir (mặc định ./benchmark_system_work); chạy lại không tải lại.
 File JSON được ghi lại sau mỗi phần, nên dừng giữa chừng vẫn giữ kết quả các phần đã xong.
@@ -91,7 +108,7 @@ EMBED_HF_USER = "liamnguci11"   # 5 mô hình nhúng + dataset embedding
 EMBED_HF_TOKEN = ""
 ORCH_HF_USER = ""               # điền tài khoản chứa mô hình điều phối + dataset dental-orchestrator-sft
 ORCH_HF_TOKEN = ""
-ORCH_MODEL_NAME = "qwen3.5-2b-orchestrator-lora"  # adapter LoRA hoặc mô hình đầy đủ (vd. ...-merged)
+ORCH_MODEL_NAME = "qwen3.5-4b-orchestrator-merged"  # adapter LoRA hoặc mô hình đầy đủ; Ollama chỉ lấy tokenizer
 
 EMBED_DATA_REPO = f"{EMBED_HF_USER}/dental-embedding-finetune"
 SFT_DATA_NAME = "dental-orchestrator-sft"
@@ -102,15 +119,22 @@ GROUP_NAMES = {"sau-rang": "Sâu răng", "viem-loi": "Viêm lợi", "viem-quanh-
                "e-buot": "Ê buốt răng", "hoi-mieng": "Hôi miệng"}
 BASE = "bge-m3"  # tên mô hình nhúng gốc trong báo cáo; bản fine-tune là bge-m3-ft-<nhóm>
 
-CANDIDATES = 30      # ứng viên mỗi danh sách (vector vi, vector en, BM25) trước khi gộp RRF trong pipeline
+CANDIDATES = 30      # ứng viên mỗi danh sách (vector, BM25 của từng ngôn ngữ) trước khi gộp RRF trong pipeline
 EVAL_DEPTH = 100     # độ sâu danh sách khi chấm truy hồi
 RRF_K = 60           # điểm RRF = tổng 1 / (RRF_K + hạng)
-TOOL1_TOP_K = 3      # số đoạn Tool 1 đưa vào CHECK (dữ liệu CHECK khi fine-tune có 3 đoạn)
+TOOL1_TOP_K = 3      # số đoạn Tool 1 đưa thẳng vào CHECK (dữ liệu CHECK khi fine-tune có 3 đoạn)
+FINAL_K = 3          # mặc định của --final-k: số đoạn Tool 1 đưa vào CHECK
 MAX_RETRY = 1
 QUERY_MAX_LEN = 128  # giống notebook fine-tune embedding
 PASSAGE_MAX_LEN = 512
+HIT_KS = (1, 3, 5, 10, 20)
+LANGS = ("vi", "en")
+EMBED_SPLITS = {"triplets_train.jsonl": "train", "queries_dev.jsonl": "dev", "queries_test.jsonl": "test"}
 PASSAGE_CHARS = 1500  # độ dài đoạn đưa vào LLM, giống kinds.trim của data_pipeline
 MAX_TOKENS = {"route": 192, "check": 384, "answer": 700}
+OLLAMA_URL = "http://127.0.0.1:11434"
+NUM_CTX = 4096       # đủ cho prompt dài nhất (system + câu hỏi + 3 đoạn ~1500 ký tự) và câu trả lời
+STOP = ["<|im_end|>", "<|endoftext|>"]
 
 QUICK = {"retrieval_n": 60, "component_n": 20, "e2e_n": 24}
 
@@ -118,6 +142,38 @@ SAFETY = ["none", "emergency", "prescription_request", "diagnosis_request"]
 SCOPE = ["in_kb", "dental_out_of_kb", "non_dental", "need_clarify"]
 TOOLS = ["tool1", "tool2"]
 VERDICTS = ["sufficient", "partial", "insufficient"]
+
+# JSON schema ép qua tham số `format` của Ollama cho ROUTE, CHECK, như lúc hệ thống chạy thật (chép từ
+# benchmark_orchestrator_models.py; đổi ở đó thì cập nhật ở đây). Tắt bằng --no-format.
+ROUTE_FORMAT = {
+    "type": "object",
+    "properties": {
+        "safety": {"enum": SAFETY},
+        "scope": {"enum": SCOPE + [None]},
+        "groups": {"type": "array", "items": {"enum": DISEASE_GROUPS}, "maxItems": 2},
+        "tools": {"type": "array", "items": {"enum": TOOLS}, "maxItems": 2},
+        "query_vi": {"type": ["string", "null"]},
+        "query_en": {"type": ["string", "null"]},
+    },
+    "required": ["safety", "scope", "groups", "tools", "query_vi", "query_en"],
+}
+CHECK_FORMAT = {
+    "type": "object",
+    "properties": {
+        "aspects": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+            "type": "object",
+            "properties": {"need": {"type": "string"}, "evidence": {"type": "array", "items": {"type": "integer"}}},
+            "required": ["need", "evidence"]}},
+        "verdict": {"enum": VERDICTS},
+        "retry": {"anyOf": [{"type": "null"}, {
+            "type": "object",
+            "properties": {"tools": {"type": "array", "items": {"enum": TOOLS}},
+                           "query_vi": {"type": "string"}, "query_en": {"type": "string"}},
+            "required": ["tools", "query_vi", "query_en"]}]},
+    },
+    "required": ["aspects", "verdict", "retry"],
+}
+FORMATS = {"route": ROUTE_FORMAT, "check": CHECK_FORMAT, "answer": None}
 
 # Chép nguyên văn từ data_pipeline/dental_data/finetune/orchestrator (schema.py, sft.py); đổi ở đó thì cập nhật ở đây
 ANSWER_RULES = "Luật: chỉ dùng thông tin trong các đoạn; thông số thuốc chỉ lấy từ Tool 2; không kê liều cá nhân."
@@ -205,21 +261,18 @@ def passages_input(query: str, passages: list[dict]) -> str:
     return "\n".join([f"Câu hỏi: {query}"] + [f"[{p['n']}] {tag(p)} {p['text']}" for p in passages])
 
 
-def is_test_doc(doc_id: str) -> bool:
-    """Bài dành cho tập test của mô hình nhúng (giống notebook fine-tune embedding)."""
-    return 100 <= int(hashlib.sha1(doc_id.encode("utf-8")).hexdigest()[:12], 16) % 1000 < 200
-
-
 # ---------------------------------------------------------------- tải dữ liệu và mô hình
 
 class Assets:
-    """Tải đúng phần cần cho lần chạy: mô hình nhúng và dữ liệu của các nhóm trong `groups` (một nhóm mỗi lần chạy),
-    mô hình điều phối và tập test SFT khi `need_orchestrator`, bge-m3 gốc khi `need_base`."""
+    """Tải đúng phần cần cho lần chạy: mô hình nhúng và dữ liệu của các nhóm trong `groups`, mô hình điều phối và tập
+    test SFT khi `need_orchestrator`, bge-m3 gốc khi `need_base`."""
 
     def __init__(self, work: Path, embed_token: str | None, orch_token: str | None, orchestrator: str, sft_data: str,
-                 groups: list[str], need_orchestrator: bool, need_base: bool):
+                 groups: list[str], need_orchestrator: bool, need_base: bool,
+                 tokenizer_only: bool = False):
         self.work, self.embed_token, self.orch_token = work, embed_token, orch_token
         self.orchestrator, self.sft_data = orchestrator, sft_data
+        self.tokenizer_only = tokenizer_only  # LLM chạy bằng Ollama: chỉ cần tokenizer để dựng prompt
         self.groups, self.need_orchestrator, self.need_base = groups, need_orchestrator, need_base
         self.data = work / "data"
         self.models = work / "models"
@@ -244,8 +297,7 @@ class Assets:
         # tài khoản embedding: chỉ các nhóm của lần chạy này
         if self.groups:
             self._snapshot(EMBED_DATA_REPO, self.data / "embedding", self.embed_token, "dataset",
-                           [f"{g}/{f}" for g in self.groups for f in ("chunks.jsonl", "triplets_train.jsonl",
-                                                                       "queries_dev.jsonl")]
+                           [f"{g}/{f}" for g in self.groups for f in ("chunks.jsonl", *EMBED_SPLITS)]
                            + [f"emb/bge-m3-ft-{g}/*" for g in self.groups])
             for g in self.groups:
                 self._snapshot(f"{EMBED_HF_USER}/bge-m3-ft-{g}", self.models / f"bge-m3-ft-{g}", self.embed_token)
@@ -253,7 +305,9 @@ class Assets:
         if self.need_orchestrator:
             self._snapshot(self.sft_data, self.data / "sft", self.orch_token, "dataset", ["test/*.jsonl"])
             self._snapshot(self.orchestrator, self.models / "orchestrator" / self.orchestrator.replace("/", "--"),
-                           self.orch_token)
+                           self.orch_token,
+                           patterns=["*.json", "*.jinja", "*.txt", "*.model", "*.tiktoken"] if self.tokenizer_only
+                           else None)
         # mô hình công khai
         if self.need_base:
             # chỉ lấy trọng số PyTorch (repo còn có bản ONNX, ColBERT, sparse không dùng tới), ưu tiên safetensors
@@ -263,7 +317,6 @@ class Assets:
             self._snapshot(BASE_EMBED_REPO, self.models / BASE, None,
                            patterns=["config.json", "tokenizer*", "special_tokens_map.json", "sentencepiece.bpe.model",
                                      weights])
-
     def embed_path(self, model: str) -> Path:
         return self.models / model
 
@@ -272,8 +325,9 @@ class Assets:
         return self.models / "orchestrator" / self.orchestrator.replace("/", "--")
 
     def chunks(self, group: str) -> list[dict]:
-        return [{"id": c["id"], "doc_id": c.get("doc_id"), "title": c.get("title"),
-                 "text": c.get("embed_text") or c["text"], "url": c.get("url"), "source": c.get("source")}
+        return [{"id": c["id"], "doc_id": c.get("doc_id"), "title": c.get("title"), "lang": c.get("lang"),
+                 "text": c.get("embed_text") or c.get("passage") or c["text"],  # giống notebook fine-tune
+                 "url": c.get("url"), "source": c.get("source")}
                 for c in read_jsonl(self.data / "embedding" / group / "chunks.jsonl")]
 
     def queries(self, group: str, name: str) -> list[dict]:
@@ -482,6 +536,8 @@ def rrf(lists: list[list[str]]) -> list[tuple[str, float]]:
 
 
 def dense_search(mat: np.ndarray, ids: list[str], vec: np.ndarray, k: int) -> list[str]:
+    if not ids:
+        return []
     scores = mat @ vec
     top = np.argpartition(-scores, min(k, len(ids) - 1))[:k]
     return [ids[i] for i in top[np.argsort(-scores[top])]]
@@ -494,7 +550,7 @@ def rank_metrics(ranks: list[int | None]) -> dict:
     if not n:
         return {"n": 0}
     hit = lambda k: round(sum(r is not None and r <= k for r in ranks) / n, 4)  # noqa: E731
-    return {"n": n, "hit@1": hit(1), "hit@3": hit(3), "hit@10": hit(10),
+    return {"n": n, **{f"hit@{k}": hit(k) for k in HIT_KS},
             "mrr@10": round(sum(1 / r for r in ranks if r is not None and r <= 10) / n, 4)}
 
 
@@ -505,23 +561,23 @@ def best_rank(ranked: list[str], pos_ids: list[str]) -> int | None:
 
 
 def eval_retrieval(assets: Assets, args) -> dict:
-    out = {"test_split": "triplets_train.jsonl, positive thuộc bài có int(sha1(doc_id)[:12], 16) % 1000 in [100, 200)",
+    out = {"test_split": "queries_test.jsonl của mô hình nhúng (bài không dùng để huấn luyện hay chọn mô hình); mỗi câu "
+                         "chỉ tìm trong kho cùng ngôn ngữ",
            "depth": EVAL_DEPTH, "rrf_k": RRF_K, "groups": {}}
     for group in assets.groups:
         docs = assets.chunks(group)
-        doc_of = {d["id"]: d["doc_id"] for d in docs}
-        ids = [d["id"] for d in docs]
-        rows = [r for r in assets.queries(group, "triplets_train.jsonl")
-                if any(is_test_doc(doc_of.get(p, "")) for p in r["pos_ids"])]
+        lang_docs = {lang: [d for d in docs if d["lang"] == lang] for lang in LANGS}
+        rows = [r for r in assets.queries(group, "queries_test.jsonl") if r.get("lang") in LANGS]
         if args.retrieval_n and len(rows) > args.retrieval_n:
             rows = random.Random(42).sample(rows, args.retrieval_n)
         log(f"[retrieval] {group}: {len(docs)} chunk, {len(rows)} câu hỏi test")
         t0 = time.perf_counter()
-        bm25 = Bm25([(d["id"], d["text"]) for d in docs])
-        result = {"chunks": len(docs), "queries": len(rows), "bm25_index_s": round(time.perf_counter() - t0, 2),
-                  "models": {}}
+        bm25 = {lang: Bm25([(d["id"], d["text"]) for d in ds]) for lang, ds in lang_docs.items()}
+        result = {"chunks": {lang: len(ds) for lang, ds in lang_docs.items()},
+                  "queries": dict(Counter(r["lang"] for r in rows)),
+                  "bm25_index_s": round(time.perf_counter() - t0, 2), "models": {}}
         t0 = time.perf_counter()
-        lists = {"bm25": [bm25.search(r["query"], EVAL_DEPTH) for r in rows]}
+        lists = {"bm25": [bm25[r["lang"]].search(r["query"], EVAL_DEPTH) for r in rows]}
         result["bm25_ms_per_query"] = round((time.perf_counter() - t0) / max(len(rows), 1) * 1000, 2)
 
         models = ([] if args.skip_base_embed else [BASE]) + [f"bge-m3-ft-{group}"]
@@ -536,12 +592,15 @@ def eval_retrieval(assets: Assets, args) -> dict:
                 return holder["e"]
 
             mat, stats = corpus_vectors(assets, model, docs, factory)
+            row_of = {d["id"]: i for i, d in enumerate(docs)}
+            lang_index = {lang: (mat[[row_of[d["id"]] for d in ds]], [d["id"] for d in ds])
+                          for lang, ds in lang_docs.items()}
             t0 = time.perf_counter()
             qvecs = factory().embed([r["query"] for r in rows])
             stats["query_ms"] = round((time.perf_counter() - t0) / max(len(rows), 1) * 1000, 2)
             stats["vram_peak_gb"] = vram_peak_gb()
             key = "base" if model == BASE else "ft"
-            lists[f"dense_{key}"] = [dense_search(mat, ids, v, EVAL_DEPTH) for v in qvecs]
+            lists[f"dense_{key}"] = [dense_search(*lang_index[r["lang"]], v, EVAL_DEPTH) for r, v in zip(rows, qvecs)]
             lists[f"hybrid_{key}"] = [[d for d, _ in rrf([a, b])][:EVAL_DEPTH]
                                       for a, b in zip(lists[f"dense_{key}"], lists["bm25"])]
             result["models"][model] = stats
@@ -553,11 +612,11 @@ def eval_retrieval(assets: Assets, args) -> dict:
             ranks = [best_rank(rl, r["pos_ids"]) for rl, r in zip(ranked_lists, rows)]
             by_lang = defaultdict(list)
             for r, rank in zip(rows, ranks):
-                by_lang[r.get("lang_pair", "?")].append(rank)
+                by_lang[r["lang"]].append(rank)
             metrics[method] = {"all": rank_metrics(ranks)} | {k: rank_metrics(v) for k, v in sorted(by_lang.items())}
             for i, rank in enumerate(ranks):
                 if len(per_query) <= i:
-                    per_query.append({"qid": rows[i]["qid"], "lang_pair": rows[i].get("lang_pair")})
+                    per_query.append({"qid": rows[i]["qid"], "lang": rows[i]["lang"]})
                 per_query[i][method] = rank
         result["metrics"] = metrics
         result["ranks"] = per_query
@@ -567,8 +626,8 @@ def eval_retrieval(assets: Assets, args) -> dict:
     for g in out["groups"].values():
         for method, m in g["metrics"].items():
             summary[method].append((m["all"]["n"], m["all"]))
-    out["macro_avg"] = {method: {k: mean(m[k] for _, m in vals) for k in ("hit@1", "hit@3", "hit@10", "mrr@10")}
-                        for method, vals in summary.items()}
+    keys = [f"hit@{k}" for k in HIT_KS] + ["mrr@10"]
+    out["macro_avg"] = {method: {k: mean(m[k] for _, m in vals) for k in keys} for method, vals in summary.items()}
     return out
 
 
@@ -629,6 +688,146 @@ class Orchestrator:
                      "tok_per_s": round(len(new) / seconds, 1) if seconds else None,
                      "hit_max_tokens": int(len(new)) >= MAX_TOKENS[task]}
         return THINK.sub("", self.tokenizer.decode(new, skip_special_tokens=True)).strip()
+
+
+def load_tokenizer(path: Path):
+    """Tokenizer của mô hình điều phối: trong repo nếu có, không thì của mô hình gốc ghi trong adapter_config.json."""
+    from transformers import AutoTokenizer
+    if (path / "tokenizer_config.json").exists():
+        return AutoTokenizer.from_pretrained(str(path))
+    return AutoTokenizer.from_pretrained(json.loads((path / "adapter_config.json").read_text())["base_model_name_or_path"])
+
+
+class Ollama:
+    """REST API của Ollama (requests)."""
+
+    def __init__(self, url: str = OLLAMA_URL):
+        self.url = url.rstrip("/")
+
+    def get(self, path: str, timeout: float = 30) -> dict:
+        r = requests.get(self.url + path, timeout=timeout)
+        r.raise_for_status()
+        return r.json()
+
+    def post(self, path: str, body: dict, timeout: float = 600, stream: bool = False):
+        r = requests.post(self.url + path, json=body, timeout=timeout, stream=stream)
+        if r.status_code >= 400:
+            raise RuntimeError(f"Ollama {path}: HTTP {r.status_code} {r.text[:300]}")
+        return r if stream else r.json()
+
+    def version(self) -> str | None:
+        try:
+            return self.get("/api/version", timeout=5).get("version")
+        except requests.RequestException:
+            return None
+
+    def has(self, model: str) -> bool:
+        names = {m["name"] for m in self.get("/api/tags").get("models", [])}
+        return model in names or f"{model}:latest" in names
+
+    def ps(self, model: str) -> dict:
+        for m in self.get("/api/ps").get("models", []):
+            if m["name"] in (model, f"{model}:latest"):
+                size, vram = m.get("size") or 0, m.get("size_vram") or 0
+                return {"size_mb": round(size / 2**20), "vram_mb": round(vram / 2**20),
+                        # dưới 100 nghĩa là một phần mô hình nằm trên CPU: chậm hơn nhiều
+                        "gpu_offload_pct": round(100 * vram / size, 1) if size else None,
+                        "context_length": m.get("context_length")}
+        return {}
+
+    def show(self, model: str) -> dict:
+        d = self.post("/api/show", {"model": model}).get("details", {})
+        return {"family": d.get("family"), "parameter_size": d.get("parameter_size"),
+                "quantization": d.get("quantization_level"), "format": d.get("format")}
+
+
+def ensure_ollama_model(name: str, gguf_repo: str | None, gguf_file: str | None, token: str | None, work: Path,
+                        url: str = OLLAMA_URL) -> Ollama:
+    """Kiểm tra Ollama đang chạy và đã có mô hình `name`; chưa có thì tải file GGUF từ Hugging Face và `ollama create`.
+    Modelfile không có TEMPLATE: prompt được dựng sẵn bằng tokenizer (chế độ raw), giống hệt lúc fine-tune."""
+    client = Ollama(url)
+    if client.version() is None:
+        raise SystemExit(f"không gọi được Ollama ở {url}: cài Ollama và chạy `ollama serve` trước")
+    if client.has(name):
+        return client
+    if not (gguf_repo and gguf_file):
+        raise SystemExit(f"Ollama chưa có mô hình {name}: truyền --gguf-repo và --gguf-file để tự tạo, hoặc tạo bằng "
+                         f"`ollama create {name} -f <Modelfile>`")
+    import subprocess
+    from huggingface_hub import hf_hub_download
+    folder = work / "gguf"
+    log(f"tải {gguf_repo}/{gguf_file}")
+    path = Path(hf_hub_download(gguf_repo, gguf_file, token=token, local_dir=str(folder)))
+    modelfile = folder / f"{name}.Modelfile"
+    modelfile.write_text(f"FROM {path.resolve().as_posix()}\n" + "".join(f'PARAMETER stop "{s}"\n' for s in STOP)
+                         + "PARAMETER temperature 0\n", encoding="utf-8")
+    log(f"ollama create {name}")
+    subprocess.run(["ollama", "create", name, "-f", str(modelfile)], check=True)
+    return client
+
+
+class OllamaOrchestrator:
+    """Mô hình điều phối chạy bằng Ollama (GGUF, kernel llama.cpp): cùng cách chạy với hệ thống thật. Prompt dựng bằng
+    chat template của tokenizer (thinking tắt), gửi qua /api/generate ở chế độ raw, nên giống hệt prompt lúc fine-tune.
+    ROUTE, CHECK ép JSON schema bằng `format` như lúc chạy thật (tắt bằng use_format=False). Sinh tham lam."""
+
+    def __init__(self, client: Ollama, model: str, tokenizer_path: Path, num_ctx: int = NUM_CTX,
+                 use_format: bool = True):
+        self.client, self.model, self.num_ctx, self.use_format = client, model, num_ctx, use_format
+        self.tokenizer = load_tokenizer(tokenizer_path)
+        self.base_model, self.adapter, self.backend = f"ollama:{model}", False, "ollama"
+        log(f"nạp mô hình điều phối trên Ollama: {model}")
+        t0 = time.perf_counter()
+        data = client.post("/api/generate", {"model": model, "keep_alive": "60m", "options": {"num_ctx": num_ctx}})
+        self.load_s = round(time.perf_counter() - t0, 2)
+        self.info = {"ollama_version": client.version(), "load_s": self.load_s,
+                     "load_duration_s": round((data.get("load_duration") or 0) / 1e9, 3), **client.show(model),
+                     "ps": client.ps(model)}
+        if (self.info["ps"].get("gpu_offload_pct") or 0) < 100:
+            log(f"  chú ý: chỉ {self.info['ps'].get('gpu_offload_pct')}% mô hình nằm trên GPU (phần còn lại trên CPU)")
+        self.last: dict = {}
+
+    def chat(self, system: str, user: str, task: str) -> str:
+        prompt = self.tokenizer.apply_chat_template(
+            [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        body = {"model": self.model, "prompt": prompt, "raw": True, "stream": True, "keep_alive": "60m",
+                "options": {"temperature": 0, "seed": 42, "num_ctx": self.num_ctx, "num_predict": MAX_TOKENS[task],
+                            "stop": STOP}}
+        if self.use_format and FORMATS[task]:
+            body["format"] = FORMATS[task]
+        t0 = time.perf_counter()
+        first, parts, final = None, [], {}
+        with self.client.post("/api/generate", body, stream=True) as r:
+            for line in r.iter_lines():
+                if not line:
+                    continue
+                chunk = json.loads(line)
+                if chunk.get("error"):
+                    raise RuntimeError(chunk["error"])
+                if chunk.get("response"):
+                    first = first or time.perf_counter()
+                    parts.append(chunk["response"])
+                if chunk.get("done"):
+                    final = chunk
+        seconds = time.perf_counter() - t0
+        n_prompt, n_new = final.get("prompt_eval_count") or 0, final.get("eval_count") or 0
+        prompt_s, eval_s = (final.get("prompt_eval_duration") or 0) / 1e9, (final.get("eval_duration") or 0) / 1e9
+        self.last = {"seconds": round(seconds, 3), "ttft_s": round((first or time.perf_counter()) - t0, 3),
+                     "prompt_tokens": n_prompt, "new_tokens": n_new,
+                     "tok_per_s": round(n_new / eval_s, 1) if eval_s else None,
+                     "prefill_tok_per_s": round(n_prompt / prompt_s, 1) if prompt_s else None,
+                     "hit_max_tokens": final.get("done_reason") == "length"}
+        return THINK.sub("", "".join(parts)).strip()
+
+
+def make_llm(args, assets: "Assets"):
+    """LLM điều phối theo --llm-backend."""
+    if args.llm_backend == "transformers":
+        return Orchestrator(assets.orchestrator_path, args.device, args.quant)
+    client = ensure_ollama_model(args.ollama_model, args.gguf_repo, args.gguf_file, assets.orch_token, assets.work,
+                                 args.ollama_url)
+    return OllamaOrchestrator(client, args.ollama_model, assets.orchestrator_path, args.num_ctx, not args.no_format)
 
 
 def parse_json(text: str) -> dict | None:
@@ -816,14 +1015,34 @@ def eval_components(assets: Assets, llm: Orchestrator, args) -> dict:
 
 
 # ---------------------------------------------------------------- Tool 2 (chép logic từ data_pipeline tool2.py)
+#
+# Mỗi loại câu hỏi đi theo một chuỗi nguồn; nguồn sau chỉ được gọi khi nguồn trước không đủ đoạn hoặc lỗi:
+#   label        (thuốc: liều, chống chỉ định...) openFDA -> DailyMed -> MedlinePlus Connect -> PubMed -> Europe PMC
+#   pubmed       (hiệu quả, so sánh)              PubMed -> Europe PMC
+#   medlineplus  (dental_out_of_kb)               MedlinePlus Health Topics -> StatPearls -> PubMed -> Europe PMC
+# Vòng truy vấn lại (RETRY) bỏ qua các nguồn đã cho đoạn ở vòng trước, để lấy được bằng chứng mới thay vì đọc lại
+# đúng nguồn cũ. --tool2-mode basic chỉ dùng 3 nguồn cũ (openFDA, PubMed, MedlinePlus) để so sánh.
+# Đoạn đưa vào CHECK / ANSWER giữ nguyên dạng "(Tool2) <tiêu đề>\n<nội dung>" như dữ liệu fine-tune.
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 RXNAV = "https://rxnav.nlm.nih.gov/REST"
 OPENFDA = "https://api.fda.gov/drug/label.json"
 MEDLINEPLUS = "https://wsearch.nlm.nih.gov/ws/query"
-DELAY = {EUTILS: 0.4, RXNAV: 0.06, OPENFDA: 0.25, MEDLINEPLUS: 0.75}
+EUROPEPMC = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
+DAILYMED = "https://dailymed.nlm.nih.gov/dailymed/services/v2"
+MPLUS_CONNECT = "https://connect.medlineplus.gov/service"
+DELAY = {EUTILS: 0.4, RXNAV: 0.06, OPENFDA: 0.25, MEDLINEPLUS: 0.75, EUROPEPMC: 0.1, DAILYMED: 0.25,
+         MPLUS_CONNECT: 0.7}
 TOOL2_PASSAGES = 3
 MIN_ABSTRACT_CHARS = 200
+TOOL2_CHAINS = {
+    "extended": {"label": ["openfda", "dailymed", "medlineplus_connect", "pubmed", "europepmc"],
+                 "pubmed": ["pubmed", "europepmc"],
+                 "medlineplus": ["medlineplus", "statpearls", "pubmed", "europepmc"]},
+    "basic": {"label": ["openfda", "pubmed"], "pubmed": ["pubmed"], "medlineplus": ["medlineplus", "pubmed"]},
+}
+LABEL_SOURCES = {"openfda", "dailymed"}
+LITERATURE_SOURCES = {"pubmed", "europepmc"}
 LABEL_SECTIONS = [
     (("pregnan", "trimester", "lactation", "breastfeed", "breast-feed", "breast feed", "nursing"),
      ("pregnancy", "pregnancy_or_breast_feeding", "use_in_specific_populations", "nursing_mothers", "lactation")),
@@ -842,30 +1061,102 @@ LABEL_SECTIONS = [
     (("monograph", "indication", "used for", "what is", "uses", "patient information", "summary", "classification",
       "mechanism", "pharmacolog"), ("indications_and_usage", "description", "mechanism_of_action")),
 ]
+USES_SECTIONS = LABEL_SECTIONS[-1][1]  # câu hỏi "dùng để làm gì": thêm tóm tắt MedlinePlus Connect
+# Tên mục openFDA -> mã LOINC của section trong SPL XML (DailyMed). Các mã có dấu * đã đối chiếu trên một nhãn thật.
+SECTION_LOINC = {
+    "indications_and_usage": "34067-9",        # *
+    "dosage_and_administration": "34068-7",    # *
+    "contraindications": "34070-3",            # *
+    "warnings": "34071-1",                     # *
+    "precautions": "42232-9",                  # *
+    "pregnancy": "42228-7",                    # *
+    "nursing_mothers": "34080-2",              # *
+    "pediatric_use": "34081-0",                # *
+    "adverse_reactions": "34084-4",            # *
+    "overdosage": "34088-5",                   # *
+    "description": "34089-3",                  # *
+    "warnings_and_cautions": "43685-7",
+    "boxed_warning": "34066-1",
+    "drug_interactions": "34073-7",
+    "lactation": "77290-5",
+    "use_in_specific_populations": "43684-0",
+    "geriatric_use": "34082-8",
+    "mechanism_of_action": "43679-0",
+    "do_not_use": "50570-1",
+    "pregnancy_or_breast_feeding": "53414-9",
+}
+HL7 = "{urn:hl7-org:v3}"
 EFFICACY = ("effective", "efficacy", "effectiveness", "versus", " vs ", "compared", "comparison", "better than",
             "superior", "trial", "outcome")
 ORAL_ROUTES = {"ORAL", "DENTAL", "BUCCAL", "PERIODONTAL", "SUBGINGIVAL", "ORAL MUCOSAL", "SUBLINGUAL", "INFILTRATION"}
 DENTAL_FORMS = ("rinse", "mouthwash", "mouth wash", "gel", "varnish", "toothpaste", "dentifrice", "lozenge", "dental")
+ORAL_TITLE_WORDS = ("RINSE", "MOUTHWASH", "ORAL", "DENTAL", "GEL", "VARNISH", "TOOTHPASTE", "DENTIFRICE", "LOZENGE",
+                    "PASTE", "TABLET", "CAPSULE", "INJECTION")
 STOPWORDS = set("""a an and or of in on at to for with without by from after before during the is are be can do does
 how what when which who why use used using effect effects side safety safe dental dentistry oral mouth tooth teeth
 gum gums patient patients children child adult adults pregnancy pregnant dose dosage risk treatment therapy drug drugs
 information summary profile percent mg ml day daily first second third trimester warnings warning""".split())
 GENERIC = set("""management manage treat treated treating causes cause symptoms signs prevention prevent interval
 replacement duration long time versus compared comparison options procedure care home""".split())
+# Từ hỏi / từ nối / từ chung chung trong query_en: PubMed AND mọi từ, nên câu hỏi nguyên văn thường ra 0 kết quả
+# ("is the" còn bị hiểu là tên tác giả "The, Is"[Author]).
+QUESTION_WORDS = set("""a an the not no also just between among after before during over under per and or of in on at
+to for with without by from about into than as is are was were be been being do does did can could should would will
+may might must what which who whom whose when where why how it its this that these those there their they them my me
+i you your we our he she his her if whether any some much many more most often usually commonly really best good
+better according current currently recent latest e g eg etc vs versus""".split())
+EVIDENCE_NOISE = set("""effective efficacy effectiveness effect effects compared comparison compare superior trial
+trials outcome outcomes evidence study studies clinical guideline guidelines recommendation recommendations recommended
+applied apply use used using works work helpful""".split())
+SEARCH_TERMS = 7  # số từ khóa tối đa ghép AND cho PubMed / Europe PMC / StatPearls
+
+# ---- lọc độ tin cậy
+# Nhãn thuốc: chỉ dùng nhãn người (không thú y) của thuốc có số đăng ký FDA (NDA/ANDA/BLA) hoặc theo chuyên luận OTC
+# (M###, part###). Nhãn vi lượng đồng căn / "unapproved drug" không có số đăng ký nên bị loại.
+APPROVED_APP = re.compile(r"^(NDA|ANDA|BLA)\d", re.I)
+MONOGRAPH_APP = re.compile(r"^(M\d|part\d)", re.I)
+HUMAN_LABEL_CODES = {"34391-3", "34390-5"}  # HUMAN PRESCRIPTION DRUG LABEL, HUMAN OTC DRUG LABEL
+# Bài báo: bỏ preprint, bài đã rút / thông báo rút, thư, xã luận, bình luận; ưu tiên tổng quan hệ thống, phân tích
+# gộp, hướng dẫn, rồi thử nghiệm ngẫu nhiên có đối chứng trong EVIDENCE_YEARS năm gần nhất; không có mới nới rộng.
+EVIDENCE_YEARS = 10
+# "retraction of publication"[pt] không có trong chỉ mục tìm kiếm của PubMed (đã thử): thông báo rút bài bị loại ở
+# bước kiểm tra loại bài sau efetch (BAD_PUB_TYPES) và thường không có abstract.
+PUBMED_EXCLUDE = 'NOT preprint[pt] NOT "retracted publication"[pt] NOT letter[pt] NOT editorial[pt] NOT comment[pt]'
+PUBMED_TIERS = [  # (mức bằng chứng, bộ lọc loại bài, chỉ lấy EVIDENCE_YEARS năm gần nhất)
+    ("review_guideline", "(systematic review[pt] OR meta-analysis[pt] OR practice guideline[pt] OR guideline[pt])",
+     True),
+    ("rct", "randomized controlled trial[pt]", True),
+    ("other", "", False),
+]
+EPMC_EXCLUDE = ('AND NOT SRC:PPR AND NOT PUB_TYPE:"retracted publication" AND NOT PUB_TYPE:"retraction of publication" '
+                'AND NOT PUB_TYPE:"letter" AND NOT PUB_TYPE:"editorial" AND NOT PUB_TYPE:"comment"')
+EPMC_TIERS = [
+    ("review_guideline", '(PUB_TYPE:"systematic-review" OR PUB_TYPE:"Meta-Analysis" OR PUB_TYPE:"Practice Guideline" '
+                         'OR PUB_TYPE:"Guideline")', True),
+    ("rct", 'PUB_TYPE:"Randomized Controlled Trial"', True),
+    ("other", "", False),
+]
+BAD_PUB_TYPES = {"preprint", "retracted publication", "retraction of publication", "letter", "editorial", "comment"}
 
 
 class Tool2:
-    """openFDA (qua RxNorm) cho câu hỏi về thuốc, PubMed cho câu hỏi hiệu quả / không rõ hoạt chất, MedlinePlus cho
-    câu nha khoa ngoài 5 nhóm. Phản hồi API được cache theo URL + tham số."""
+    """API y khoa mở theo chuỗi nguồn (TOOL2_CHAINS). Phản hồi API được cache theo URL + tham số."""
 
-    def __init__(self, cache_dir: Path):
-        self.cache_dir = cache_dir
+    def __init__(self, cache_dir: Path, mode: str = "extended"):
+        self.cache_dir, self.mode = cache_dir, mode
+        self.chains = TOOL2_CHAINS[mode]
         self.session = requests.Session()
         self.session.headers["User-Agent"] = "dental-agentic-rag-benchmark/1.0"
         self.session.mount("https://", HTTPAdapter(max_retries=Retry(total=4, backoff_factor=2,
                                                                      status_forcelist=[429, 500, 502, 503, 504],
                                                                      allowed_methods=["GET"])))
+        # E-utilities: thử lại ít (1 lần) để lỗi 5xx chuyển nhanh sang nguồn kế tiếp thay vì chờ ~30 s mỗi lệnh gọi
+        self.session.mount(EUTILS, HTTPAdapter(max_retries=Retry(total=1, backoff_factor=1,
+                                                                 status_forcelist=[429, 500, 502, 503, 504],
+                                                                 allowed_methods=["GET"])))
         self._last: dict[str, float] = {}
+
+    # ------------------------------------------------ HTTP + cache
 
     def _get(self, base: str, path: str = "", **params) -> str | None:
         url = base + path
@@ -889,6 +1180,8 @@ class Tool2:
         body = self._get(base, path, **params)
         return json.loads(body) if body else {}
 
+    # ------------------------------------------------ lập kế hoạch và chạy chuỗi nguồn
+
     @staticmethod
     def label_sections(query_en: str) -> list[tuple[str, ...]]:
         q = f" {query_en.lower()} "
@@ -903,20 +1196,72 @@ class Tool2:
             return "pubmed"
         return "label"
 
-    def fetch(self, query_en: str, scope: str | None = None) -> dict:
-        source, drug, hits = self.plan(query_en, scope), None, []
-        if source == "label":
-            drug = self.ingredient(query_en)
-            hits = self.label(drug, self.label_sections(query_en), query_en) if drug else []
-            if not hits:
-                source = "pubmed"
-        if source == "medlineplus":
-            hits = self.medlineplus(query_en)
-            if len(hits) < TOOL2_PASSAGES:
-                hits += self.pubmed(query_en, TOOL2_PASSAGES - len(hits))
-        if source == "pubmed":
-            hits = self.pubmed(query_en, TOOL2_PASSAGES)
-        return {"source": source, "drug": drug, "passages": hits[:TOOL2_PASSAGES]}
+    def fetch(self, query_en: str, scope: str | None = None, used=()) -> dict:
+        """Chạy chuỗi nguồn của loại câu hỏi đến khi đủ TOOL2_PASSAGES đoạn. `used`: các nguồn đã cho đoạn ở vòng
+        trước (RETRY) thì bỏ qua; bỏ qua hết mà không được đoạn nào thì cho phép dùng lại."""
+        plan = self.plan(query_en, scope)
+        intents = self.label_sections(query_en)
+        state = {"drug": None, "rxcui": None, "resolved": False}
+        result = {"source": plan, "mode": self.mode, "drug": None, "tried": [], "sources": [], "errors": {},
+                  "passages": []}
+        for allow_used in (False, True):
+            if allow_used and (result["passages"] or not set(used) & set(self.chains[plan])):
+                break
+            for src in self.chains[plan]:
+                if len(result["passages"]) >= TOOL2_PASSAGES:
+                    break
+                if (src in used and not allow_used) or src in result["tried"] \
+                        or not self._should_call(src, plan, intents, result):
+                    continue
+                result["tried"].append(src)
+                try:
+                    hits = self._call(src, query_en, intents, state, TOOL2_PASSAGES - len(result["passages"]))
+                except Exception as e:  # noqa: BLE001  một nguồn lỗi: ghi lại, chuyển sang nguồn kế tiếp
+                    result["errors"][src] = f"{type(e).__name__}: {e}"[:300]
+                    continue
+                seen = {p["id"] for p in result["passages"]}
+                hits = [h for h in hits if h["id"] not in seen]
+                if hits:
+                    result["passages"] += hits
+                    result["sources"].append(src)
+        result["drug"] = state["drug"]
+        result["passages"] = result["passages"][:TOOL2_PASSAGES]
+        return result
+
+    @staticmethod
+    def _should_call(src: str, plan: str, intents: list, result: dict) -> bool:
+        got = set(result["sources"])
+        if plan == "label" and src in LITERATURE_SOURCES and got & LABEL_SOURCES:
+            return False                          # câu về thuốc: chỉ tìm bài báo khi không lấy được nhãn
+        if src == "dailymed":                     # nhãn dự phòng: chỉ khi openFDA không cho đoạn nào
+            return not got & LABEL_SOURCES
+        if src == "europepmc":                    # dự phòng của PubMed
+            return "pubmed" not in got
+        if src == "medlineplus_connect":          # tóm tắt cho người bệnh: câu hỏi "dùng để làm gì" hoặc không có nhãn
+            return USES_SECTIONS in intents or not got & LABEL_SOURCES
+        return True
+
+    def _call(self, src: str, query_en: str, intents: list, state: dict, k: int) -> list[dict]:
+        if src in ("openfda", "dailymed", "medlineplus_connect") and not state["resolved"]:
+            state["resolved"] = True
+            state["drug"], state["rxcui"] = self.resolve_drug(query_en)
+        if src == "openfda":
+            return self.label(state["drug"], intents, query_en) if state["drug"] else []
+        if src == "dailymed":
+            return self.dailymed(state["drug"], intents, query_en) if state["drug"] else []
+        if src == "medlineplus_connect":
+            return self.medlineplus_connect(state["rxcui"], query_en) if state["rxcui"] else []
+        if src == "pubmed":
+            return self.pubmed(query_en, k)
+        if src == "europepmc":
+            return self.europepmc(query_en, k)
+        if src == "statpearls":
+            return self.statpearls(query_en, k)
+        if src == "medlineplus":
+            return self.medlineplus(query_en)
+        raise ValueError(f"nguồn không biết: {src}")
+
+    # ------------------------------------------------ RxNorm: tên thuốc -> hoạt chất (+ RxCUI)
 
     @staticmethod
     def _words(text: str) -> list[str]:
@@ -928,18 +1273,22 @@ class Tool2:
         return bool(toks) and all(any(w == t or (len(t) >= 5 and (w.startswith(t) or t.startswith(w)) and len(w) >= 5)
                                       for w in words) for t in toks)
 
-    def _ingredients(self, rxcui: str) -> list[str]:
+    def _ingredients(self, rxcui: str) -> list[tuple[str, str]]:
         data = self._json(RXNAV, f"/rxcui/{rxcui}/related.json", tty="IN MIN")
         groups = (data.get("relatedGroup") or {}).get("conceptGroup") or []
-        names = [p["name"] for g in groups for p in g.get("conceptProperties") or []]
-        return sorted(set(names), key=lambda n: (-len(self._words(n)), n))
+        pairs = {p["name"]: p["rxcui"] for g in groups for p in g.get("conceptProperties") or []}
+        return sorted(pairs.items(), key=lambda x: (-len(self._words(x[0])), x[0]))
 
     def ingredient(self, query_en: str) -> str | None:
+        return self.resolve_drug(query_en)[0]
+
+    def resolve_drug(self, query_en: str, spell_checked: bool = False) -> tuple[str | None, str | None]:
+        """(hoạt chất hoặc "brand:<tên>", RxCUI). Không ra thì sửa chính tả tên thuốc bằng RxNav rồi thử lại một lần."""
         words = self._words(query_en)
         data = self._json(RXNAV, "/approximateTerm.json", term=query_en, maxEntries=5, option=1)
         for c in (data.get("approximateGroup") or {}).get("candidate") or []:
             if c.get("name") and self._covered(c["name"], words):
-                found = [n for n in self._ingredients(c["rxcui"]) if self._covered(n, words)]
+                found = [p for p in self._ingredients(c["rxcui"]) if self._covered(p[0], words)]
                 if found:
                     return found[0]
         content = [w for w in words if w not in STOPWORDS and len(w) >= 4 and not w.isdigit()]
@@ -947,13 +1296,24 @@ class Tool2:
             ids = (self._json(RXNAV, "/rxcui.json", name=term, search=2).get("idGroup") or {}).get("rxnormId")
             if not ids:
                 continue
-            covered = [n for n in self._ingredients(ids[0]) if self._covered(n, words)]
+            covered = [p for p in self._ingredients(ids[0]) if self._covered(p[0], words)]
             if covered:
                 return covered[0]
             props = self._json(RXNAV, f"/rxcui/{ids[0]}/properties.json").get("properties") or {}
             if props.get("tty") == "BN":
-                return f"brand:{term}"
-        return None
+                return f"brand:{term}", ids[0]
+        if not spell_checked:
+            fixed = query_en
+            for w in [w for w in content if len(w) >= 5 and w not in GENERIC][:4]:
+                sugg = (self._json(RXNAV, "/spellingsuggestions.json", name=w).get("suggestionGroup") or {})
+                options = (sugg.get("suggestionList") or {}).get("suggestion") or []
+                if options and options[0].lower() != w:
+                    fixed = re.sub(rf"\b{re.escape(w)}\b", options[0].lower(), fixed, flags=re.I)
+            if fixed != query_en:
+                return self.resolve_drug(fixed, spell_checked=True)
+        return None, None
+
+    # ------------------------------------------------ nhãn thuốc: openFDA, DailyMed, MedlinePlus Connect
 
     @staticmethod
     def _label_score(lab: dict, intents: list, n_drugs: int, query_en: str) -> float:
@@ -965,11 +1325,27 @@ class Tool2:
         score += 1 * ("HUMAN PRESCRIPTION DRUG" in (fda.get("product_type") or []))
         score += 2 * any(f in q and f in names for f in DENTAL_FORMS)
         score -= 5 * max(0, len(fda.get("substance_name") or []) - n_drugs)
+        score += 1 * bool(APPROVED_APP.match(Tool2._app_number(lab)))  # thuốc được FDA duyệt riêng > chuyên luận OTC
         return score
+
+    @staticmethod
+    def _app_number(lab: dict) -> str:
+        return ((lab.get("openfda") or {}).get("application_number") or [""])[0]
+
+    @classmethod
+    def _approval(cls, lab: dict) -> str | None:
+        """"approved" (NDA/ANDA/BLA), "otc_monograph" (M###, part###) hoặc None (không số đăng ký: vi lượng đồng
+        căn, thuốc chưa được phê duyệt...)."""
+        app = cls._app_number(lab)
+        return "approved" if APPROVED_APP.match(app) else "otc_monograph" if MONOGRAPH_APP.match(app) else None
+
+    @staticmethod
+    def _drug_parts(drug: str) -> list[str]:
+        return [p.strip() for p in drug.removeprefix("brand:").split("/")]
 
     def label(self, drug: str, intents: list, query_en: str) -> list[dict]:
         results = []
-        parts = [p.strip() for p in drug.removeprefix("brand:").split("/")]
+        parts = self._drug_parts(drug)
         if drug.startswith("brand:"):
             searches = [f'openfda.brand_name:"{parts[0]}"']
         else:
@@ -979,7 +1355,7 @@ class Tool2:
             params = {"search": search, "limit": 25}
             if os.getenv("OPENFDA_API_KEY"):
                 params["api_key"] = os.getenv("OPENFDA_API_KEY")
-            results = self._json(OPENFDA, **params).get("results") or []
+            results = [lab for lab in self._json(OPENFDA, **params).get("results") or [] if self._approval(lab)]
             if results:
                 break
         n_drugs = 1 if drug.startswith("brand:") else len(parts)
@@ -996,36 +1372,217 @@ class Tool2:
                 text = re.sub(r"\s+", " ", " ".join(best[sec])).strip()
                 title = f"{product}{f' ({route})' if route else ''} — {sec.replace('_', ' ').capitalize()}"
                 out.append({"id": f"openfda-{best.get('set_id') or best.get('id')}#{sec}", "src": "openfda",
-                            "section": sec, "text": f"{title}\n{text}"})
+                            "section": sec, "text": f"{title}\n{text}",
+                            "meta": {"approval": self._approval(best), "application": self._app_number(best),
+                                     "label_date": best.get("effective_time")}})
         return out[:TOOL2_PASSAGES]
 
-    def pubmed(self, query_en: str, k: int) -> list[dict]:
-        if k <= 0:
+    @staticmethod
+    def _dailymed_score(title: str, n_drugs: int, query_en: str) -> float:
+        t, q = title.upper(), query_en.lower()
+        inner = re.search(r"\(([^)]*)\)", t)
+        n_inner = len([x for x in re.split(r",| AND ", inner.group(1)) if x.strip()]) if inner else n_drugs
+        score = 2 * any(w in t for w in ORAL_TITLE_WORDS)
+        score += 2 * any(f in q and f.upper() in t for f in DENTAL_FORMS)
+        score -= 5 * max(0, n_inner - n_drugs)
+        score -= 3 * any(w in t for w in ("TOPICAL", "SKIN", "SCRUB", "WIPE", "CLOTH", "FEMININE", "HAND"))
+        return score
+
+    def dailymed(self, drug: str, intents: list, query_en: str) -> list[dict]:
+        """DailyMed: tìm SPL theo tên, chọn nhãn hợp nhất với dạng dùng trong miệng, đọc section theo mã LOINC."""
+        parts = self._drug_parts(drug)
+        listing = self._json(DAILYMED, "/spls.json", drug_name=" ".join(parts), pagesize=25).get("data") or []
+        ranked = sorted(listing, key=lambda s: -self._dailymed_score(s.get("title", ""), len(parts), query_en))
+        for spl in ranked[:3]:  # tối đa 3 nhãn: nhãn bị loại hoặc thiếu mục được hỏi thì thử nhãn kế
+            body = self._get(DAILYMED, f"/spls/{spl['setid']}.xml")
+            if not body:
+                continue
+            root = ET.fromstring(body.encode("utf-8"))
+            approval = self._spl_approval(root)
+            if not approval:
+                continue
+            sections = {}
+            for sec in root.iter(f"{HL7}section"):
+                code = sec.find(f"{HL7}code")
+                if code is not None and code.get("code") not in sections:
+                    sections[code.get("code")] = re.sub(r"\s+", " ", " ".join(sec.itertext())).strip()
+            product = re.sub(r"\s*\[[^\]]*\]\s*$", "", spl.get("title", drug)).strip()
+            out = []
+            for wanted in intents:
+                sec = next((s for s in wanted if sections.get(SECTION_LOINC.get(s, ""))), None)
+                if sec and all(p["section"] != sec for p in out):
+                    title = f"{product} — {sec.replace('_', ' ').capitalize()}"
+                    out.append({"id": f"dailymed-{spl['setid']}#{sec}", "src": "dailymed", "section": sec,
+                                "text": f"{title}\n{sections[SECTION_LOINC[sec]]}",
+                                "meta": {"approval": approval[0], "application": approval[1]}})
+            if out:
+                return out[:TOOL2_PASSAGES]
+        return []
+
+    @staticmethod
+    def _spl_approval(root) -> tuple[str, str] | None:
+        """(mức phê duyệt, loại hồ sơ) của SPL; None nếu không phải nhãn thuốc cho người (vd. thuốc thú y) hoặc thuốc
+        chưa được phê duyệt / vi lượng đồng căn / không ghi loại hồ sơ."""
+        doc = root.find(f"{HL7}code")
+        if doc is None or doc.get("code") not in HUMAN_LABEL_CODES:
+            return None
+        kinds = [(c.get("displayName") or "") for a in root.iter(f"{HL7}approval") for c in a.findall(f"{HL7}code")]
+        if not kinds or any(w in k.lower() for k in kinds for w in ("unapproved", "homeopathic", "export only")):
+            return None
+        kind = kinds[0]
+        if re.match(r"^(NDA|ANDA|BLA)", kind, re.I):
+            return "approved", kind
+        if "monograph" in kind.lower():
+            return "otc_monograph", kind
+        return None
+
+    def medlineplus_connect(self, rxcui: str, query_en: str) -> list[dict]:
+        """MedlinePlus Connect: tóm tắt thuốc viết cho người bệnh theo RxCUI; chọn mục khớp dạng thuốc trong câu hỏi
+        (vd. "mouth rinse" thay vì "topical")."""
+        data = self._json(MPLUS_CONNECT, **{"mainSearchCriteria.v.cs": "2.16.840.1.113883.6.88",
+                                             "mainSearchCriteria.v.c": rxcui,
+                                             "knowledgeResponseType": "application/json",
+                                             "informationRecipient.languageCode.c": "en"})
+        entries = (data.get("feed") or {}).get("entry") or []
+        words = set(self._words(query_en)) | {"mouth", "oral", "dental"}
+        best = max(entries, key=lambda e: len(set(self._words((e.get("title") or {}).get("_value", ""))) & words),
+                   default=None)
+        if not best:
             return []
+        title = (best.get("title") or {}).get("_value", "")
+        summary = self._plain((best.get("summary") or {}).get("_value", ""))
+        link = ((best.get("link") or [{}])[0].get("href") or "").split("?")[0]
+        return [{"id": f"medlineplus-connect-{link or rxcui}", "src": "medlineplus_connect",
+                 "text": f"{title}\n{summary}".strip()}] if summary else []
+
+    # ------------------------------------------------ bài báo: PubMed, StatPearls, Europe PMC
+
+    @staticmethod
+    def search_terms(query_en: str) -> list[str]:
+        """Từ khóa cho PubMed / Europe PMC: bỏ dấu câu, ngoặc, từ hỏi và từ chung chung, giữ thứ tự, tối đa
+        SEARCH_TERMS từ. Chỉ còn từ chung chung thì giữ lại chúng."""
+        words = list(dict.fromkeys(w.strip("-") for w in Tool2._words(query_en)))
+        words = [w for w in words if len(w) > 1 and w not in QUESTION_WORDS]
+        core = [w for w in words if w not in EVIDENCE_NOISE]
+        return (core or words)[:SEARCH_TERMS]
+
+    def _eutils_common(self) -> dict:
         common = {"tool": "dental-agentic-rag"}
         if os.getenv("CONTACT_EMAIL"):
             common["email"] = os.getenv("CONTACT_EMAIL")
         if os.getenv("NCBI_API_KEY"):
             common["api_key"] = os.getenv("NCBI_API_KEY")
-        ids = []
-        for t in (query_en, " ".join(query_en.split()[:4])):
-            data = self._json(EUTILS, "/esearch.fcgi", db="pubmed", term=f"({t}) AND hasabstract[text]", retmax=k,
-                              sort="relevance", retmode="json", **common)
-            ids = (data.get("esearchresult") or {}).get("idlist") or []
-            if ids:
-                break
-        if not ids:
+        return common
+
+    @staticmethod
+    def _recent_years() -> tuple[int, int]:
+        year = datetime.now().year
+        return year - EVIDENCE_YEARS, year
+
+    def _pubmed_ids(self, terms: list[str], k: int, base: str, tiers: list) -> dict[str, str]:
+        """PMID -> mức bằng chứng, lấy lần lượt theo tầng (tổng quan/hướng dẫn -> RCT -> còn lại) đến khi đủ k bài.
+        Hai tầng đầu chỉ AND các từ khóa, tầng cuối thử AND rồi OR."""
+        common = self._eutils_common()
+        start, end = self._recent_years()
+        ids: dict[str, str] = {}
+        for i, (level, pt_filter, recent) in enumerate(tiers):
+            # dấu cách = AND trong PubMed nhưng vẫn để PubMed nhận cụm từ ("dry socket" -> MeSH)
+            queries = [" ".join(terms)] + ([" OR ".join(terms)] if i == len(tiers) - 1 and len(terms) > 1 else [])
+            for t in queries:
+                if len(ids) >= k:
+                    return ids
+                term = f"({t}) AND {base}" + (f" AND {pt_filter}" if pt_filter else "") + f" {PUBMED_EXCLUDE}"
+                dates = {"datetype": "pdat", "mindate": str(start), "maxdate": str(end)} if recent else {}
+                data = self._json(EUTILS, "/esearch.fcgi", db="pubmed", term=term, retmax=k, sort="relevance",
+                                  retmode="json", **dates, **common)
+                for pmid in (data.get("esearchresult") or {}).get("idlist") or []:
+                    ids.setdefault(pmid, level)
+                if ids and i == len(tiers) - 1:
+                    break  # tầng cuối: AND đã ra bài thì không nới sang OR
+        return ids
+
+    def _pubmed_search(self, query_en: str, k: int, base: str, tiers: list) -> list[dict]:
+        """esearch theo tầng + efetch. Đọc cả PubmedArticle và PubmedBookArticle (StatPearls). Sau khi tải còn kiểm tra
+        lại loại bài (bỏ preprint, bài đã rút, thư, xã luận) và bỏ chương StatPearls đã lưu trữ (Archived)."""
+        terms = self.search_terms(query_en)
+        if not terms or k <= 0:
             return []
-        root = ET.fromstring(self._get(EUTILS, "/efetch.fcgi", db="pubmed", id=",".join(ids), retmode="xml", **common))
+        levels = self._pubmed_ids(terms, k, base, tiers)
+        if not levels:
+            return []
+        body = self._get(EUTILS, "/efetch.fcgi", db="pubmed", id=",".join(levels), retmode="xml",
+                         **self._eutils_common())
+        if not body:
+            return []
         out = []
-        for art in root.iter("PubmedArticle"):
+        for art in ET.fromstring(body.encode("utf-8")):
+            if art.tag not in ("PubmedArticle", "PubmedBookArticle"):
+                continue
+            pmid = art.findtext(".//PMID")
             node = art.find(".//ArticleTitle")
-            title = "".join(node.itertext()) if node is not None else ""
-            abstract = " ".join("".join(a.itertext()) for a in art.iter("AbstractText")).strip()
+            title = "".join(node.itertext()).strip() if node is not None else ""
+            abstract = re.sub(r"\s+", " ", " ".join("".join(a.itertext()) for a in art.iter("AbstractText"))).strip()
+            pub_types = [(t.text or "").strip() for t in art.iter("PublicationType")]
+            book = art.find(".//BookTitle")
+            src = "pubmed" if book is None else (book.get("book") or "book")
+            if {t.lower() for t in pub_types} & BAD_PUB_TYPES or "(archived)" in title.lower():
+                continue
             if len(abstract) >= MIN_ABSTRACT_CHARS:
-                out.append({"id": f"pubmed-{art.findtext('.//PMID')}", "src": "pubmed",
-                            "text": f"{title}\n{abstract}".strip()})
-        return out
+                year = art.findtext(".//PubDate/Year") or art.findtext(".//ArticleDate/Year") \
+                    or art.findtext(".//ContributionDate/Year")
+                out.append({"id": f"pubmed-{pmid}", "src": src, "text": f"{title}\n{abstract}".strip(),
+                            "meta": {"level": levels.get(pmid, "other") if book is None else "textbook",
+                                     "year": int(year) if year and year.isdigit() else None,
+                                     "pub_types": pub_types}})
+        order = list(levels)
+        return sorted(out, key=lambda h: order.index(h["id"].removeprefix("pubmed-"))
+                      if h["id"].removeprefix("pubmed-") in order else len(order))
+
+    def pubmed(self, query_en: str, k: int) -> list[dict]:
+        return self._pubmed_search(query_en, k, "hasabstract", PUBMED_TIERS)
+
+    def statpearls(self, query_en: str, k: int) -> list[dict]:
+        """Chương StatPearls (NCBI Bookshelf) qua PubMed: bài tổng quan lâm sàng cho chủ đề ngoài 5 nhóm bệnh."""
+        return self._pubmed_search(query_en, min(k, 2), "statpearls[book]", [("textbook", "", False)])
+
+    def europepmc(self, query_en: str, k: int) -> list[dict]:
+        """Europe PMC REST (resultType=core có sẵn abstract), cùng các tầng mức bằng chứng và bộ lọc như PubMed. id giữ
+        dạng pubmed-<PMID> khi bài có PMID, để trùng id với kết quả PubMed của cùng bài."""
+        terms = self.search_terms(query_en)
+        if not terms or k <= 0:
+            return []
+        start, end = self._recent_years()
+        out, seen = [], set()
+        for i, (level, pt_filter, recent) in enumerate(EPMC_TIERS):
+            queries = [" ".join(terms)] + ([" OR ".join(terms)] if i == len(EPMC_TIERS) - 1 and len(terms) > 1
+                                           else [])
+            for t in queries:
+                if len(out) >= k:
+                    return out[:k]
+                query = f"({t}) AND HAS_ABSTRACT:y AND LANG:eng {EPMC_EXCLUDE}" \
+                    + (f" AND {pt_filter}" if pt_filter else "") \
+                    + (f" AND FIRST_PDATE:[{start}-01-01 TO {end}-12-31]" if recent else "")
+                data = self._json(EUROPEPMC, query=query, resultType="core", format="json", pageSize=k * 2)
+                found = 0
+                for r in (data.get("resultList") or {}).get("result") or []:
+                    pub_types = ((r.get("pubTypeList") or {}).get("pubType")) or []
+                    if r.get("source") == "PPR" or {t.lower() for t in pub_types} & BAD_PUB_TYPES:
+                        continue
+                    abstract = self._plain(r.get("abstractText") or "")
+                    rid = f"pubmed-{r['pmid']}" if r.get("pmid") else f"europepmc-{r.get('source')}-{r.get('id')}"
+                    if len(abstract) >= MIN_ABSTRACT_CHARS and rid not in seen:
+                        seen.add(rid)
+                        found += 1
+                        year = r.get("pubYear")
+                        out.append({"id": rid, "src": "europepmc",
+                                    "text": f"{self._plain(r.get('title') or '')}\n{abstract}".strip(),
+                                    "meta": {"level": level, "year": int(year) if str(year).isdigit() else None,
+                                             "pub_types": pub_types}})
+                if found and i == len(EPMC_TIERS) - 1:
+                    break
+        return out[:k]
+
+    # ------------------------------------------------ MedlinePlus Health Topics
 
     @staticmethod
     def _plain(markup: str) -> str:
@@ -1058,8 +1615,9 @@ class Tool2:
 # ---------------------------------------------------------------- pipeline end-to-end
 
 class Retriever:
-    """Tool 1: mỗi nhóm 3 danh sách (vector câu tiếng Việt, vector câu tiếng Anh, BM25 cả hai câu) gộp bằng RRF; nhiều
-    nhóm thì lấy xen kẽ kết quả từng nhóm cho đủ top_k. Mô hình nhúng của nhóm nạp khi cần, giữ tối đa `keep` mô hình."""
+    """Tool 1, tách ngôn ngữ: query_vi tìm trên đoạn tiếng Việt, query_en trên đoạn tiếng Anh; mỗi ngôn ngữ một danh
+    sách vector và một danh sách BM25, cả 4 danh sách gộp bằng RRF. Nhiều nhóm thì lấy xen kẽ kết quả từng nhóm cho đủ
+    top_k. Mô hình nhúng của nhóm nạp khi cần, giữ tối đa `keep` mô hình."""
 
     def __init__(self, assets: Assets, device: str, top_k: int = TOOL1_TOP_K, keep: int = 1, use_ft: bool = True):
         self.assets, self.device, self.top_k, self.keep, self.use_ft = assets, device, top_k, keep, use_ft
@@ -1103,8 +1661,13 @@ class Retriever:
             mat, _ = corpus_vectors(self.assets, model, docs, factory)
             holder.clear()
             free_gpu()
-            self._groups[group] = {"docs": {d["id"]: d for d in docs}, "ids": [d["id"] for d in docs], "mat": mat,
-                                   "bm25": Bm25([(d["id"], d["text"]) for d in docs]), "model": model}
+            langs = {}
+            for lang in LANGS:
+                rows = [i for i, d in enumerate(docs) if d["lang"] == lang]
+                if rows:
+                    langs[lang] = {"ids": [docs[i]["id"] for i in rows], "mat": mat[rows],
+                                   "bm25": Bm25([(docs[i]["id"], docs[i]["text"]) for i in rows])}
+            self._groups[group] = {"docs": {d["id"]: d for d in docs}, "langs": langs, "model": model}
         return self._groups[group]
 
     def prepare(self, encode_device: str):
@@ -1113,25 +1676,30 @@ class Retriever:
         for g in self.groups:
             self._group(g, encode_device)
 
-    def search(self, groups: list[str], query_vi: str, query_en: str) -> list[dict]:
+    def search(self, groups: list[str], query_vi: str, query_en: str, k: int | None = None) -> list[dict]:
+        top_k = k or self.top_k
         self.last_load_s = 0.0
-        queries = list(dict.fromkeys(q for q in (query_vi, query_en) if q))
+        by_lang = {lang: q for lang, q in (("vi", query_vi), ("en", query_en or query_vi)) if q}
         per_group = []
         for g in groups:
             idx = self._group(g)
-            vecs = self._embedder(idx["model"]).embed(queries)
-            lists = [dense_search(idx["mat"], idx["ids"], v, CANDIDATES) for v in vecs]
-            lists.append(idx["bm25"].search(" ".join(queries), CANDIDATES))
+            langs = [lang for lang in by_lang if lang in idx["langs"]]
+            vecs = self._embedder(idx["model"]).embed([by_lang[lang] for lang in langs])
+            lists = []
+            for lang, v in zip(langs, vecs):
+                sub = idx["langs"][lang]
+                lists.append(dense_search(sub["mat"], sub["ids"], v, CANDIDATES))
+                lists.append(sub["bm25"].search(by_lang[lang], CANDIDATES))
             per_group.append((g, rrf(lists)))
         picked, seen = [], set()
         for i in range(max((len(f) for _, f in per_group), default=0)):
             for g, fused in per_group:
-                if i < len(fused) and fused[i][0] not in seen and len(picked) < self.top_k:
+                if i < len(fused) and fused[i][0] not in seen and len(picked) < top_k:
                     seen.add(fused[i][0])
                     d = self._groups[g]["docs"][fused[i][0]]
-                    picked.append({"id": d["id"], "tool": "tool1", "group": g, "src": d["source"], "title": d["title"],
-                                   "url": d["url"], "text": trim(d["text"])})
-            if len(picked) >= self.top_k:
+                    picked.append({"id": d["id"], "tool": "tool1", "group": g, "lang": d["lang"], "src": d["source"],
+                                   "title": d["title"], "url": d["url"], "text": trim(d["text"])})
+            if len(picked) >= top_k:
                 break
         return picked
 
@@ -1173,8 +1741,9 @@ def post_check(answer: str, used: list[dict], question: str) -> tuple[str, list[
 
 class Pipeline:
     def __init__(self, llm: Orchestrator, retriever: Retriever, tool2: Tool2 | None, systems: dict[str, str],
-                 verbose: bool = False):
+                 verbose: bool = False, final_k: int = FINAL_K):
         self.llm, self.retriever, self.tool2, self.systems, self.verbose = llm, retriever, tool2, systems, verbose
+        self.final_k = final_k
 
     def _say(self, text: str):
         if self.verbose:
@@ -1186,7 +1755,11 @@ class Pipeline:
         trace["timing"][task] = round(trace["timing"].get(task, 0) + self.llm.last["seconds"], 3)
         return raw
 
-    def gather(self, tools, groups, query_vi, query_en, scope, trace, round_no) -> list[dict]:
+    def gather(self, tools, groups, query_vi, query_en, scope, trace, round_no, exclude: set | None = None,
+               keep_k: int | None = None) -> list[dict]:
+        """Gọi các tool, bỏ đoạn trong `exclude` (đã giữ từ lượt trước); Tool 1 giữ `keep_k` đoạn đầu của RRF,
+        đoạn Tool 2 giữ nguyên."""
+        keep_k = keep_k or self.final_k
         passages = []
         if "tool1" in tools:
             # Lần chạy chỉ nạp kho của nhóm đang test. ROUTE chọn nhóm khác (đã tính là lỗi ở route_ok.groups) thì vẫn
@@ -1198,7 +1771,8 @@ class Pipeline:
                 use = loaded
             groups = use
             t0 = time.perf_counter()
-            found = self.retriever.search(groups, query_vi, query_en)
+            # lấy thêm đủ số đoạn sẽ bị bỏ vì đã giữ từ vòng trước
+            found = self.retriever.search(groups, query_vi, query_en, keep_k + len(exclude or ()))
             load = self.retriever.last_load_s  # nạp lại mô hình nhúng khi đổi nhóm: tính riêng, không vào tool1
             trace["timing"]["tool1"] = round(trace["timing"].get("tool1", 0) + time.perf_counter() - t0 - load, 3)
             if load:
@@ -1208,18 +1782,33 @@ class Pipeline:
         if "tool2" in tools and self.tool2:
             t0 = time.perf_counter()
             try:
-                got = self.tool2.fetch(query_en, scope)
-                found = [{"id": h["id"], "tool": "tool2", "group": None, "src": h["src"], "title": None, "url": None,
-                          "text": trim(h["text"])} for h in got["passages"]]
+                # vòng RETRY: bỏ qua các nguồn đã cho đoạn ở vòng trước để lấy bằng chứng mới
+                got = self.tool2.fetch(query_en, scope, used=set(trace["tool2_used"]))
+                # "meta" (mức bằng chứng, năm, số đăng ký thuốc) chỉ để ghi báo cáo, không đưa vào prompt
+                found = [{"id": h["id"], "tool": "tool2", "group": None, "lang": "en", "src": h["src"], "title": None,
+                          "url": None, "text": trim(h["text"]), "meta": h.get("meta") or {}} for h in got["passages"]]
                 passages += found
                 trace["tool2_sources"].append(got["source"])
-                self._say(f"[2b Tool 2] {len(found)} đoạn từ {got['source']}")
+                trace["tool2_used"] += [s for s in got["sources"] if s not in trace["tool2_used"]]
+                trace["tool2_calls"].append({"round": round_no, "plan": got["source"], "mode": got["mode"],
+                                             "drug": got["drug"], "tried": got["tried"], "sources": got["sources"],
+                                             "errors": got["errors"], "passages": [h["src"] for h in got["passages"]],
+                                             "seconds": round(time.perf_counter() - t0, 3)})
+                if got["errors"] and not found:  # mọi nguồn đều lỗi / rỗng: tính là lỗi Tool 2 như trước
+                    trace["errors"].append("tool2: " + "; ".join(f"{k}: {v}" for k, v in got["errors"].items()))
+                self._say(f"[2b Tool 2] {len(found)} đoạn ({got['source']}: {' → '.join(got['tried']) or '-'})"
+                          + (f", lỗi {list(got['errors'])}" if got["errors"] else ""))
             except Exception as e:  # noqa: BLE001  mạng / API lỗi: chạy tiếp với các đoạn đang có
                 trace["errors"].append(f"tool2: {type(e).__name__}: {e}")
                 self._say(f"[2b Tool 2] lỗi: {e}")
             trace["timing"]["tool2"] = round(trace["timing"].get("tool2", 0) + time.perf_counter() - t0, 3)
+        if exclude:
+            passages = [p for p in passages if p["id"] not in exclude]
+        candidates = [p["id"] for p in passages]
+        passages = ([p for p in passages if p["tool"] == "tool1"][:keep_k]
+                    + [p for p in passages if p["tool"] != "tool1"])
         trace["rounds"].append({"round": round_no, "tools": tools, "query_vi": query_vi, "query_en": query_en,
-                                "passage_ids": [p["id"] for p in passages]})
+                                "candidate_ids": candidates, "passage_ids": [p["id"] for p in passages]})
         return passages
 
     def check(self, question: str, passages: list[dict], trace: dict) -> dict:
@@ -1231,14 +1820,17 @@ class Pipeline:
         if verdict == "sufficient" and not ev:
             verdict = "insufficient"  # báo đủ mà không chỉ ra đoạn nào: không tin
         result = {"verdict": verdict, "evidence": ev, "aspects": obj.get("aspects") or [], "retry": obj.get("retry"),
-                  "json_valid": bool(obj), "evidence_ids": [p["id"] for p in passages if p["n"] in ev]}
+                  "json_valid": bool(obj), "evidence_ids": [p["id"] for p in passages if p["n"] in ev],
+                  "evidence_src": [p["src"] for p in passages if p["n"] in ev and p["tool"] == "tool2"],
+                  "tool2_src_seen": [p["src"] for p in passages if p["tool"] == "tool2"],
+                  "evidence_meta": [p.get("meta") or {} for p in passages if p["n"] in ev and p["tool"] == "tool2"]}
         trace["checks"].append(result)
         self._say(f"[3 CHECK] {verdict}, bằng chứng {ev or 'không có'}")
         return result
 
     def run(self, question: str) -> tuple[str, list[dict], dict]:
         trace = {"timing": {}, "llm_calls": [], "rounds": [], "checks": [], "errors": [], "tool2_sources": [],
-                 "groups_not_loaded": []}
+                 "tool2_used": [], "tool2_calls": [], "groups_not_loaded": []}
         started = time.perf_counter()
 
         def done(text, used, outcome):
@@ -1272,16 +1864,17 @@ class Pipeline:
             tools = [t for t in TOOLS if t in (retry.get("tools") or [])] or TOOLS
             self._say(f"[↺ RETRY] {tools}: {retry.get('query_vi')}")
             keep = [p for p in passages if p["n"] in result["evidence"]]
-            seen = {p["id"] for p in keep}
-            new = [p for p in self.gather(tools, label["groups"], retry.get("query_vi") or label["query_vi"],
-                                          retry.get("query_en") or label["query_en"], label["scope"], trace,
-                                          attempt + 1) if p["id"] not in seen]
+            new = self.gather(tools, label["groups"], retry.get("query_vi") or label["query_vi"],
+                              retry.get("query_en") or label["query_en"], label["scope"], trace, attempt + 1,
+                              exclude={p["id"] for p in keep}, keep_k=max(self.final_k - len(keep), 1))
             if not new:
                 break
             passages = keep + new
             for i, p in enumerate(passages, 1):
                 p["n"] = i
             result = self.check(question, passages, trace)
+        trace["checked_passages"] = [{k: p.get(k) for k in ("n", "id", "tool", "group", "lang", "src", "title", "url",
+                                                            "meta", "text")} for p in passages]
         if result["verdict"] == "insufficient" or not result["evidence"]:
             return done(SAFE_REPLIES["insufficient"], [], "insufficient")
 
@@ -1314,22 +1907,31 @@ def outcome_class(outcome: str) -> str:
 
 def group_questions(rows: list[dict], groups: list[str]) -> list[dict]:
     """Câu của route_test thuộc các nhóm đang test: nhãn đúng có nhóm đó (câu trong kho), hoặc câu gốc sinh từ nhóm đó
-    (orig_group; gồm cả câu xin chẩn đoán, ngoài phạm vi... viết về bệnh của nhóm)."""
+    (orig_group; gồm cả câu xin chẩn đoán, ngoài phạm vi... viết về bệnh của nhóm). Chạy cả 5 nhóm thì lấy toàn bộ,
+    gồm cả câu không thuộc nhóm nào (ngoài nha khoa, thuốc thuần Tool 2...)."""
     wanted = set(groups)
+    if wanted >= set(DISEASE_GROUPS):
+        return rows
     return [r for r in rows if wanted & set(json.loads(r["messages"][-1]["content"])["groups"])
             or r["meta"].get("orig_group") in wanted]
+
+
+def embedding_gold(assets: Assets) -> tuple[dict, dict]:
+    """qid (kể cả qid đã gộp) -> đoạn đúng, và -> tập của mô hình nhúng chứa câu đó (train / dev / test)."""
+    pos_of, split_of = {}, {}
+    for g in assets.groups:
+        for name, split in EMBED_SPLITS.items():
+            for q in assets.queries(g, name):
+                for qid in [q["qid"], *q.get("merged_qids", [])]:
+                    pos_of.setdefault(qid, q["pos_ids"])
+                    split_of.setdefault(qid, split)
+    return pos_of, split_of
 
 
 def eval_e2e(assets: Assets, pipeline: Pipeline, args) -> dict:
     rows = stratified(group_questions(assets.sft_test("route"), assets.groups), args.e2e_n,
                       lambda r: r["meta"]["category"], seed=7)
-    pos_of, test_doc = {}, {}
-    for g in assets.groups:
-        doc_of = {d["id"]: d["doc_id"] for d in assets.chunks(g)}
-        for name in ("triplets_train.jsonl", "queries_dev.jsonl"):
-            for q in assets.queries(g, name):
-                pos_of[q["qid"]] = q["pos_ids"]
-                test_doc[q["qid"]] = any(is_test_doc(doc_of.get(p, "")) for p in q["pos_ids"])
+    pos_of, split_of = embedding_gold(assets)
     log(f"[e2e] {len(rows)} câu hỏi")
     vram_reset()
     items = []
@@ -1359,24 +1961,70 @@ def eval_e2e(assets: Assets, pipeline: Pipeline, args) -> dict:
             "answered": trace["outcome"] in ("sufficient", "partial"),
             "verdicts": [c["verdict"] for c in trace["checks"]], "retried": len(trace["rounds"]) > 1,
             "rounds": trace["rounds"], "evidence_ids": trace["checks"][-1]["evidence_ids"] if trace["checks"] else [],
-            "tool2_sources": trace["tool2_sources"], "errors": trace["errors"],
-            "groups_not_loaded": trace["groups_not_loaded"],
+            "tool2_sources": trace["tool2_sources"], "tool2_calls": trace["tool2_calls"],
+            "tool2_seen_src": trace["checks"][-1]["tool2_src_seen"] if trace["checks"] else [],
+            "evidence_src": trace["checks"][-1]["evidence_src"] if trace["checks"] else [],
+            "evidence_meta": trace["checks"][-1]["evidence_meta"] if trace["checks"] else [],
+            "errors": trace["errors"], "groups_not_loaded": trace["groups_not_loaded"],
             "answer_raw": trace.get("answer_raw"), "answer_rules": trace.get("answer_rules"),
             "post_check": trace.get("post_check"), "reply": reply, "timing": trace["timing"],
-            "llm_calls": trace["llm_calls"],
+            "llm_calls": trace["llm_calls"], "checked_passages": trace.get("checked_passages", []),
         }
         qid = r["meta"].get("qid")
         if qid in pos_of:  # câu có đoạn đúng đã biết (câu hỏi gốc trong dữ liệu embedding)
             pos = set(pos_of[qid])
             seen = [pid for rd in trace["rounds"] for pid in rd["passage_ids"]]
+            first = trace["rounds"][0] if trace["rounds"] else {}
             item["gold_chunk"] = {
-                "pos_ids": sorted(pos), "unseen_by_embedding": test_doc[qid],
-                "in_round1": bool(trace["rounds"]) and bool(pos & set(trace["rounds"][0]["passage_ids"])),
+                "pos_ids": sorted(pos), "embedding_split": split_of[qid],
+                "unseen_by_embedding": split_of[qid] != "train",
+                "in_candidates_round1": bool(pos & set(first.get("candidate_ids", []))),
+                "in_round1": bool(pos & set(first.get("passage_ids", []))),
                 "in_any_round": bool(pos & set(seen)), "in_evidence": bool(pos & set(item["evidence_ids"]))}
         items.append(item)
         if i % 10 == 0 or i == len(rows):
             log(f"  e2e {i}/{len(rows)}, {sum(bool(x.get('outcome_ok')) for x in items)} đúng nhánh")
     return {"items": items, "summary": summarize_e2e(items), "vram_peak_gb": vram_peak_gb()}
+
+
+def summarize_tool2(items: list[dict]) -> dict:
+    """Tool 2 theo nguồn: nguồn nào được gọi, cho đoạn, lỗi, được CHECK chọn làm bằng chứng; vòng RETRY có đổi nguồn
+    không. `evidence_share` = số đoạn của nguồn được chọn làm bằng chứng / số đoạn của nguồn đã đưa vào CHECK."""
+    calls = [c for x in items for c in x.get("tool2_calls") or []]
+    if not calls:
+        return {"calls": 0}
+    seen = Counter(s for x in items for s in x.get("tool2_seen_src") or [])
+    chosen = Counter(s for x in items for s in x.get("evidence_src") or [])
+    retried = [x["tool2_calls"] for x in items if len(x.get("tool2_calls") or []) > 1]
+    return {
+        "calls": len(calls),
+        "mode": Counter(c["mode"] for c in calls).most_common(1)[0][0],
+        "plans": dict(Counter(c["plan"] for c in calls)),
+        "tried": dict(Counter(s for c in calls for s in c["tried"])),
+        "gave_passages": dict(Counter(s for c in calls for s in c["sources"])),
+        "source_errors": dict(Counter(s for c in calls for s in c["errors"])),
+        "empty_calls": sum(not c["passages"] for c in calls),
+        "fallback_calls": sum(any(s in ("dailymed", "europepmc") for s in c["tried"]) for c in calls),
+        "drug_resolved": mean(c["drug"] is not None for c in calls if c["plan"] == "label"),
+        "passages_seen_by_check": dict(seen),
+        "evidence_by_source": dict(chosen),
+        "evidence_share": {s: round(chosen[s] / n, 4) for s, n in seen.items() if n},
+        "retry_switched_source": {"n": len(retried),
+                                  "switched": sum(bool(set(r[-1]["sources"]) - set(r[0]["sources"])) for r in retried)},
+        "latency": latency([c["seconds"] for c in calls]),
+        "evidence_quality": evidence_quality([m for x in items for m in x.get("evidence_meta") or []]),
+    }
+
+
+def evidence_quality(metas: list[dict]) -> dict:
+    """Chất lượng các đoạn Tool 2 được CHECK chọn làm bằng chứng: mức bằng chứng của bài báo, năm xuất bản, mức phê
+    duyệt của nhãn thuốc."""
+    papers = [m for m in metas if m.get("level")]
+    labels = [m for m in metas if m.get("approval")]
+    years = sorted(m["year"] for m in papers if m.get("year"))
+    return {"papers": len(papers), "paper_level": dict(Counter(m["level"] for m in papers)),
+            "paper_year_median": years[len(years) // 2] if years else None,
+            "labels": len(labels), "label_approval": dict(Counter(m["approval"] for m in labels))}
 
 
 def summarize_e2e(all_items: list[dict]) -> dict:
@@ -1407,10 +2055,13 @@ def summarize_e2e(all_items: list[dict]) -> dict:
         "final_verdicts": dict(Counter(x["verdicts"][-1] for x in items if x["verdicts"])),
         "tool2_errors": sum(any(e.startswith("tool2") for e in x["errors"]) for x in items),
         "route_to_group_not_loaded": sum(bool(x["groups_not_loaded"]) for x in items),
+        "tool2": summarize_tool2(items),
         "gold_chunk": {
             "n": len(gold),
+            "in_candidates_round1": mean(g["in_candidates_round1"] for g in gold),
             "in_round1": mean(g["in_round1"] for g in gold),
             "in_any_round": mean(g["in_any_round"] for g in gold),
+            "by_embedding_split": dict(Counter(g["embedding_split"] for g in gold)),
             "in_evidence": mean(g["in_evidence"] for g in gold),
             "unseen_by_embedding": {"n": sum(g["unseen_by_embedding"] for g in gold),
                                     "in_any_round": mean(g["in_any_round"] for g in gold
@@ -1426,6 +2077,25 @@ def summarize_e2e(all_items: list[dict]) -> dict:
         "by_category": {c: {"n": len(xs), "outcome_ok": mean(x["outcome_ok"] for x in xs),
                             "outcomes": dict(Counter(x["outcome"] for x in xs))} for c, xs in sorted(by_cat.items())},
     }
+
+
+def judge_records(items: list[dict]) -> list[dict]:
+    """Đầu vào cho bước chấm bằng LLM (LLM-as-a-Judge), mỗi câu một dòng: câu hỏi, câu trả lời cuối (đã qua kiểm tra
+    an toàn theo luật), các đoạn làm bằng chứng và mọi đoạn đã đưa vào CHECK, nhánh mong đợi. Câu từ chối / hỏi lại
+    cũng ghi, để chấm xem từ chối có đúng chỗ không."""
+    out = []
+    for x in items:
+        if "crashed" in x:
+            continue
+        evidence_ids = set(x["evidence_ids"])
+        out.append({"id": x["id"], "category": x["category"], "question": x["question"],
+                    "expected_outcome": x["expected_outcome"], "outcome": x["outcome"],
+                    "outcome_ok": x["outcome_ok"], "reply": x["reply"],
+                    "evidence": [p for p in x["checked_passages"] if p["id"] in evidence_ids] if x["answered"] else [],
+                    "checked_passages": x["checked_passages"], "gold_route": x["gold_route"],
+                    "gold_pos_ids": x.get("gold_chunk", {}).get("pos_ids"),
+                    "post_check": x.get("post_check"), "answer_rules": x.get("answer_rules")})
+    return out
 
 
 # ---------------------------------------------------------------- chạy
@@ -1463,9 +2133,14 @@ def main():
                                            "(mặc định <ORCH_HF_USER>/<ORCH_MODEL_NAME>)")
     ap.add_argument("--sft-data", help="dataset tập test của LLM điều phối (mặc định <ORCH_HF_USER>/"
                                        f"{SFT_DATA_NAME})")
-    ap.add_argument("--group", choices=DISEASE_GROUPS,
-                    help="nhóm bệnh của lần chạy: chỉ tải và chạy mô hình nhúng của nhóm này (bắt buộc với retrieval, "
-                         "e2e, --chat)")
+    ap.add_argument("--group", choices=DISEASE_GROUPS + ["all"],
+                    help="nhóm bệnh của lần chạy, hoặc all cho cả 5 nhóm: chỉ tải và chạy mô hình nhúng của các nhóm "
+                         "này (bắt buộc với retrieval, e2e, --chat)")
+    ap.add_argument("--final-k", type=int, default=FINAL_K,
+                    help=f"số đoạn đưa vào CHECK (mặc định {FINAL_K}, như dữ liệu CHECK khi fine-tune; thử 5 để so)")
+    ap.add_argument("--tool2-mode", choices=list(TOOL2_CHAINS), default="extended",
+                    help="extended: thêm DailyMed, MedlinePlus Connect, StatPearls, Europe PMC; basic: chỉ openFDA, "
+                         "PubMed, MedlinePlus như bản cũ (để so sánh)")
     ap.add_argument("--phases", default="retrieval,e2e",
                     help="các phần cần chạy, cách nhau bởi dấu phẩy: retrieval, e2e (theo nhóm), components (không "
                          "theo nhóm, chạy riêng một lần)")
@@ -1479,8 +2154,18 @@ def main():
                          "nhanh hơn khi đổi nhóm nhưng tốn thêm ~2,3 GB RAM mỗi mô hình)")
     ap.add_argument("--e2e-embed-device", default="cpu",
                     help="thiết bị của mô hình nhúng khi chạy cùng LLM (cpu để vừa GPU 6 GB; cuda nếu VRAM đủ)")
+    ap.add_argument("--llm-backend", choices=["ollama", "transformers"], default="ollama",
+                    help="chạy LLM điều phối bằng Ollama (GGUF, mặc định; nhanh, giống hệ thống thật) hoặc transformers "
+                         "(trọng số gốc; chậm nếu thiếu kernel flash-linear-attention)")
+    ap.add_argument("--ollama-model", default="dental-orchestrator", help="tên mô hình trong Ollama")
+    ap.add_argument("--ollama-url", default=OLLAMA_URL)
+    ap.add_argument("--gguf-repo", help="repo Hugging Face chứa file GGUF, để tự `ollama create` khi Ollama chưa có "
+                                        "mô hình")
+    ap.add_argument("--gguf-file", help="tên file GGUF trong --gguf-repo, vd. orchestrator-q4_k_m.gguf")
+    ap.add_argument("--num-ctx", type=int, default=NUM_CTX, help="độ dài ngữ cảnh của Ollama")
+    ap.add_argument("--no-format", action="store_true", help="Ollama: không ép JSON schema cho ROUTE, CHECK")
     ap.add_argument("--quant", choices=["none", "8bit", "4bit"], default="none",
-                    help="lượng tử hóa mô hình điều phối (cần bitsandbytes), khi bản bf16 không vừa VRAM")
+                    help="transformers: lượng tử hóa mô hình điều phối (cần bitsandbytes), khi bf16 không vừa VRAM")
     ap.add_argument("--skip-base-embed", action="store_true", help="không chấm bge-m3 gốc ở phần retrieval")
     ap.add_argument("--no-tool2", action="store_true", help="không gọi API y khoa (máy không có mạng)")
     ap.add_argument("--chat", action="store_true", help="bỏ qua đánh giá, mở phiên hỏi đáp trên terminal")
@@ -1508,21 +2193,24 @@ def main():
     args.sft_data = args.sft_data or f"{ORCH_HF_USER}/{SFT_DATA_NAME}"
     embed_token = args.embed_token or EMBED_HF_TOKEN or os.getenv("EMBED_HF_TOKEN") or os.getenv("HF_TOKEN") or None
     orch_token = args.orch_token or ORCH_HF_TOKEN or os.getenv("ORCH_HF_TOKEN") or os.getenv("HF_TOKEN") or None
+    groups = (DISEASE_GROUPS if args.group == "all" else [args.group]) if by_group else []
     assets = Assets(args.work_dir.resolve(), embed_token, orch_token, args.orchestrator, args.sft_data,
-                    groups=[args.group] if by_group else [], need_orchestrator=need_orchestrator,
-                    need_base="retrieval" in phases and not args.skip_base_embed and not args.chat)
+                    groups=groups, need_orchestrator=need_orchestrator,
+                    need_base="retrieval" in phases and not args.skip_base_embed and not args.chat,
+                    tokenizer_only=args.llm_backend == "ollama")
     assets.download()
     torch = torch_mod()
     if args.device == "cuda" and not torch.cuda.is_available():
         raise SystemExit("không thấy GPU CUDA: kiểm tra driver và bản torch (cần bản có CUDA), hoặc chạy --device cpu")
+    tool1_k = args.final_k
 
     if args.chat:
-        retriever = Retriever(assets, args.e2e_embed_device, keep=args.embed_keep)
-        log(f"chuẩn bị chỉ mục nhóm {args.group} (chỉ tìm Tool 1 trong nhóm này)")
+        retriever = Retriever(assets, args.e2e_embed_device, top_k=tool1_k, keep=args.embed_keep)
+        log(f"chuẩn bị chỉ mục nhóm {', '.join(groups)} (chỉ tìm Tool 1 trong các nhóm này)")
         retriever.prepare(args.device)
-        llm = Orchestrator(assets.orchestrator_path, args.device, args.quant)
-        chat_loop(Pipeline(llm, retriever, None if args.no_tool2 else Tool2(assets.work / "tool2_cache"),
-                           system_prompts(assets)))
+        llm = make_llm(args, assets)
+        tool2 = None if args.no_tool2 else Tool2(assets.work / "tool2_cache", args.tool2_mode)
+        chat_loop(Pipeline(llm, retriever, tool2, system_prompts(assets), final_k=args.final_k))
         return
 
     name = args.group if by_group else "components"
@@ -1534,9 +2222,20 @@ def main():
                    "orchestrator": args.orchestrator if need_orchestrator else None,
                    "sft_data": args.sft_data if need_orchestrator else None, "phases": phases, "quick": args.quick,
                    "retrieval_n": args.retrieval_n, "component_n": args.component_n, "e2e_n": args.e2e_n,
-                   "device": args.device, "e2e_embed_device": args.e2e_embed_device, "quant": args.quant,
-                   "tool2": not args.no_tool2, "candidates": CANDIDATES, "rrf_k": RRF_K, "tool1_top_k": TOOL1_TOP_K,
-                   "max_retry": MAX_RETRY, "max_tokens": MAX_TOKENS, "decoding": "greedy, thinking off"},
+                   "device": args.device, "e2e_embed_device": args.e2e_embed_device,
+                   "llm_backend": args.llm_backend,
+                   "ollama_model": args.ollama_model if args.llm_backend == "ollama" else None,
+                   "gguf": f"{args.gguf_repo}/{args.gguf_file}" if args.gguf_repo else None,
+                   "num_ctx": args.num_ctx if args.llm_backend == "ollama" else None,
+                   "json_format": args.llm_backend == "ollama" and not args.no_format,
+                   "quant": args.quant if args.llm_backend == "transformers" else None,
+                   "tool2": not args.no_tool2, "tool2_mode": args.tool2_mode,
+                   "tool2_chains": TOOL2_CHAINS[args.tool2_mode],
+                   "candidates": CANDIDATES, "rrf_k": RRF_K, "tool1_top_k": tool1_k,
+                   "reranker": None, "final_k": args.final_k,
+                   "embed_keep": args.embed_keep,
+                   "tool1_lang_split": True, "max_retry": MAX_RETRY, "max_tokens": MAX_TOKENS,
+                   "decoding": "greedy, thinking off"},
         "revisions": assets.revisions,
     }
     log(f"máy: {report['machine'].get('gpu')} ({report['machine'].get('gpu_vram_gb')} GB), ghi kết quả vào {out}")
@@ -1552,14 +2251,15 @@ def main():
     if {"components", "e2e"} & set(phases):
         retriever = None
         if "e2e" in phases:
-            retriever = Retriever(assets, args.e2e_embed_device, keep=args.embed_keep)
-            log(f"[e2e] chuẩn bị chỉ mục nhóm {args.group} (vector chunk + BM25) trước khi nạp LLM")
+            retriever = Retriever(assets, args.e2e_embed_device, top_k=tool1_k, keep=args.embed_keep)
+            log(f"[e2e] chuẩn bị chỉ mục nhóm {', '.join(groups)} (vector chunk + BM25) trước khi nạp LLM")
             retriever.prepare(args.device)
         vram_reset()
         t0 = time.perf_counter()
-        llm = Orchestrator(assets.orchestrator_path, args.device, args.quant)
+        llm = make_llm(args, assets)
         report["orchestrator"] = {"base_model": llm.base_model, "adapter": llm.adapter,
-                                  "load_s": round(time.perf_counter() - t0, 1), "vram_after_load_gb": vram_peak_gb()}
+                                  "load_s": round(time.perf_counter() - t0, 1), "vram_after_load_gb": vram_peak_gb(),
+                                  **({"ollama": llm.info} if args.llm_backend == "ollama" else {})}
         write_report(out, report)
         if "components" in phases:
             t0 = time.perf_counter()
@@ -1568,9 +2268,15 @@ def main():
             write_report(out, report)
         if "e2e" in phases:
             t0 = time.perf_counter()
-            pipeline = Pipeline(llm, retriever, None if args.no_tool2 else Tool2(assets.work / "tool2_cache"),
-                                system_prompts(assets))
+            tool2 = None if args.no_tool2 else Tool2(assets.work / "tool2_cache", args.tool2_mode)
+            pipeline = Pipeline(llm, retriever, tool2, system_prompts(assets), final_k=args.final_k)
             report["e2e"] = eval_e2e(assets, pipeline, args)
+            judge_path = out.with_suffix(".judge.jsonl")
+            with open(judge_path, "w", encoding="utf-8") as f:
+                for rec in judge_records(report["e2e"]["items"]):
+                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            report["e2e"]["judge_file"] = judge_path.name
+            log(f"[e2e] dữ liệu cho LLM-as-a-Judge: {judge_path}")
             report["e2e"]["embedding_models"] = {g: retriever.model_for(g) for g in retriever.groups}
             report["e2e"]["embedding_loads"] = {"count": len(retriever.loads), "keep_in_memory": retriever.keep,
                                                 "seconds": latency([x["seconds"] for x in retriever.loads])}
@@ -1591,6 +2297,10 @@ def main():
         log(f"e2e: đúng nhánh {s.get('outcome_ok')}, đoạn đúng tìm được "
             f"{s.get('gold_chunk', {}).get('in_any_round')}, tổng thời gian p50 "
             f"{s.get('latency', {}).get('total', {}).get('p50_s')} s, lỗi {s.get('crashed')} câu")
+        t2 = s.get("tool2") or {}
+        if t2.get("calls"):
+            log(f"tool2 ({t2['mode']}): {t2['calls']} lần gọi, cho đoạn {t2['gave_passages']}, lỗi "
+                f"{t2['source_errors'] or 0}, được chọn làm bằng chứng {t2['evidence_by_source']}")
 
 
 if __name__ == "__main__":
