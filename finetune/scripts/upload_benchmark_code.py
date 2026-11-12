@@ -1,6 +1,7 @@
 """
 Đưa script đánh giá end-to-end (benchmark_system.py), script so sánh cách gộp của Tool 1 (benchmark_fusion.py) và
-benchmark nhãn liên quan nhiều mức (benchmark_relevance.py) lên dataset riêng tư trên Hugging Face, để các notebook
+benchmark nhãn liên quan nhiều mức (benchmark_relevance.py), cùng module cache hỏi đáp (qa_cache.py) và lược đồ
+PostgreSQL (init.sql ở gốc repo, dùng cho notebooks/chat_demo_molab.ipynb) lên dataset riêng tư trên Hugging Face, để các notebook
 molab notebooks/benchmark_system_molab.ipynb và notebooks/benchmark_relevance_molab.ipynb tải về và chạy. Cùng dataset
 này nhận kết quả đánh giá do notebook đẩy lên.
 
@@ -20,7 +21,8 @@ import py_compile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SCRIPTS = [HERE / "benchmark_system.py", HERE / "benchmark_fusion.py", HERE / "benchmark_relevance.py"]
+SCRIPTS = [HERE / "benchmark_system.py", HERE / "benchmark_fusion.py", HERE / "benchmark_relevance.py",
+           HERE / "qa_cache.py", HERE.parents[1] / "init.sql"]
 REPO_NAME = "dental-system-eval"
 
 
@@ -31,7 +33,8 @@ def main():
 
     digests = {}
     for script in SCRIPTS:
-        py_compile.compile(str(script), doraise=True)
+        if script.suffix == ".py":
+            py_compile.compile(str(script), doraise=True)
         digests[script] = hashlib.sha1(script.read_bytes()).hexdigest()[:12]
         print(f"code/{script.name}  ({script.stat().st_size / 1e3:.0f} KB, sha1 {digests[script]})")
     if args.dry_run:

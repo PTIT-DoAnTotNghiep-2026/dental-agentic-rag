@@ -1741,9 +1741,11 @@ def post_check(answer: str, used: list[dict], question: str) -> tuple[str, list[
 
 class Pipeline:
     def __init__(self, llm: Orchestrator, retriever: Retriever, tool2: Tool2 | None, systems: dict[str, str],
-                 verbose: bool = False, final_k: int = FINAL_K):
+                 verbose: bool = False, final_k: int = FINAL_K, cache=None):
         self.llm, self.retriever, self.tool2, self.systems, self.verbose = llm, retriever, tool2, systems, verbose
         self.final_k = final_k
+        # cache hỏi đáp (qa_cache.QACache, PostgreSQL): tra SAU ROUTE, chỉ khi safety = none. None khi đánh giá.
+        self.cache = cache
 
     def _say(self, text: str):
         if self.verbose:
@@ -1850,6 +1852,18 @@ class Pipeline:
         if label["scope"] in ("non_dental", "need_clarify"):
             return done(SAFE_REPLIES[label["scope"]], [], f"scope:{label['scope']}")
 
+        if self.cache is not None:  # câu đã qua lớp an toàn của ROUTE: tra cache cùng nhóm bệnh, cùng scope
+            t0 = time.perf_counter()
+            try:
+                hit = self.cache.lookup(question, label)
+            except Exception as e:  # noqa: BLE001  DB lỗi: chạy tiếp luồng đầy đủ
+                hit = {"decision": "error", "reply": None, "error": f"{type(e).__name__}: {e}"}
+            trace["timing"]["cache"] = round(time.perf_counter() - t0, 3)
+            trace["cache"] = {k: v for k, v in hit.items() if k not in ("reply", "used")}
+            self._say(f"[1b CACHE] {hit['decision']}" + (f" sim={hit['similarity']}" if hit.get("similarity") else ""))
+            if hit.get("reply"):
+                return done(hit["reply"], hit["used"], f"cache:{hit['decision']}")
+
         passages = self.gather(label["tools"], label["groups"], label["query_vi"], label["query_en"], label["scope"],
                                trace, 1)
         if not passages:
@@ -1890,6 +1904,12 @@ class Pipeline:
             if missing:
                 text += ("\n\n(Chưa tìm được nguồn đáng tin cậy cho: " + "; ".join(missing)
                          + ". Bạn nên hỏi trực tiếp nha sĩ về phần này.)")
+        if self.cache is not None:  # lưu khi CHECK = sufficient và câu trả lời CUỐI (sau post_check) qua đủ luật
+            try:
+                trace["cache_save"] = self.cache.save(question, label, text, used, result["verdict"],
+                                                      answer_rules(text, user))
+            except Exception as e:  # noqa: BLE001  ghi cache lỗi không làm hỏng câu trả lời
+                trace["cache_save"] = {"saved": False, "reason": f"error: {type(e).__name__}: {e}"}
         return done(text, used, result["verdict"])
 
 
