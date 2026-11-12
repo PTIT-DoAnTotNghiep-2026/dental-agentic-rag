@@ -1,7 +1,7 @@
 -- =====================================================================
 -- init.sql: cơ sở dữ liệu Agentic RAG nha khoa
 -- Gồm: kho tri thức + vector, cache Q&A (exact + semantic), nạp đoạn từ Tool 2.
--- Yêu cầu: PostgreSQL >= 14, pgvector >= 0.5 (HNSW).
+-- Yêu cầu: PostgreSQL >= 14, pgvector >= 0.5 (HNSW). Chạy được với pgvector 0.6 (pgserver) và 0.8 (Docker).
 -- =====================================================================
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -95,19 +95,22 @@ WHERE k.status = 'active'
 
 -- ---------------------------------------------------------------------
 -- 3. Cache Q&A. Tách khỏi kho tri thức để câu trả lời của LLM không quay lại làm bằng chứng.
+--    Cache được tra SAU bước ROUTE: chỉ câu hỏi có safety = 'none' và scope trả lời được mới tra/ghi cache,
+--    và chỉ so với câu đã lưu có CÙNG tập nhóm bệnh (topics) và CÙNG scope.
 -- ---------------------------------------------------------------------
 CREATE TABLE qa_entries (
     id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     answer_text      TEXT        NOT NULL,                 -- thân câu trả lời, KHÔNG có [n]
     answer_lang      TEXT        NOT NULL DEFAULT 'vi',
-    topics           TEXT[]      NOT NULL DEFAULT '{}',    -- groups từ ROUTE
+    topics           TEXT[]      NOT NULL DEFAULT '{}',    -- groups từ ROUTE (có thể rỗng khi chỉ dùng Tool 2)
+    route_scope      TEXT        NOT NULL,                 -- scope từ ROUTE: 'in_kb' | 'dental_out_of_kb'
     tools_used       TEXT[]      NOT NULL DEFAULT '{}',    -- {'tool1','tool2'}
     sources          JSONB       NOT NULL DEFAULT '[]',    -- ảnh chụp danh mục tham khảo để hiển thị
-    route_output     JSONB,                                -- JSON ROUTE gốc, để truy vết
+    route_output     JSONB       NOT NULL,                 -- JSON ROUTE gốc, để truy vết
     check_verdict    TEXT        NOT NULL,                 -- 'sufficient' | 'partial' | 'insufficient'
     rules_passed     BOOLEAN     NOT NULL,                 -- đạt 100% luật an toàn
     rule_results     JSONB       NOT NULL DEFAULT '{}',    -- chi tiết từng luật
-    pipeline_version TEXT        NOT NULL,                 -- vd 'qwen3.5-4b-orch-v1+bge-m3-ft-v1'
+    pipeline_version TEXT        NOT NULL,                 -- vd 'qwen3.5-4b-orch-v3+bge-m3-ft-v1'
     status           TEXT        NOT NULL DEFAULT 'active',-- 'active' | 'stale' | 'retired'
     expires_at       TIMESTAMPTZ,                          -- đặt cho câu trả lời dùng Tool 2
     reviewed_by      TEXT,                                 -- nha sĩ duyệt (nếu có)
@@ -117,6 +120,7 @@ CREATE TABLE qa_entries (
 
     CONSTRAINT chk_qae_status  CHECK (status IN ('active', 'stale', 'retired')),
     CONSTRAINT chk_qae_verdict CHECK (check_verdict IN ('sufficient', 'partial', 'insufficient')),
+    CONSTRAINT chk_qae_scope   CHECK (route_scope IN ('in_kb', 'dental_out_of_kb')),
     CONSTRAINT chk_qae_sources_array CHECK (jsonb_typeof(sources) = 'array'),
     -- chỉ cache khi CHECK = sufficient, qua 100% luật, có ít nhất một nguồn
     CONSTRAINT chk_qae_active_quality CHECK (
@@ -125,8 +129,10 @@ CREATE TABLE qa_entries (
     ),
     -- thân câu trả lời không chứa chỉ mục trích dẫn [1], [2]...
     CONSTRAINT chk_qae_no_citation CHECK (answer_text !~ '\[[0-9]+\]'),
-    -- chỉ cache câu hỏi lành tính (khẩn cấp/kê đơn/chẩn đoán dùng kịch bản cố định)
-    CONSTRAINT chk_qae_safety_none CHECK (route_output IS NULL OR route_output->>'safety' = 'none')
+    -- chỉ cache câu hỏi lành tính (khẩn cấp/kê đơn/chẩn đoán dùng kịch bản cố định của ROUTE)
+    CONSTRAINT chk_qae_safety_none CHECK (route_output->>'safety' = 'none'),
+    -- scope lưu riêng phải khớp với JSON ROUTE gốc
+    CONSTRAINT chk_qae_scope_matches_route CHECK (route_output->>'scope' = route_scope)
 );
 CREATE INDEX idx_qae_status ON qa_entries (status) WHERE status <> 'active';
 CREATE INDEX idx_qae_topics ON qa_entries USING gin (topics);
@@ -139,10 +145,12 @@ CREATE TABLE qa_questions (
     question_norm    TEXT         NOT NULL,   -- NFC, chữ thường, gộp khoảng trắng, bỏ dấu câu; GIỮ dấu tiếng Việt
     norm_hash        TEXT         NOT NULL,   -- sha256 hex của question_norm (Mức 1: exact match)
     embedding        vector(1024) NOT NULL,   -- Mức 2: vector của question_norm
-    embedding_model  TEXT         NOT NULL DEFAULT 'bge-m3',   -- model GỐC; mọi dòng phải cùng một model
+    embedding_model  TEXT         NOT NULL DEFAULT 'bge-m3',   -- tra cache chỉ so các dòng cùng model
     guard_tokens     TEXT[]       NOT NULL DEFAULT '{}',       -- từ khóa làm đổi bản chất: 'mang-thai','tre-em','amoxicillin'
+    topics           TEXT[]       NOT NULL DEFAULT '{}',       -- bản sao qa_entries.topics (trigger), để lọc khi tra
+    route_scope      TEXT,                                     -- bản sao qa_entries.route_scope (trigger)
     is_canonical     BOOLEAN      NOT NULL DEFAULT false,
-    is_active        BOOLEAN      NOT NULL DEFAULT true,       -- bản sao của qa_entries.status = 'active' (trigger đồng bộ)
+    is_active        BOOLEAN      NOT NULL DEFAULT true,       -- bản sao của qa_entries.status = 'active' (trigger)
     source           TEXT         NOT NULL DEFAULT 'pipeline', -- 'pipeline' | 'alias_auto' | 'alias_manual'
     sim_to_canonical REAL,                                     -- chỉ có với alias, để kiểm toán
     created_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
@@ -151,10 +159,13 @@ CREATE TABLE qa_questions (
 CREATE UNIQUE INDEX uq_qaq_norm_hash ON qa_questions (norm_hash);                    -- exact match + ghi idempotent
 CREATE UNIQUE INDEX uq_qaq_canonical ON qa_questions (entry_id) WHERE is_canonical;  -- mỗi entry đúng một câu gốc
 CREATE INDEX        idx_qaq_entry    ON qa_questions (entry_id);
--- ANN chỉ trên bản ghi đang hiệu lực; truy vấn phải có "WHERE is_active" đúng nguyên văn
-CREATE INDEX idx_qaq_embedding ON qa_questions USING hnsw (embedding vector_cosine_ops) WHERE is_active;
+-- Lọc ứng viên theo scope + model + nhóm bệnh trước, rồi so vector bằng quét chính xác (không dùng HNSW cho cache).
+-- Sau khi lọc, mỗi phân vùng chỉ vài trăm đến vài nghìn câu: quét hết mất vài ms và không bỏ sót như ANN có điều
+-- kiện lọc (HNSW lọc SAU khi lấy ef_search ứng viên, nên có thể trả về rỗng dù có câu khớp).
+CREATE INDEX idx_qaq_partition ON qa_questions (route_scope, embedding_model) WHERE is_active;
+CREATE INDEX idx_qaq_topics    ON qa_questions USING gin (topics) WHERE is_active;
 
--- Liên kết entry -> chunk nguồn, để vô hiệu hóa khi tài liệu đổi
+-- Liên kết entry -> chunk nguồn của Tool 1, để vô hiệu hóa khi tài liệu đổi
 CREATE TABLE qa_entry_chunks (
     entry_id BIGINT       NOT NULL REFERENCES qa_entries (id) ON DELETE CASCADE,
     chunk_id VARCHAR(255) NOT NULL REFERENCES dental_clinic_knowledge (chunk_id) ON DELETE CASCADE,
@@ -168,6 +179,9 @@ CREATE TABLE qa_lookup_log (
     id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     asked_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
     question_norm    TEXT        NOT NULL,
+    topics           TEXT[]      NOT NULL DEFAULT '{}',
+    route_scope      TEXT,
+    embedding_model  TEXT,
     decision         TEXT        NOT NULL,
     best_question_id BIGINT REFERENCES qa_questions (id) ON DELETE SET NULL,
     best_similarity  REAL,
@@ -183,26 +197,32 @@ CREATE INDEX idx_qll_asked_at ON qa_lookup_log (asked_at);
 -- ---------------------------------------------------------------------
 -- 4. Trigger giữ nhất quán
 -- ---------------------------------------------------------------------
--- 4.1 Câu hỏi mới thừa hưởng trạng thái của entry
-CREATE FUNCTION trg_qaq_set_active() RETURNS trigger LANGUAGE plpgsql AS $$
+-- 4.1 Câu hỏi mới thừa hưởng trạng thái, nhóm bệnh và scope của entry
+CREATE FUNCTION trg_qaq_inherit_entry() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    SELECT (status = 'active') INTO NEW.is_active FROM qa_entries WHERE id = NEW.entry_id;
+    SELECT (status = 'active'), topics, route_scope
+      INTO NEW.is_active, NEW.topics, NEW.route_scope
+      FROM qa_entries WHERE id = NEW.entry_id;
     RETURN NEW;
 END $$;
-CREATE TRIGGER qaq_set_active BEFORE INSERT ON qa_questions
-    FOR EACH ROW EXECUTE FUNCTION trg_qaq_set_active();
+CREATE TRIGGER qaq_inherit_entry BEFORE INSERT ON qa_questions
+    FOR EACH ROW EXECUTE FUNCTION trg_qaq_inherit_entry();
 
--- 4.2 Entry đổi trạng thái -> đồng bộ is_active của các câu hỏi
-CREATE FUNCTION trg_qae_sync_active() RETURNS trigger LANGUAGE plpgsql AS $$
+-- 4.2 Entry đổi trạng thái / nhóm bệnh / scope -> đồng bộ các câu hỏi
+CREATE FUNCTION trg_qae_sync_questions() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     NEW.updated_at := now();
-    IF NEW.status IS DISTINCT FROM OLD.status THEN
-        UPDATE qa_questions SET is_active = (NEW.status = 'active') WHERE entry_id = NEW.id;
+    IF NEW.status IS DISTINCT FROM OLD.status
+       OR NEW.topics IS DISTINCT FROM OLD.topics
+       OR NEW.route_scope IS DISTINCT FROM OLD.route_scope THEN
+        UPDATE qa_questions
+           SET is_active = (NEW.status = 'active'), topics = NEW.topics, route_scope = NEW.route_scope
+         WHERE entry_id = NEW.id;
     END IF;
     RETURN NEW;
 END $$;
-CREATE TRIGGER qae_sync_active BEFORE UPDATE ON qa_entries
-    FOR EACH ROW EXECUTE FUNCTION trg_qae_sync_active();
+CREATE TRIGGER qae_sync_questions BEFORE UPDATE ON qa_entries
+    FOR EACH ROW EXECUTE FUNCTION trg_qae_sync_questions();
 
 -- 4.3 Chunk nguồn bị xóa / sửa nội dung / ngừng hiệu lực -> câu trả lời phụ thuộc thành 'stale'
 CREATE FUNCTION trg_dck_stale_dependents() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -223,45 +243,58 @@ CREATE TRIGGER dck_stale_on_update AFTER UPDATE OF text, status ON dental_clinic
     FOR EACH ROW EXECUTE FUNCTION trg_dck_stale_dependents();
 
 -- ---------------------------------------------------------------------
--- 5. Hàm tra cache: exact trước, rồi semantic, trong một lần gọi.
+-- 5. Hàm tra cache, gọi SAU ROUTE và chỉ khi safety = 'none': exact trước, rồi semantic, trong một lần gọi.
+--    Mọi ứng viên phải cùng tập nhóm bệnh (không phân biệt thứ tự) và cùng scope với kết quả ROUTE hiện tại.
 --    p_guard: guard_tokens của câu hỏi mới (ứng dụng tự trích bằng từ điển).
---    Semantic hit chỉ hợp lệ khi tập guard_tokens TRÙNG HẲN (không phân biệt thứ tự) và sim >= p_threshold.
+--    Semantic hit chỉ hợp lệ khi cùng embedding_model, tập guard_tokens TRÙNG HẲN và sim >= p_threshold.
 --    p_threshold = 0.95 chỉ là giá trị giữ chỗ; phải hiệu chỉnh bằng qa_lookup_log.
+--    Trả về tối đa p_k dòng; dòng đầu là quyết định: hit_exact | hit_semantic | rejected_guard | rejected_threshold.
+--    Không có dòng nào nghĩa là miss.
 -- ---------------------------------------------------------------------
 CREATE FUNCTION qa_cache_lookup(
     p_norm_hash  TEXT,
     p_embedding  vector(1024),
+    p_model      TEXT,
+    p_topics     TEXT[],
+    p_scope      TEXT,
     p_guard      TEXT[],
     p_threshold  REAL DEFAULT 0.95,
     p_k          INT  DEFAULT 5
-) RETURNS TABLE (entry_id BIGINT, question_id BIGINT, match_type TEXT, similarity REAL)
+) RETURNS TABLE (entry_id BIGINT, question_id BIGINT, decision TEXT, similarity REAL)
 LANGUAGE sql STABLE AS $$
     WITH exact AS (
-        SELECT q.entry_id, q.id AS question_id, 'exact'::text AS match_type, 1.0::real AS similarity
+        SELECT q.entry_id, q.id AS question_id, 'hit_exact'::text AS decision, 1.0::real AS similarity
         FROM qa_questions q
         JOIN qa_entries e ON e.id = q.entry_id
         WHERE q.norm_hash = p_norm_hash
           AND q.is_active
+          AND q.route_scope = p_scope
+          AND q.topics @> p_topics AND q.topics <@ p_topics
           AND (e.expires_at IS NULL OR e.expires_at > now())
         LIMIT 1
-    ), ann AS (
+    ), near AS (
         SELECT q.entry_id, q.id AS question_id,
                (1 - (q.embedding <=> p_embedding))::real AS similarity,
-               q.guard_tokens
+               (q.guard_tokens @> p_guard AND q.guard_tokens <@ p_guard) AS guard_ok
         FROM qa_questions q
+        JOIN qa_entries e ON e.id = q.entry_id
         WHERE q.is_active
+          AND q.route_scope = p_scope
+          AND q.embedding_model = p_model
+          AND q.topics @> p_topics AND q.topics <@ p_topics
+          AND (e.expires_at IS NULL OR e.expires_at > now())
         ORDER BY q.embedding <=> p_embedding
         LIMIT p_k
     )
-    SELECT x.entry_id, x.question_id, x.match_type, x.similarity FROM exact x
+    SELECT x.entry_id, x.question_id, x.decision, x.similarity FROM exact x
     UNION ALL
-    (SELECT a.entry_id, a.question_id, 'semantic'::text, a.similarity
-     FROM ann a
-     JOIN qa_entries e ON e.id = a.entry_id
+    (SELECT n.entry_id, n.question_id,
+            CASE WHEN n.similarity < p_threshold THEN 'rejected_threshold'
+                 WHEN NOT n.guard_ok THEN 'rejected_guard'
+                 ELSE 'hit_semantic' END,
+            n.similarity
+     FROM near n
      WHERE NOT EXISTS (SELECT 1 FROM exact)
-       AND a.similarity >= p_threshold
-       AND a.guard_tokens @> p_guard AND a.guard_tokens <@ p_guard
-       AND (e.expires_at IS NULL OR e.expires_at > now())
-     ORDER BY a.similarity DESC
-     LIMIT 1);
+     -- hit trước, rồi tới ứng viên gần nhất (để ghi log lý do bị loại)
+     ORDER BY (n.similarity >= p_threshold AND n.guard_ok) DESC, n.similarity DESC);
 $$;
