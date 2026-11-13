@@ -25,11 +25,15 @@ của nhóm đó.
 | Thư mục | Nội dung |
 |---|---|
 | [data_pipeline/](data_pipeline/README.md) | Thu thập dữ liệu theo nguồn (QĐ 3108, MSD, NIDCR, MedlinePlus, Europe PMC) cho từng nhóm bệnh, làm sạch, gắn nhãn nhóm, chia đoạn |
+| [system/](system/README.md) | Code của hệ thống hỏi đáp: luồng ROUTE → Tool 1 / Tool 2 → CHECK → ANSWER, tìm kiếm lai, API y khoa mở, cache hỏi đáp trên PostgreSQL |
 | [finetune/](finetune/README.md) | Huấn luyện và đánh giá: đưa dữ liệu fine-tune lên Hugging Face, lưu kết quả từng lần chạy, benchmark LLM điều phối |
 
-Mỗi phần nằm trong một thư mục riêng, có README, `requirements.txt` và môi trường ảo riêng.
+Mỗi phần nằm trong một thư mục riêng, có README và `requirements.txt`. `data_pipeline` và `finetune` có môi trường ảo
+riêng; `system` dùng chung môi trường với nơi chạy nó (script trong `finetune/scripts/`, notebook molab).
 
-Các phần trao đổi với nhau qua file dữ liệu, không import code của nhau. Đầu ra chính của `data_pipeline` là:
+`data_pipeline` trao đổi với các phần khác qua file dữ liệu, không import code của nhau. Các script đánh giá trong
+`finetune/scripts/` import package `dental_rag` của `system/`, để mọi phép đo chạy đúng code của hệ thống. Đầu ra chính
+của `data_pipeline` là:
 - `data_pipeline/data/<nhóm>/<nguồn>.jsonl`: tài liệu đã crawl của từng nhóm bệnh; mỗi thư mục là dataset của một mô hình.
 - `data_pipeline/data/<nhóm>/processed/chunks.jsonl`: các đoạn văn của từng nhóm sau làm sạch, lọc, chia đoạn; gắn nhãn
   nhóm, kèm nguồn và giấy phép.
@@ -47,9 +51,13 @@ dental-agentic-rag/
     dental_data/     package Python: python -m dental_data list | crawl | pack | unpack | process | stats
     tests/
     data/            (không có trong git) dữ liệu crawl và kết quả xử lý, tạo ra khi chạy
+  system/            code của hệ thống hỏi đáp
+    dental_rag/      package Python: pipeline, retriever (Tool 1), tool2, llm, qa_cache, ...
   finetune/          huấn luyện và đánh giá mô hình embedding, LLM điều phối
-    scripts/         đưa dữ liệu lên Hugging Face, lưu kết quả lần chạy, benchmark mô hình
-    reports/         báo cáo các lần fine-tune
+    scripts/         đưa dữ liệu lên Hugging Face, lưu kết quả lần chạy, benchmark mô hình và cả hệ thống
+    notebooks/       notebook molab: emb/ (fine-tune mô hình nhúng), llm/ (fine-tune LLM điều phối), eval/ (đánh giá, hỏi đáp thử)
+    reports/         (không có trong git) báo cáo các lần chạy
+  docker-compose.yml, init.sql   PostgreSQL + pgvector và lược đồ CSDL
 ```
 
 ## Bắt đầu nhanh

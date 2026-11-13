@@ -1,13 +1,16 @@
 """
-Đưa script đánh giá end-to-end (benchmark_system.py), script so sánh cách gộp của Tool 1 (benchmark_fusion.py) và
-benchmark nhãn liên quan nhiều mức (benchmark_relevance.py), cùng module cache hỏi đáp (qa_cache.py) và lược đồ
-PostgreSQL (init.sql ở gốc repo, dùng cho notebooks/chat_demo_molab.ipynb) lên dataset riêng tư trên Hugging Face, để các notebook
-molab notebooks/benchmark_system_molab.ipynb và notebooks/benchmark_relevance_molab.ipynb tải về và chạy. Cùng dataset
-này nhận kết quả đánh giá do notebook đẩy lên.
+Đưa code cần cho các notebook molab lên dataset riêng tư trên Hugging Face:
+    - package của hệ thống system/dental_rag/ (luồng xử lý, Tool 1, Tool 2, LLM điều phối, cache hỏi đáp);
+    - script đánh giá end-to-end (benchmark_system.py), so sánh cách gộp của Tool 1 (benchmark_fusion.py), benchmark
+      nhãn liên quan nhiều mức (benchmark_relevance.py);
+    - lược đồ PostgreSQL (init.sql ở gốc repo, dùng cho notebooks/eval/chat_demo_molab.ipynb).
+Các notebook trong notebooks/eval/ tải những file này về và chạy. Cùng dataset này nhận kết quả đánh giá do notebook
+đẩy lên.
 
-Đầu ra: dataset <tài khoản>/dental-system-eval, thư mục code/ (ghi đè bản cũ; bản cũ vẫn xem được trong lịch sử
-commit). Tên tài khoản lấy từ token đã đăng nhập. Dataset đã tồn tại ở chế độ công khai thì dừng, không tải gì
-lên.
+Đầu ra: dataset <tài khoản>/dental-system-eval, thư mục code/ (script và init.sql) và code/dental_rag/ (package); ghi đè
+bản cũ, bản cũ vẫn xem được trong lịch sử commit. File .py trong code/ không còn thuộc danh sách (vd. code/qa_cache.py
+của bản trước khi tách package) bị xóa khỏi dataset. Tên tài khoản lấy từ token đã đăng nhập. Dataset đã tồn tại ở chế
+độ công khai thì dừng, không tải gì lên.
 
 Cách chạy, trong thư mục finetune/:
     pip install huggingface_hub
@@ -21,8 +24,11 @@ import py_compile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SCRIPTS = [HERE / "benchmark_system.py", HERE / "benchmark_fusion.py", HERE / "benchmark_relevance.py",
-           HERE / "qa_cache.py", HERE.parents[1] / "init.sql"]
+PACKAGE = HERE.parents[1] / "system" / "dental_rag"
+# đường dẫn trong dataset -> file trong repo
+FILES = {f"code/{p.name}": p for p in (HERE / "benchmark_system.py", HERE / "benchmark_fusion.py",
+                                       HERE / "benchmark_relevance.py", HERE.parents[1] / "init.sql")}
+FILES |= {f"code/dental_rag/{p.name}": p for p in sorted(PACKAGE.glob("*.py"))}
 REPO_NAME = "dental-system-eval"
 
 
@@ -32,11 +38,13 @@ def main():
     args = p.parse_args()
 
     digests = {}
-    for script in SCRIPTS:
+    if not (PACKAGE / "pipeline.py").exists():
+        raise SystemExit(f"không thấy package của hệ thống ở {PACKAGE}")
+    for target, script in FILES.items():
         if script.suffix == ".py":
             py_compile.compile(str(script), doraise=True)
-        digests[script] = hashlib.sha1(script.read_bytes()).hexdigest()[:12]
-        print(f"code/{script.name}  ({script.stat().st_size / 1e3:.0f} KB, sha1 {digests[script]})")
+        digests[target] = hashlib.sha1(script.read_bytes()).hexdigest()[:12]
+        print(f"{target}  ({script.stat().st_size / 1e3:.0f} KB, sha1 {digests[target]})")
     if args.dry_run:
         return
 
@@ -47,10 +55,16 @@ def main():
     api.create_repo(repo, repo_type="dataset", private=True, exist_ok=True)
     if not api.repo_info(repo, repo_type="dataset").private:  # create_repo không đổi chế độ của dataset đã có
         raise SystemExit(f"dataset {repo} đang công khai: chuyển sang Private trên Hugging Face rồi chạy lại")
-    from huggingface_hub import CommitOperationAdd
+    from huggingface_hub import CommitOperationAdd, CommitOperationDelete
+    stale = [f for f in api.list_repo_files(repo, repo_type="dataset")
+             if f.startswith("code/") and f.endswith(".py") and f not in FILES]
+    for f in stale:
+        print(f"xóa file cũ: {f}")
     api.create_commit(repo, repo_type="dataset",
-                      operations=[CommitOperationAdd(f"code/{s.name}", str(s)) for s in SCRIPTS],
-                      commit_message=", ".join(f"{s.name} sha1 {d}" for s, d in digests.items()))
+                      operations=[CommitOperationAdd(target, str(s)) for target, s in FILES.items()]
+                      + [CommitOperationDelete(f) for f in stale],
+                      commit_message="benchmark code + dental_rag package",
+                      commit_description="\n".join(f"{target} sha1 {d}" for target, d in digests.items()))
     print(f"xong: https://huggingface.co/datasets/{repo}/tree/main/code")
 
 

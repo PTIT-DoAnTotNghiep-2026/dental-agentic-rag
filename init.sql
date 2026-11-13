@@ -110,7 +110,7 @@ CREATE TABLE qa_entries (
     check_verdict    TEXT        NOT NULL,                 -- 'sufficient' | 'partial' | 'insufficient'
     rules_passed     BOOLEAN     NOT NULL,                 -- đạt 100% luật an toàn
     rule_results     JSONB       NOT NULL DEFAULT '{}',    -- chi tiết từng luật
-    pipeline_version TEXT        NOT NULL,                 -- vd 'qwen3.5-4b-orch-v3+bge-m3-ft-v1'
+    pipeline_version TEXT        NOT NULL,                 -- vd 'qwen3.5-4b-orchestrator+bge-m3-ft'
     status           TEXT        NOT NULL DEFAULT 'active',-- 'active' | 'stale' | 'retired'
     expires_at       TIMESTAMPTZ,                          -- đặt cho câu trả lời dùng Tool 2
     reviewed_by      TEXT,                                 -- nha sĩ duyệt (nếu có)

@@ -41,12 +41,12 @@ Các lệnh:
             các phương pháp <khóa>_base, <khóa>_ft. Nhãn đã chấm giữ nguyên; `next` chỉ đưa ra các cặp mới.
 
 Cách chạy:
-    # molab: xem notebooks/benchmark_relevance_molab.ipynb; hoặc tự chạy (cần HF_TOKEN, Ollama có mô hình điều phối)
+    # molab: xem notebooks/eval/benchmark_relevance_molab.ipynb; hoặc tự chạy (cần HF_TOKEN, Ollama có mô hình điều phối)
     python benchmark_relevance.py pool --orchestrator <tk>/qwen3.5-4b-orchestrator-merged \\
         --sft-data <tk>/dental-orchestrator-sft --ollama-model dental-orchestrator --out-dir relevance
     # máy bất kỳ, trong finetune/:
     python scripts/benchmark_relevance.py next reports/relevance
-    # molab: xem notebooks/benchmark_relevance_molab.ipynb (Ô 9-11); token của tài khoản giữ mô hình đặt trong biến môi
+    # molab: xem notebooks/eval/benchmark_relevance_molab.ipynb (Ô 9-11); token của tài khoản giữ mô hình đặt trong biến môi
     # trường HF_TOKEN_<TÀI KHOẢN viết hoa, ký tự khác chữ và số đổi thành _>
     python benchmark_relevance.py extend relevance --data-repo <tk>/dental-embedding-finetune \\
         --model e5=<tk khác> --model qwen3=<tk khác>

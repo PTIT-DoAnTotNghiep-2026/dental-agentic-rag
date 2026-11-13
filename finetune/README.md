@@ -31,26 +31,36 @@ finetune/
     save_finetune_run.py              gắn tag một lần fine-tune embedding, chép báo cáo về reports/embedding/
     upload_orchestrator_data.py       đưa dữ liệu SFT của LLM điều phối lên dataset riêng tư trên Hugging Face
     benchmark_orchestrator_models.py  đo các mô hình Ollama trên 3 chế độ (một file, chạy được ở máy khác)
-    benchmark_system.py               đánh giá end-to-end cả hệ thống (một file, chạy được ở máy khác hoặc trên molab)
-    benchmark_system_laptop.py        bản sao của benchmark_system.py để đo hiệu năng trên máy báo cáo (RTX 4050 6 GB)
+    benchmark_system.py               đánh giá end-to-end cả hệ thống; code của hệ thống lấy từ ../system/dental_rag
+    benchmark_system_laptop.py        đo hiệu năng trên máy báo cáo (RTX 4050 6 GB), dùng chung luồng với benchmark_system.py
     benchmark_fusion.py               so sánh các cách gộp vector + BM25 của Tool 1
     benchmark_relevance.py            benchmark truy hồi với nhãn liên quan nhiều mức (pooling), cho mô hình nhúng và
                                       toàn hệ thống
-    upload_benchmark_code.py          đưa các script benchmark lên dataset riêng tư cho notebook molab
+    benchmark_e2e_judge.py            chấm phần end-to-end bằng nhãn nhiều mức (LLM-as-a-Judge)
+    upload_benchmark_code.py          đưa package dental_rag và các script benchmark lên dataset riêng tư cho notebook molab
   notebooks/
-    finetune_embedding_bge_m3.ipynb   fine-tune bge-m3 cho từng nhóm bệnh trên molab
-    finetune_embedding_e5_large.ipynb     như trên, với multilingual-e5-large (để so sánh)
-    finetune_embedding_qwen3_0_6b.ipynb   như trên, với Qwen3-Embedding-0.6B (để so sánh)
-    finetune_orchestrator_qwen3_5_4b.ipynb  fine-tune LoRA Qwen3.5-4B cho LLM điều phối trên molab
-    benchmark_system_molab.ipynb      chạy benchmark_system.py trên molab, đẩy kết quả lên Hugging Face
-    benchmark_relevance_molab.ipynb   chạy bước gom ứng viên của benchmark_relevance.py trên molab
-    chat_demo_molab.ipynb             hỏi đáp thử toàn hệ thống trên molab qua khung chat
-  reports/embedding/                  (không có trong git) báo cáo các lần fine-tune embedding
+    emb/                              fine-tune mô hình nhúng cho từng nhóm bệnh trên molab
+      finetune_embedding_bge_m3.ipynb       bge-m3 (mô hình dùng trong hệ thống)
+      finetune_embedding_e5_large.ipynb     multilingual-e5-large (để so sánh)
+      finetune_embedding_qwen3_0_6b.ipynb   Qwen3-Embedding-0.6B (để so sánh)
+    llm/                              fine-tune LoRA cho LLM điều phối trên molab
+      finetune_orchestrator_qwen3_5_4b.ipynb       Qwen3.5-4B (mô hình dùng trong hệ thống)
+      finetune_orchestrator_qwen3_5_2b.ipynb       Qwen3.5-2B (để so sánh)
+      finetune_orchestrator_medgemma_1_5_4b.ipynb  MedGemma-1.5-4B (để so sánh)
+    eval/                             đánh giá và chạy thử hệ thống trên molab
+      benchmark_system_molab.ipynb      chạy benchmark_system.py, đẩy kết quả lên Hugging Face
+      benchmark_relevance_molab.ipynb   chạy bước gom ứng viên của benchmark_relevance.py
+      chat_demo_molab.ipynb             hỏi đáp thử toàn hệ thống qua khung chat, đổi mô hình bằng nút chọn
+  reports/                            (không có trong git) báo cáo các lần chạy: embedding/, orchestrator/, relevance/, system/
 ```
+
+Code của hệ thống hỏi đáp (luồng ROUTE → Tool 1 / Tool 2 → CHECK → ANSWER, cache hỏi đáp) nằm ở
+[../system/](../system/README.md). Các script `benchmark_system*.py`, `benchmark_fusion.py`, `benchmark_relevance.py` import
+package đó, nên mọi phép đo dùng cùng một bản code.
 
 ## Fine-tune embedding trên molab
 
-Notebook [notebooks/finetune_embedding_bge_m3.ipynb](notebooks/finetune_embedding_bge_m3.ipynb) huấn luyện riêng một bản
+Notebook [notebooks/emb/finetune_embedding_bge_m3.ipynb](notebooks/emb/finetune_embedding_bge_m3.ipynb) huấn luyện riêng một bản
 bge-m3 cho mỗi nhóm bệnh trong `GROUPS`, trên bộ tách ngôn ngữ (`query_vi` với đoạn tiếng Việt, `query_en` với đoạn tiếng
 Anh):
 
@@ -71,8 +81,8 @@ Hai notebook so sánh dùng cùng dữ liệu, cùng siêu tham số và cùng q
 
 | Notebook | Mô hình gốc | Vector | Tiền tố |
 |---|---|---|---|
-| [finetune_embedding_e5_large.ipynb](notebooks/finetune_embedding_e5_large.ipynb) | `intfloat/multilingual-e5-large` | trung bình các token | `query: ` / `passage: ` |
-| [finetune_embedding_qwen3_0_6b.ipynb](notebooks/finetune_embedding_qwen3_0_6b.ipynb) | `Qwen/Qwen3-Embedding-0.6B` | token cuối `<\|endoftext\|>`, đệm bên trái | `Instruct: ...\nQuery:` cho câu hỏi, đoạn văn không tiền tố |
+| [finetune_embedding_e5_large.ipynb](notebooks/emb/finetune_embedding_e5_large.ipynb) | `intfloat/multilingual-e5-large` | trung bình các token | `query: ` / `passage: ` |
+| [finetune_embedding_qwen3_0_6b.ipynb](notebooks/emb/finetune_embedding_qwen3_0_6b.ipynb) | `Qwen/Qwen3-Embedding-0.6B` | token cuối `<\|endoftext\|>`, đệm bên trái | `Instruct: ...\nQuery:` cho câu hỏi, đoạn văn không tiền tố |
 
 Kết quả đẩy lên `<tài khoản>/<MODEL_TAG>-ft-<nhóm>`, `emb/<MODEL_TAG>-ft-<nhóm>/` và `<nhóm>/finetune_report_<MODEL_TAG>.json`,
 không ghi đè file của bge-m3. Khi đo lại hoặc dùng các mô hình này, câu hỏi và đoạn văn phải được thêm đúng tiền tố như lúc
@@ -80,7 +90,7 @@ huấn luyện.
 
 ## Fine-tune LLM điều phối trên molab
 
-Notebook [notebooks/finetune_orchestrator_qwen3_5_4b.ipynb](notebooks/finetune_orchestrator_qwen3_5_4b.ipynb) huấn luyện
+Notebook [notebooks/llm/finetune_orchestrator_qwen3_5_4b.ipynb](notebooks/llm/finetune_orchestrator_qwen3_5_4b.ipynb) huấn luyện
 LoRA cho Qwen3.5-4B trên 3 chế độ ROUTE, CHECK, ANSWER từ `<tài khoản>/dental-orchestrator-sft`, chấm mô hình gốc và
 mô hình đã fine-tune trên 4 tập test, rồi (tùy chọn) gộp adapter thành mô hình đầy đủ.
 
@@ -121,9 +131,9 @@ bằng chat template của tokenizer nên giống hệt lúc fine-tune. Các ph�
 - `components`: LLM điều phối trên 4 tập test SFT.
 
 Cách chạy trên molab:
-1. Trong `finetune/`: `python scripts/upload_benchmark_code.py` (đẩy script lên `<tài khoản>/dental-system-eval`; chạy lại
-   mỗi khi sửa script).
-2. Tải [notebooks/benchmark_system_molab.ipynb](notebooks/benchmark_system_molab.ipynb) lên molab, chọn GPU, chạy từ Ô 1,
+1. Trong `finetune/`: `python scripts/upload_benchmark_code.py` (đẩy package `dental_rag` và các script lên
+   `<tài khoản>/dental-system-eval`; chạy lại mỗi khi sửa code trong `system/` hoặc `scripts/`).
+2. Tải [notebooks/eval/benchmark_system_molab.ipynb](notebooks/eval/benchmark_system_molab.ipynb) lên molab, chọn GPU, chạy từ Ô 1,
    nhập token (quyền Write) ở Ô 3, bấm nút ở Ô 5. Chạy thử trước với `QUICK = True` ở Ô 2. Lần đầu Ô 6 cài Ollama,
    chuyển `<tài khoản>/qwen3.5-4b-orchestrator-merged` sang GGUF (script `convert_hf_to_gguf.py` của llama.cpp), lượng tử
    hóa Q4_K_M bằng `llama-quantize` (bản dựng sẵn của llama.cpp) và đẩy file lên `<tài khoản>/qwen3.5-4b-orchestrator-gguf`.
@@ -135,7 +145,7 @@ So sánh cách gộp của Tool 1 (sắp xếp lại bằng thuật toán, khôn
 BM25 đã chuẩn hóa, và giới hạn số đoạn mỗi bài. Tham số được chọn trên `queries_dev.jsonl` (riêng từng ngôn ngữ), kết
 quả báo trên `queries_test.jsonl` kèm khoảng tin cậy 95% so với RRF. Trên molab: chạy Ô 1–4 rồi bấm nút "So sánh cách
 gộp Tool 1" ở cuối notebook (không cần Ollama); kết quả ở `runs/<RUN_ID>/fusion.json`. Script dùng lại
-`benchmark_system.py`, nên hai file phải nằm cùng thư mục.
+`benchmark_system.py`, nên hai file phải nằm cùng thư mục (cùng thư mục `dental_rag` khi chạy ngoài repo).
 
 ### Benchmark nhãn liên quan nhiều mức (pooling)
 
@@ -148,7 +158,7 @@ Phương pháp được chấm: `bm25`, `dense_base`, `dense_ft`, `hybrid_base`,
 (ROUTE của LLM điều phối rồi Tool 1 đúng như pipeline: kho 5 nhóm, tách ngôn ngữ, gộp RRF; ROUTE không gọi Tool 1 thì
 tính là trượt). Thang điểm mỗi cặp (câu hỏi, đoạn): 0 không liên quan, 1 liên quan một phần, 2 trả lời được câu hỏi.
 
-1. `pool`, trên molab: tải [notebooks/benchmark_relevance_molab.ipynb](notebooks/benchmark_relevance_molab.ipynb), chạy từ
+1. `pool`, trên molab: tải [notebooks/eval/benchmark_relevance_molab.ipynb](notebooks/eval/benchmark_relevance_molab.ipynb), chạy từ
    Ô 1, nhập token ở Ô 3, bấm nút ở Ô 6. Cần file GGUF đã có (tạo bởi `benchmark_system_molab.ipynb`). Kết quả:
    `relevance/<RUN_ID>/relevance_pool.json` của dataset `dental-system-eval`, gồm danh sách xếp hạng tới độ sâu 30 của
    6 phương pháp và nội dung các đoạn. Tải file về `reports/relevance/`.
@@ -169,19 +179,25 @@ python scripts/benchmark_relevance.py score reports/relevance `
     --human reports/relevance/human_a.csv reports/relevance/human_b.csv
 ```
 
-Hỏi đáp thử trên molab: [notebooks/chat_demo_molab.ipynb](notebooks/chat_demo_molab.ipynb) import `benchmark_system.py` từ
-`dental-system-eval` và dựng đúng luồng của phần `e2e` (Ollama với file GGUF, Tool 1 trên kho 5 nhóm, Tool 2), rồi mở khung
+Hỏi đáp thử trên molab: [notebooks/eval/chat_demo_molab.ipynb](notebooks/eval/chat_demo_molab.ipynb) tải package `dental_rag` và
+`benchmark_system.py` từ `dental-system-eval`, dựng đúng luồng của phần `e2e` (Ollama với file GGUF, Tool 1 trên kho 5 nhóm, Tool 2), rồi mở khung
 chat. Mỗi câu trả lời kèm nguồn bằng chứng và chi tiết ROUTE, CHECK, thời gian từng bước; mọi câu hỏi được ghi vào
-`benchmark_system_work/chat_log.jsonl`. Nút "Dừng" gỡ mô hình khỏi GPU và tắt Ollama. Cần có sẵn file GGUF trên Hugging
-Face (tạo bởi `benchmark_system_molab.ipynb`).
+`benchmark_system_work/chat_log.jsonl`. Nút "Dừng" gỡ mô hình khỏi GPU và tắt Ollama.
+
+Mô hình điều phối và mô hình nhúng được chọn bằng nút trong notebook; danh sách mô hình và tài khoản Hugging Face chứa
+chúng khai báo ở Ô cấu hình (`ACCOUNTS`, `ORCHESTRATORS`, `EMBEDDINGS`), mỗi tài khoản một token. Mô hình điều phối đã có
+file GGUF (tạo bởi `benchmark_system_molab.ipynb`) chạy bằng Ollama; mô hình chưa có GGUF được nạp thẳng bằng
+`transformers` từ repo `<run>-merged` hoặc `<run>-lora`. Mô hình nhúng không phải bge-m3 được mã hóa theo đúng cách của
+notebook fine-tune tương ứng (tiền tố, cách lấy vector). Mục "Kết quả chạy thử" liệt kê mọi câu đã hỏi kèm tên mô hình,
+cho tải về dạng CSV / JSONL hoặc lưu lên thư mục `chat_runs/` của dataset `dental-system-eval`.
 
 ## Đo hiệu năng trên máy báo cáo
 
-[scripts/benchmark_system_laptop.py](scripts/benchmark_system_laptop.py) là bản sao của `benchmark_system.py`, cấu hình cho
-laptop RTX 4050 6 GB: dùng cùng file GGUF với molab, mỗi lúc một mô hình nhúng trên GPU, nạp LLM trước. Script đo thời
+[scripts/benchmark_system_laptop.py](scripts/benchmark_system_laptop.py) dùng chung luồng xử lý và cách chấm với
+`benchmark_system.py` (cùng package `dental_rag`), chỉ thêm cấu hình cho laptop RTX 4050 6 GB và phần đo tài nguyên: dùng
+cùng file GGUF với molab, mỗi lúc một mô hình nhúng trên GPU, nạp LLM trước. Script đo thời
 gian khởi động, câu đầu tiên (lạnh), độ trễ từng bước, tốc độ sinh token, VRAM, % GPU, công suất, nhiệt độ, RAM và tỉ lệ
-mô hình Ollama nằm trên GPU, trên 60 câu của `route_test` sau 3 câu khởi động. Cách cài và chạy ghi ở đầu file. Sửa
-luồng xử lý thì sửa cả hai file.
+mô hình Ollama nằm trên GPU, trên 60 câu của `route_test` sau 3 câu khởi động. Cách cài và chạy ghi ở đầu file.
 
 ## Quy trình
 
@@ -190,10 +206,11 @@ luồng xử lý thì sửa cả hai file.
 | Dựng dữ liệu embedding | `data_pipeline/` | `python -m dental_data.finetune.queries ...`, `python -m dental_data.finetune.embedding_lang_split build/mine --group all` |
 | Dựng và tách dữ liệu SFT điều phối | `data_pipeline/` | `python -m dental_data.finetune.orchestrator ...`, `python scripts/split_orchestrator_sft.py` |
 | Đưa dữ liệu lên Hugging Face | `finetune/` | `python scripts/upload_finetune_data.py --group all`, `python scripts/upload_orchestrator_data.py` |
-| Huấn luyện embedding | molab | `notebooks/finetune_embedding_bge_m3.ipynb` |
-| Huấn luyện LLM điều phối | molab | `notebooks/finetune_orchestrator_qwen3_5_4b.ipynb` |
+| Huấn luyện embedding | molab | `notebooks/emb/finetune_embedding_bge_m3.ipynb` |
+| Huấn luyện LLM điều phối | molab | `notebooks/llm/finetune_orchestrator_qwen3_5_4b.ipynb` |
+| Chấm end-to-end bằng LLM-as-a-Judge | `finetune/` | `python scripts/benchmark_e2e_judge.py ...` (cách dùng ở đầu file) |
 | Lưu kết quả lần chạy embedding | `finetune/` | `python scripts/save_finetune_run.py --run <tên> --group <nhóm>` |
 | Nạp vector đã fine-tune vào PostgreSQL | `data_pipeline/` | `python -m dental_data.finetune.load_db ...` |
 | Đo mô hình điều phối | máy có GPU và Ollama | `python scripts/benchmark_orchestrator_models.py` |
-| Đánh giá end-to-end | `finetune/`, rồi molab | `python scripts/upload_benchmark_code.py`, rồi `notebooks/benchmark_system_molab.ipynb` |
+| Đánh giá end-to-end | `finetune/`, rồi molab | `python scripts/upload_benchmark_code.py`, rồi `notebooks/eval/benchmark_system_molab.ipynb` |
 | Đo hiệu năng | máy báo cáo, Ollama | `python scripts/benchmark_system_laptop.py` |

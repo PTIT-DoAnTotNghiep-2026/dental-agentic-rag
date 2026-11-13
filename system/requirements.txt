@@ -1,0 +1,9 @@
+numpy>=1.26
+requests>=2.31
+huggingface_hub>=0.34
+transformers         # bản đủ mới để nạp Qwen3.5 (xem finetune/README.md)
+torch                # cài bản có CUDA theo hướng dẫn của PyTorch
+# tùy chọn
+# peft               # mô hình điều phối dạng adapter LoRA, chạy bằng transformers
+# psycopg[binary]>=3 # cache hỏi đáp trên PostgreSQL (qa_cache)
+# psutil             # ghi RAM vào thông tin máy

@@ -1,0 +1,103 @@
+"""Tool 1: tìm kiếm lai (vector + BM25, gộp RRF) trên kho của từng nhóm bệnh, tách theo ngôn ngữ."""
+
+import time
+from collections import OrderedDict
+
+from .config import BASE, CANDIDATES, LANGS, TOOL1_TOP_K
+from .common import free_gpu, log, trim
+from .assets import Assets
+from .embedding import Embedder, corpus_vectors
+from .search import Bm25, dense_search, rrf
+
+
+class Retriever:
+    """Tool 1, tách ngôn ngữ: query_vi tìm trên đoạn tiếng Việt, query_en trên đoạn tiếng Anh; mỗi ngôn ngữ một danh
+    sách vector và một danh sách BM25, cả 4 danh sách gộp bằng RRF. Nhiều nhóm thì lấy xen kẽ kết quả từng nhóm cho đủ
+    top_k. Mô hình nhúng của nhóm nạp khi cần, giữ tối đa `keep` mô hình."""
+
+    def __init__(self, assets: Assets, device: str, top_k: int = TOOL1_TOP_K, keep: int = 1, use_ft: bool = True,
+                 embedder=None):
+        self.assets, self.device, self.top_k, self.keep, self.use_ft = assets, device, top_k, keep, use_ft
+        # hàm tạo mô hình nhúng (path, device); mặc định là Embedder của bge-m3
+        self.make_embedder = embedder or Embedder
+        self.groups = list(assets.groups)  # chỉ các nhóm đã tải trong lần chạy này
+        self._groups: dict[str, dict] = {}
+        self._embedders: OrderedDict = OrderedDict()
+        self.loads: list[dict] = []   # mỗi lần nạp mô hình nhúng câu hỏi: mô hình, số giây
+        self.last_load_s = 0.0        # thời gian nạp mô hình trong lần search gần nhất (tách khỏi thời gian tìm)
+
+    def model_for(self, group: str) -> str:
+        ft = f"bge-m3-ft-{group}"
+        return ft if self.use_ft and self.assets.embed_path(ft).is_dir() else BASE
+
+    def _embedder(self, model: str) -> Embedder:
+        """Giữ tối đa `keep` mô hình nhúng trong bộ nhớ (mặc định 1): bỏ mô hình cũ trước khi nạp mô hình mới, để
+        không bao giờ có 2 mô hình nhúng cùng lúc khi keep = 1."""
+        if model not in self._embedders:
+            while len(self._embedders) >= self.keep:
+                self._embedders.popitem(last=False)
+                free_gpu()
+            t0 = time.perf_counter()
+            self._embedders[model] = self.make_embedder(self.assets.embed_path(model), self.device)
+            seconds = round(time.perf_counter() - t0, 2)
+            self.loads.append({"model": model, "seconds": seconds})
+            self.last_load_s += seconds
+        self._embedders.move_to_end(model)
+        return self._embedders[model]
+
+    def _group(self, group: str, encode_device: str | None = None) -> dict:
+        if group not in self._groups:
+            docs = self.assets.chunks(group)
+            model = self.model_for(group)
+            holder = {}
+
+            def factory():
+                if "e" not in holder:  # chunk chưa có vector: mã hóa trên encode_device (GPU), xong thì giải phóng
+                    log(f"  mã hóa chunk {group} bằng {model} trên {encode_device or self.device}")
+                    holder["e"] = self.make_embedder(self.assets.embed_path(model), encode_device or self.device)
+                return holder["e"]
+
+            mat, _ = corpus_vectors(self.assets, model, docs, factory)
+            holder.clear()
+            free_gpu()
+            langs = {}
+            for lang in LANGS:
+                rows = [i for i, d in enumerate(docs) if d["lang"] == lang]
+                if rows:
+                    langs[lang] = {"ids": [docs[i]["id"] for i in rows], "mat": mat[rows],
+                                   "bm25": Bm25([(docs[i]["id"], docs[i]["text"]) for i in rows])}
+            self._groups[group] = {"docs": {d["id"]: d for d in docs}, "langs": langs, "model": model}
+        return self._groups[group]
+
+    def prepare(self, encode_device: str):
+        """Nạp chunk, vector chunk và chỉ mục BM25 của các nhóm đã tải. Gọi trước khi nạp LLM để phần mã hóa chunk
+        (nếu có) chạy trên GPU còn trống."""
+        for g in self.groups:
+            self._group(g, encode_device)
+
+    def search(self, groups: list[str], query_vi: str, query_en: str, k: int | None = None) -> list[dict]:
+        top_k = k or self.top_k
+        self.last_load_s = 0.0
+        by_lang = {lang: q for lang, q in (("vi", query_vi), ("en", query_en or query_vi)) if q}
+        per_group = []
+        for g in groups:
+            idx = self._group(g)
+            langs = [lang for lang in by_lang if lang in idx["langs"]]
+            vecs = self._embedder(idx["model"]).embed([by_lang[lang] for lang in langs])
+            lists = []
+            for lang, v in zip(langs, vecs):
+                sub = idx["langs"][lang]
+                lists.append(dense_search(sub["mat"], sub["ids"], v, CANDIDATES))
+                lists.append(sub["bm25"].search(by_lang[lang], CANDIDATES))
+            per_group.append((g, rrf(lists)))
+        picked, seen = [], set()
+        for i in range(max((len(f) for _, f in per_group), default=0)):
+            for g, fused in per_group:
+                if i < len(fused) and fused[i][0] not in seen and len(picked) < top_k:
+                    seen.add(fused[i][0])
+                    d = self._groups[g]["docs"][fused[i][0]]
+                    picked.append({"id": d["id"], "tool": "tool1", "group": g, "lang": d["lang"], "src": d["source"],
+                                   "title": d["title"], "url": d["url"], "text": trim(d["text"])})
+            if len(picked) >= top_k:
+                break
+        return picked

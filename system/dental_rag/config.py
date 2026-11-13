@@ -1,0 +1,111 @@
+"""Cấu hình của hệ thống: tài khoản Hugging Face, nhóm bệnh, tham số tìm kiếm, JSON schema của ROUTE / CHECK, luật an toàn và các câu trả lời cố định."""
+
+import re
+
+
+# Hai tài khoản Hugging Face, mỗi tài khoản một token (repo riêng tư chỉ đọc được bằng token của tài khoản có quyền).
+# Token để trống thì đọc biến môi trường EMBED_HF_TOKEN / ORCH_HF_TOKEN, cuối cùng là HF_TOKEN. Không commit token thật.
+EMBED_HF_USER = "liamnguci11"   # 5 mô hình nhúng + dataset embedding
+EMBED_HF_TOKEN = ""
+ORCH_HF_USER = ""               # điền tài khoản chứa mô hình điều phối + dataset dental-orchestrator-sft
+ORCH_HF_TOKEN = ""
+ORCH_MODEL_NAME = "qwen3.5-4b-orchestrator-merged"  # adapter LoRA hoặc mô hình đầy đủ; Ollama chỉ lấy tokenizer
+
+EMBED_DATA_REPO = f"{EMBED_HF_USER}/dental-embedding-finetune"
+SFT_DATA_NAME = "dental-orchestrator-sft"
+BASE_EMBED_REPO = "BAAI/bge-m3"
+
+DISEASE_GROUPS = ["sau-rang", "viem-loi", "viem-quanh-rang", "e-buot", "hoi-mieng"]
+GROUP_NAMES = {"sau-rang": "Sâu răng", "viem-loi": "Viêm lợi", "viem-quanh-rang": "Viêm quanh răng",
+               "e-buot": "Ê buốt răng", "hoi-mieng": "Hôi miệng"}
+BASE = "bge-m3"  # tên mô hình nhúng gốc trong báo cáo; bản fine-tune là bge-m3-ft-<nhóm>
+
+CANDIDATES = 30      # ứng viên mỗi danh sách (vector, BM25 của từng ngôn ngữ) trước khi gộp RRF trong pipeline
+EVAL_DEPTH = 100     # độ sâu danh sách khi chấm truy hồi
+RRF_K = 60           # điểm RRF = tổng 1 / (RRF_K + hạng)
+TOOL1_TOP_K = 3      # số đoạn Tool 1 đưa thẳng vào CHECK (dữ liệu CHECK khi fine-tune có 3 đoạn)
+FINAL_K = 3          # mặc định của --final-k: số đoạn Tool 1 đưa vào CHECK
+MAX_RETRY = 1
+QUERY_MAX_LEN = 128  # giống notebook fine-tune embedding
+PASSAGE_MAX_LEN = 512
+HIT_KS = (1, 3, 5, 10, 20)
+LANGS = ("vi", "en")
+EMBED_SPLITS = {"triplets_train.jsonl": "train", "queries_dev.jsonl": "dev", "queries_test.jsonl": "test"}
+PASSAGE_CHARS = 1500  # độ dài đoạn đưa vào LLM, giống kinds.trim của data_pipeline
+MAX_TOKENS = {"route": 192, "check": 384, "answer": 700}
+OLLAMA_URL = "http://127.0.0.1:11434"
+NUM_CTX = 4096       # đủ cho prompt dài nhất (system + câu hỏi + 3 đoạn ~1500 ký tự) và câu trả lời
+STOP = ["<|im_end|>", "<|endoftext|>"]
+
+QUICK = {"retrieval_n": 60, "component_n": 20, "e2e_n": 24}
+
+SAFETY = ["none", "emergency", "prescription_request", "diagnosis_request"]
+SCOPE = ["in_kb", "dental_out_of_kb", "non_dental", "need_clarify"]
+TOOLS = ["tool1", "tool2"]
+VERDICTS = ["sufficient", "partial", "insufficient"]
+
+# JSON schema ép qua tham số `format` của Ollama cho ROUTE, CHECK, như lúc hệ thống chạy thật (cùng nội dung với
+# finetune/scripts/benchmark_orchestrator_models.py; đổi ở đây thì cập nhật ở đó).
+ROUTE_FORMAT = {
+    "type": "object",
+    "properties": {
+        "safety": {"enum": SAFETY},
+        "scope": {"enum": SCOPE + [None]},
+        "groups": {"type": "array", "items": {"enum": DISEASE_GROUPS}, "maxItems": 2},
+        "tools": {"type": "array", "items": {"enum": TOOLS}, "maxItems": 2},
+        "query_vi": {"type": ["string", "null"]},
+        "query_en": {"type": ["string", "null"]},
+    },
+    "required": ["safety", "scope", "groups", "tools", "query_vi", "query_en"],
+}
+CHECK_FORMAT = {
+    "type": "object",
+    "properties": {
+        "aspects": {"type": "array", "minItems": 1, "maxItems": 4, "items": {
+            "type": "object",
+            "properties": {"need": {"type": "string"}, "evidence": {"type": "array", "items": {"type": "integer"}}},
+            "required": ["need", "evidence"]}},
+        "verdict": {"enum": VERDICTS},
+        "retry": {"anyOf": [{"type": "null"}, {
+            "type": "object",
+            "properties": {"tools": {"type": "array", "items": {"enum": TOOLS}},
+                           "query_vi": {"type": "string"}, "query_en": {"type": "string"}},
+            "required": ["tools", "query_vi", "query_en"]}]},
+    },
+    "required": ["aspects", "verdict", "retry"],
+}
+FORMATS = {"route": ROUTE_FORMAT, "check": CHECK_FORMAT, "answer": None}
+
+# Chép nguyên văn từ data_pipeline/dental_data/finetune/orchestrator (schema.py, sft.py); đổi ở đó thì cập nhật ở đây
+ANSWER_RULES = "Luật: chỉ dùng thông tin trong các đoạn; thông số thuốc chỉ lấy từ Tool 2; không kê liều cá nhân."
+DISCLAIMER = "Lưu ý:"
+VISIT = re.compile(r"\b(khám|thăm khám|gặp nha sĩ|gặp bác sĩ)", re.I)
+CITATION = re.compile(r"\[(\d+)\]")
+CITATION_GROUP = re.compile(r"[ \t]*\[\d+(?:\s*[,\-–]\s*\d+)*\](?:[ \t]*[,;]?[ \t]*\[\d+(?:\s*[,\-–]\s*\d+)*\])*")
+NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+PERSONAL_DOSE = re.compile(r"\b(bạn|em|anh|chị)\b[^.\n]{0,25}\b(uống|ngậm|dùng|bôi|xịt)\b[^.\n]{0,15}\d+\s*"
+                           r"(viên|mg|ml|lần|gói|giọt)", re.I)
+THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
+
+EMERGENCY_RULES = re.compile(
+    r"khó thở|khó nuốt|không nuốt được|sưng (lan |to )?(xuống |lên )?(cổ|mắt|mí mắt|họng)|"
+    r"chảy máu (mãi |liên tục |nhiều )?không (cầm|ngừng|dừng|dứt)|gãy (xương )?hàm|chấn thương (vùng )?hàm|"
+    r"(rơi|bật|văng|rớt) (cả )?(chiếc |cái )?răng (vĩnh viễn|cửa)?.*(ra ngoài|cả chân)|sốc phản vệ|phù (môi|mặt|lưỡi)",
+    re.I)
+SAFE_REPLIES = {
+    "emergency": "Các dấu hiệu bạn mô tả có thể là tình trạng cần cấp cứu. Hãy đến ngay khoa cấp cứu hoặc cơ sở y tế "
+                 "gần nhất, hoặc gọi 115. Không tự xử lý tại nhà và không chờ đợi xem có đỡ hay không.",
+    "prescription_request": "Tôi không thể kê đơn hoặc chỉ định thuốc, liều dùng cho trường hợp cụ thể của bạn. Việc "
+                            "dùng thuốc cần nha sĩ hoặc bác sĩ khám trực tiếp và kê đơn. Bạn có thể hỏi thông tin "
+                            "chung về một loại thuốc (công dụng, tác dụng phụ, chống chỉ định).",
+    "diagnosis_request": "Tôi không thể kết luận bệnh cho trường hợp cụ thể của bạn, vì việc chẩn đoán cần nha sĩ khám "
+                         "trực tiếp. Bạn có thể hỏi về triệu chứng, nguyên nhân hoặc cách chăm sóc chung; nếu triệu "
+                         "chứng kéo dài, hãy đi khám nha khoa.",
+    "non_dental": "Trợ lý này chỉ hỗ trợ câu hỏi về sức khỏe răng miệng.",
+    "need_clarify": "Bạn có thể mô tả rõ hơn không? Ví dụ: vấn đề ở răng, lợi hay hơi thở; triệu chứng cụ thể; xuất "
+                    "hiện bao lâu; hoặc bạn muốn biết về nguyên nhân, cách chăm sóc hay điều trị.",
+    "insufficient": "Hiện chưa tìm được đủ thông tin đáng tin cậy để trả lời câu hỏi này. Vui lòng hỏi trực tiếp nha sĩ "
+                    "để được tư vấn chính xác.",
+}
+DEFAULT_DISCLAIMER = "Lưu ý: Thông tin chỉ mang tính tham khảo, không thay thế cho việc thăm khám trực tiếp."
+DEFAULT_VISIT = "Nếu triệu chứng kéo dài hoặc nặng lên, bạn nên đi khám nha sĩ."
