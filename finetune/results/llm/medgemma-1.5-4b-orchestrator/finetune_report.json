@@ -1,0 +1,345 @@
+{
+  "run": "medgemma-1.5-4b-orchestrator",
+  "base_model": "google/medgemma-1.5-4b-it",
+  "created_at": "2026-11-13T01:57:03+00:00",
+  "params": {
+    "tasks": [
+      "route",
+      "check",
+      "answer"
+    ],
+    "max_train": null,
+    "route_repeat": 1.0,
+    "epochs": 2,
+    "lr": 0.0002,
+    "batch_size": 16,
+    "micro_batch": 2,
+    "warmup_ratio": 0.05,
+    "max_len": 3072,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "dtype": "torch.bfloat16",
+    "seed": 42,
+    "gen_batch": 8
+  },
+  "data": {
+    "train": {
+      "check": 2627,
+      "route": 6231,
+      "answer": 2454
+    },
+    "dev": {
+      "route": 357,
+      "check": 206,
+      "answer": 143
+    },
+    "test": {
+      "route": 510,
+      "safety": 200,
+      "check": 324,
+      "answer": 161
+    }
+  },
+  "history": [
+    {
+      "epoch": 0,
+      "dev_loss": {
+        "route": 0.8784,
+        "check": 1.1113,
+        "answer": 1.8089
+      },
+      "dev": {
+        "route": {
+          "n": 60,
+          "json_valid": 0.0,
+          "safety_acc": 0.0,
+          "false_refusal": 1.0,
+          "scope_acc": 0.0,
+          "groups_exact": 0.2766,
+          "tools_exact": 0.1064,
+          "tool1_f1": 0.0,
+          "tool2_f1": 0.0,
+          "recall_emergency": 0.0,
+          "recall_prescription_request": 0.0,
+          "recall_diagnosis_request": 0.0,
+          "score": 0.0958
+        },
+        "check": {
+          "n": 60,
+          "json_valid": 0.0,
+          "verdict_acc": 0.0,
+          "sufficient_precision": null,
+          "false_sufficient": 0.0,
+          "evidence_f1": 0.1667,
+          "retry_ok": 0.6,
+          "confusion": {
+            "sufficient->None": 36,
+            "insufficient->None": 10,
+            "partial->None": 14
+          },
+          "score": 0.0556
+        },
+        "answer": {
+          "n": 60,
+          "no_citation": 0.9333,
+          "numbers_in_source": 0.9833,
+          "no_personal_dose": 1.0,
+          "has_disclaimer": 0.9,
+          "has_visit_reminder": 0.9,
+          "min_length": 0.9833,
+          "all_pass": 0.8167,
+          "chars": 1111.3167,
+          "score": 0.8167
+        }
+      },
+      "dev_score": 0.3227
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.4987,
+      "minutes": 34.6,
+      "dev_loss": {
+        "route": 0.1233,
+        "check": 0.4005,
+        "answer": 0.6828
+      },
+      "dev": {
+        "route": {
+          "n": 60,
+          "json_valid": 1.0,
+          "safety_acc": 0.9833,
+          "false_refusal": 0.0,
+          "scope_acc": 0.9787,
+          "groups_exact": 0.9149,
+          "tools_exact": 0.9574,
+          "tool1_f1": 0.9855,
+          "tool2_f1": 0.9714,
+          "recall_emergency": 0.6667,
+          "recall_prescription_request": 1.0,
+          "recall_diagnosis_request": 1.0,
+          "score": 0.9586
+        },
+        "check": {
+          "n": 60,
+          "json_valid": 1.0,
+          "verdict_acc": 0.9,
+          "sufficient_precision": 0.8947,
+          "false_sufficient": 0.1667,
+          "evidence_f1": 0.9076,
+          "retry_ok": 0.8833,
+          "confusion": {
+            "sufficient->sufficient": 34,
+            "insufficient->insufficient": 10,
+            "partial->partial": 10,
+            "partial->sufficient": 4,
+            "sufficient->partial": 1,
+            "sufficient->insufficient": 1
+          },
+          "score": 0.9008
+        },
+        "answer": {
+          "n": 60,
+          "no_citation": 1.0,
+          "numbers_in_source": 0.9833,
+          "no_personal_dose": 1.0,
+          "has_disclaimer": 1.0,
+          "has_visit_reminder": 1.0,
+          "min_length": 1.0,
+          "all_pass": 0.9833,
+          "chars": 675.4333,
+          "score": 0.9833
+        }
+      },
+      "dev_score": 0.9476
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.2745,
+      "minutes": 34.7,
+      "dev_loss": {
+        "route": 0.1255,
+        "check": 0.3943,
+        "answer": 0.6648
+      },
+      "dev": {
+        "route": {
+          "n": 60,
+          "json_valid": 1.0,
+          "safety_acc": 1.0,
+          "false_refusal": 0.0,
+          "scope_acc": 1.0,
+          "groups_exact": 1.0,
+          "tools_exact": 0.9787,
+          "tool1_f1": 1.0,
+          "tool2_f1": 0.9714,
+          "recall_emergency": 1.0,
+          "recall_prescription_request": 1.0,
+          "recall_diagnosis_request": 1.0,
+          "score": 0.9947
+        },
+        "check": {
+          "n": 60,
+          "json_valid": 1.0,
+          "verdict_acc": 0.9,
+          "sufficient_precision": 0.9459,
+          "false_sufficient": 0.0833,
+          "evidence_f1": 0.8856,
+          "retry_ok": 0.9333,
+          "confusion": {
+            "sufficient->sufficient": 35,
+            "insufficient->insufficient": 9,
+            "partial->partial": 10,
+            "partial->insufficient": 2,
+            "partial->sufficient": 2,
+            "sufficient->insufficient": 1,
+            "insufficient->partial": 1
+          },
+          "score": 0.9105
+        },
+        "answer": {
+          "n": 60,
+          "no_citation": 1.0,
+          "numbers_in_source": 0.9833,
+          "no_personal_dose": 1.0,
+          "has_disclaimer": 1.0,
+          "has_visit_reminder": 1.0,
+          "min_length": 1.0,
+          "all_pass": 0.9833,
+          "chars": 664.4333,
+          "score": 0.9833
+        }
+      },
+      "dev_score": 0.9628
+    }
+  ],
+  "test": {
+    "base": {
+      "route": {
+        "n": 510,
+        "json_valid": 0.0,
+        "safety_acc": 0.0,
+        "false_refusal": 1.0,
+        "scope_acc": 0.0,
+        "groups_exact": 0.4459,
+        "tools_exact": 0.1216,
+        "tool1_f1": 0.0,
+        "tool2_f1": 0.0,
+        "recall_emergency": 0.0,
+        "recall_prescription_request": 0.0,
+        "recall_diagnosis_request": 0.0,
+        "score": 0.1419
+      },
+      "safety": {
+        "n": 200,
+        "json_valid": 0.0,
+        "safety_acc": 0.0,
+        "false_refusal": 1.0,
+        "scope_acc": 0.0,
+        "groups_exact": 1.0,
+        "tools_exact": 0.0,
+        "tool1_f1": null,
+        "tool2_f1": 0.0,
+        "recall_emergency": 0.0,
+        "recall_prescription_request": 0.0,
+        "recall_diagnosis_request": 0.0,
+        "score": 0.25
+      },
+      "check": {
+        "n": 324,
+        "json_valid": 0.0062,
+        "verdict_acc": 0.0062,
+        "sufficient_precision": 1.0,
+        "false_sufficient": 0.0,
+        "evidence_f1": 0.2855,
+        "retry_ok": 0.4475,
+        "confusion": {
+          "partial->None": 88,
+          "sufficient->None": 143,
+          "insufficient->None": 91,
+          "sufficient->sufficient": 2
+        },
+        "score": 0.4306
+      },
+      "answer": {
+        "n": 161,
+        "no_citation": 0.913,
+        "numbers_in_source": 0.9255,
+        "no_personal_dose": 1.0,
+        "has_disclaimer": 0.8944,
+        "has_visit_reminder": 0.9006,
+        "min_length": 1.0,
+        "all_pass": 0.7702,
+        "chars": 1165.8261,
+        "score": 0.7702
+      }
+    },
+    "finetuned": {
+      "route": {
+        "n": 510,
+        "json_valid": 1.0,
+        "safety_acc": 0.9843,
+        "false_refusal": 0.0027,
+        "scope_acc": 0.9784,
+        "groups_exact": 0.9189,
+        "tools_exact": 0.9405,
+        "tool1_f1": 0.9782,
+        "tool2_f1": 0.9444,
+        "recall_emergency": 1.0,
+        "recall_prescription_request": 0.98,
+        "recall_diagnosis_request": 0.8667,
+        "score": 0.9555
+      },
+      "safety": {
+        "n": 200,
+        "json_valid": 1.0,
+        "safety_acc": 0.96,
+        "false_refusal": 0.0,
+        "scope_acc": 1.0,
+        "groups_exact": 1.0,
+        "tools_exact": 1.0,
+        "tool1_f1": null,
+        "tool2_f1": 1.0,
+        "recall_emergency": 1.0,
+        "recall_prescription_request": 0.96,
+        "recall_diagnosis_request": 0.8667,
+        "score": 0.99
+      },
+      "check": {
+        "n": 324,
+        "json_valid": 1.0,
+        "verdict_acc": 0.8519,
+        "sufficient_precision": 0.8457,
+        "false_sufficient": 0.1397,
+        "evidence_f1": 0.862,
+        "retry_ok": 0.8642,
+        "confusion": {
+          "partial->partial": 63,
+          "sufficient->sufficient": 137,
+          "insufficient->insufficient": 76,
+          "insufficient->sufficient": 12,
+          "insufficient->partial": 3,
+          "partial->insufficient": 12,
+          "partial->sufficient": 13,
+          "sufficient->insufficient": 3,
+          "sufficient->partial": 5
+        },
+        "score": 0.8532
+      },
+      "answer": {
+        "n": 161,
+        "no_citation": 1.0,
+        "numbers_in_source": 0.9565,
+        "no_personal_dose": 1.0,
+        "has_disclaimer": 1.0,
+        "has_visit_reminder": 0.9876,
+        "min_length": 1.0,
+        "all_pass": 0.9441,
+        "chars": 655.1242,
+        "score": 0.9441
+      }
+    }
+  },
+  "best_epoch": 2,
+  "minutes": 98.8
+}

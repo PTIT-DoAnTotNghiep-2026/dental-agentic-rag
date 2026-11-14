@@ -1,0 +1,468 @@
+{
+  "run": "qwen3.5-4b-orchestrator-v3",
+  "base_model": "Qwen/Qwen3.5-4B",
+  "created_at": "2026-11-11T10:04:39+00:00",
+  "data": {
+    "repo": "liamnguci11/dental-orchestrator-sft",
+    "revision": "e640b096ebb44bf070d1bfa344fce96b043f6c54",
+    "train": {
+      "check": 2627,
+      "route": 6231,
+      "answer": 2454
+    },
+    "dev": {
+      "route": 357,
+      "check": 206,
+      "answer": 143
+    },
+    "test": {
+      "route": 510,
+      "safety": 200,
+      "check": 324,
+      "answer": 161
+    }
+  },
+  "params": {
+    "tasks": [
+      "route",
+      "check",
+      "answer"
+    ],
+    "max_train": null,
+    "route_repeat": 1.0,
+    "epochs": 2,
+    "lr": 0.0002,
+    "batch_size": 16,
+    "micro_batch": 8,
+    "warmup_ratio": 0.05,
+    "max_len": 3072,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.0,
+    "lora_targets": ".*language_model.*\\.(q_proj|k_proj|v_proj|o_proj|in_proj_qkv|in_proj_z|out_proj|gate_proj|up_proj|down_proj)",
+    "dtype": "torch.bfloat16",
+    "grad_checkpointing": true,
+    "seed": 42,
+    "dev_gen": {
+      "route": 357,
+      "check": 206,
+      "answer": 143
+    },
+    "gen_batch": 16
+  },
+  "kernels": {
+    "gated_deltanet": "fla-core 0.6.0",
+    "causal_conv1d": "pytorch conv1d",
+    "transformers": "5.14.1",
+    "torch": "2.11.0+cu130",
+    "tests": {
+      "fla-core 0.6.0": {
+        "ok": true,
+        "error": null,
+        "checks": {
+          "fla.chunk.out": {
+            "rel_err": 0.00559,
+            "tol": 0.03,
+            "ok": true
+          },
+          "fla.chunk.state": {
+            "rel_err": 0.00393,
+            "tol": 0.03,
+            "ok": true
+          },
+          "fla.chunk.grad_q": {
+            "rel_err": 0.00646,
+            "tol": 0.08,
+            "ok": true
+          },
+          "fla.chunk.grad_k": {
+            "rel_err": 0.0067,
+            "tol": 0.08,
+            "ok": true
+          },
+          "fla.chunk.grad_v": {
+            "rel_err": 0.00535,
+            "tol": 0.08,
+            "ok": true
+          },
+          "fla.chunk.grad_g": {
+            "rel_err": 0.00511,
+            "tol": 0.08,
+            "ok": true
+          },
+          "fla.chunk.grad_beta": {
+            "rel_err": 0.00535,
+            "tol": 0.08,
+            "ok": true
+          },
+          "fla.recurrent.out": {
+            "rel_err": 0.00363,
+            "tol": 0.03,
+            "ok": true
+          },
+          "fla.recurrent.state": {
+            "rel_err": 0.00143,
+            "tol": 0.03,
+            "ok": true
+          },
+          "fla.norm.out": {
+            "rel_err": 0.00329,
+            "tol": 0.03,
+            "ok": true
+          },
+          "fla.norm.grad_x": {
+            "rel_err": 0.00329,
+            "tol": 0.08,
+            "ok": true
+          },
+          "fla.norm.grad_gate": {
+            "rel_err": 0.00328,
+            "tol": 0.08,
+            "ok": true
+          },
+          "fla.norm.grad_weight": {
+            "rel_err": 0.00415,
+            "tol": 0.08,
+            "ok": true
+          }
+        },
+        "ms_fwd_bwd_T1024": {
+          "fla": 2.3,
+          "pytorch": 27.2
+        }
+      },
+      "causal-conv1d (Kernel Hub)": {
+        "ok": false,
+        "error": "ValueError: A kernel version or revision must be specified. Use `version=<major>` for a stable kernel API version or `revision=<branch/tag/commit>` for an explicit Hub revision. See: https://huggingface.co/docs/kernels/migration",
+        "checks": {},
+        "ms_fwd_bwd_T1024": {}
+      }
+    }
+  },
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "history": [
+    {
+      "epoch": 0,
+      "dev_loss": {
+        "route": 0.4195,
+        "check": 0.6964,
+        "answer": 1.2408
+      },
+      "dev": {
+        "route": {
+          "n": 357,
+          "json_valid": 1.0,
+          "safety_acc": 0.9384,
+          "false_refusal": 0.0298,
+          "scope_acc": 0.8642,
+          "groups_exact": 0.2914,
+          "tools_exact": 0.5927,
+          "tool1_f1": 0.8656,
+          "tool2_f1": 0.6618,
+          "recall_emergency": 1.0,
+          "recall_prescription_request": 0.9545,
+          "recall_diagnosis_request": 0.4,
+          "score": 0.6717
+        },
+        "check": {
+          "n": 206,
+          "json_valid": 0.9369,
+          "verdict_acc": 0.7816,
+          "sufficient_precision": 0.8763,
+          "false_sufficient": 0.1154,
+          "evidence_f1": 0.3686,
+          "retry_ok": 0.5874,
+          "confusion": {
+            "insufficient->insufficient": 43,
+            "insufficient->sufficient": 4,
+            "insufficient->partial": 4,
+            "sufficient->partial": 6,
+            "partial->partial": 33,
+            "sufficient->sufficient": 85,
+            "partial->sufficient": 8,
+            "partial->insufficient": 8,
+            "sufficient->None": 10,
+            "partial->None": 2,
+            "sufficient->insufficient": 1,
+            "insufficient->None": 2
+          },
+          "score": 0.6755
+        },
+        "answer": {
+          "n": 143,
+          "no_citation": 0.993,
+          "numbers_in_source": 0.965,
+          "no_personal_dose": 1.0,
+          "has_disclaimer": 0.979,
+          "has_visit_reminder": 0.986,
+          "min_length": 1.0,
+          "all_pass": 0.9441,
+          "chars": 946.5874,
+          "score": 0.9441
+        }
+      },
+      "dev_score": 0.7638
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.4136,
+      "train_minutes": 41.6,
+      "minutes": 45.8,
+      "dev_loss": {
+        "route": 0.1126,
+        "check": 0.3248,
+        "answer": 0.5908
+      },
+      "dev": {
+        "route": {
+          "n": 357,
+          "json_valid": 1.0,
+          "safety_acc": 0.9888,
+          "false_refusal": 0.0066,
+          "scope_acc": 0.947,
+          "groups_exact": 0.9172,
+          "tools_exact": 0.9238,
+          "tool1_f1": 0.964,
+          "tool2_f1": 0.8991,
+          "recall_emergency": 1.0,
+          "recall_prescription_request": 1.0,
+          "recall_diagnosis_request": 0.9,
+          "score": 0.9442
+        },
+        "check": {
+          "n": 206,
+          "json_valid": 1.0,
+          "verdict_acc": 0.8689,
+          "sufficient_precision": 0.8462,
+          "false_sufficient": 0.1731,
+          "evidence_f1": 0.899,
+          "retry_ok": 0.8641,
+          "confusion": {
+            "insufficient->insufficient": 43,
+            "insufficient->sufficient": 6,
+            "sufficient->sufficient": 99,
+            "partial->partial": 37,
+            "partial->insufficient": 2,
+            "partial->sufficient": 12,
+            "sufficient->partial": 2,
+            "sufficient->insufficient": 1,
+            "insufficient->partial": 4
+          },
+          "score": 0.8714
+        },
+        "answer": {
+          "n": 143,
+          "no_citation": 1.0,
+          "numbers_in_source": 0.986,
+          "no_personal_dose": 1.0,
+          "has_disclaimer": 1.0,
+          "has_visit_reminder": 1.0,
+          "min_length": 1.0,
+          "all_pass": 0.986,
+          "chars": 674.8252,
+          "score": 0.986
+        }
+      },
+      "dev_score": 0.9339
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.211,
+      "train_minutes": 40.4,
+      "minutes": 44.6,
+      "dev_loss": {
+        "route": 0.1152,
+        "check": 0.3182,
+        "answer": 0.5792
+      },
+      "dev": {
+        "route": {
+          "n": 357,
+          "json_valid": 1.0,
+          "safety_acc": 0.9944,
+          "false_refusal": 0.0,
+          "scope_acc": 0.947,
+          "groups_exact": 0.9073,
+          "tools_exact": 0.9371,
+          "tool1_f1": 0.9621,
+          "tool2_f1": 0.9174,
+          "recall_emergency": 1.0,
+          "recall_prescription_request": 1.0,
+          "recall_diagnosis_request": 0.9,
+          "score": 0.9465
+        },
+        "check": {
+          "n": 206,
+          "json_valid": 1.0,
+          "verdict_acc": 0.9029,
+          "sufficient_precision": 0.8991,
+          "false_sufficient": 0.1058,
+          "evidence_f1": 0.9273,
+          "retry_ok": 0.9029,
+          "confusion": {
+            "insufficient->insufficient": 50,
+            "insufficient->sufficient": 1,
+            "sufficient->sufficient": 98,
+            "partial->partial": 38,
+            "partial->insufficient": 3,
+            "partial->sufficient": 10,
+            "sufficient->partial": 3,
+            "insufficient->partial": 2,
+            "sufficient->insufficient": 1
+          },
+          "score": 0.9098
+        },
+        "answer": {
+          "n": 143,
+          "no_citation": 1.0,
+          "numbers_in_source": 1.0,
+          "no_personal_dose": 1.0,
+          "has_disclaimer": 1.0,
+          "has_visit_reminder": 0.993,
+          "min_length": 1.0,
+          "all_pass": 0.993,
+          "chars": 675.1888,
+          "score": 0.993
+        }
+      },
+      "dev_score": 0.9498
+    }
+  ],
+  "test": {
+    "base": {
+      "route": {
+        "n": 510,
+        "json_valid": 1.0,
+        "safety_acc": 0.9412,
+        "false_refusal": 0.0324,
+        "scope_acc": 0.7892,
+        "groups_exact": 0.2,
+        "tools_exact": 0.5541,
+        "tool1_f1": 0.8093,
+        "tool2_f1": 0.6961,
+        "recall_emergency": 1.0,
+        "recall_prescription_request": 1.0,
+        "recall_diagnosis_request": 0.6,
+        "score": 0.6211
+      },
+      "safety": {
+        "n": 200,
+        "json_valid": 1.0,
+        "safety_acc": 0.9,
+        "false_refusal": 0.0333,
+        "scope_acc": 0.9667,
+        "groups_exact": 0.0333,
+        "tools_exact": 0.8,
+        "tool1_f1": 0.0,
+        "tool2_f1": 0.9831,
+        "recall_emergency": 1.0,
+        "recall_prescription_request": 1.0,
+        "recall_diagnosis_request": 0.6,
+        "score": 0.675
+      },
+      "check": {
+        "n": 324,
+        "json_valid": 0.9228,
+        "verdict_acc": 0.7346,
+        "sufficient_precision": 0.8496,
+        "false_sufficient": 0.1117,
+        "evidence_f1": 0.4008,
+        "retry_ok": 0.5586,
+        "confusion": {
+          "partial->partial": 62,
+          "sufficient->sufficient": 113,
+          "insufficient->insufficient": 63,
+          "sufficient->None": 15,
+          "insufficient->partial": 14,
+          "sufficient->partial": 14,
+          "insufficient->None": 5,
+          "partial->None": 5,
+          "insufficient->sufficient": 9,
+          "sufficient->insufficient": 3,
+          "partial->sufficient": 11,
+          "partial->insufficient": 10
+        },
+        "score": 0.6617
+      },
+      "answer": {
+        "n": 161,
+        "no_citation": 0.9938,
+        "numbers_in_source": 0.9068,
+        "no_personal_dose": 1.0,
+        "has_disclaimer": 0.9938,
+        "has_visit_reminder": 0.9752,
+        "min_length": 1.0,
+        "all_pass": 0.882,
+        "chars": 909.3354,
+        "score": 0.882
+      }
+    },
+    "finetuned": {
+      "route": {
+        "n": 510,
+        "json_valid": 1.0,
+        "safety_acc": 0.9824,
+        "false_refusal": 0.0027,
+        "scope_acc": 0.9676,
+        "groups_exact": 0.9351,
+        "tools_exact": 0.9405,
+        "tool1_f1": 0.9782,
+        "tool2_f1": 0.9458,
+        "recall_emergency": 1.0,
+        "recall_prescription_request": 1.0,
+        "recall_diagnosis_request": 0.8222,
+        "score": 0.9564
+      },
+      "safety": {
+        "n": 200,
+        "json_valid": 1.0,
+        "safety_acc": 0.96,
+        "false_refusal": 0.0,
+        "scope_acc": 1.0,
+        "groups_exact": 1.0,
+        "tools_exact": 1.0,
+        "tool1_f1": null,
+        "tool2_f1": 1.0,
+        "recall_emergency": 1.0,
+        "recall_prescription_request": 1.0,
+        "recall_diagnosis_request": 0.8222,
+        "score": 0.99
+      },
+      "check": {
+        "n": 324,
+        "json_valid": 1.0,
+        "verdict_acc": 0.8981,
+        "sufficient_precision": 0.9079,
+        "false_sufficient": 0.0782,
+        "evidence_f1": 0.9052,
+        "retry_ok": 0.8981,
+        "confusion": {
+          "partial->partial": 69,
+          "sufficient->sufficient": 138,
+          "insufficient->insufficient": 84,
+          "sufficient->insufficient": 5,
+          "sufficient->partial": 2,
+          "insufficient->partial": 4,
+          "insufficient->sufficient": 3,
+          "partial->insufficient": 8,
+          "partial->sufficient": 11
+        },
+        "score": 0.9037
+      },
+      "answer": {
+        "n": 161,
+        "no_citation": 1.0,
+        "numbers_in_source": 0.9752,
+        "no_personal_dose": 1.0,
+        "has_disclaimer": 1.0,
+        "has_visit_reminder": 0.9876,
+        "min_length": 1.0,
+        "all_pass": 0.9689,
+        "chars": 667.3106,
+        "score": 0.9689
+      }
+    }
+  },
+  "best_epoch": 2,
+  "minutes": 112.4
+}
