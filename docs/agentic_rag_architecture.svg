@@ -1,200 +1,181 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="2100" viewBox="0 0 1660 2100" font-family="'Times New Roman', Tinos, 'Liberation Serif', serif">
-  <defs>
-    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
-    </marker>
-    <marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#4A3FA0"/>
-    </marker>
-    <marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#1F5F99"/>
-    </marker>
-    <style>
-      .ui   { fill:#EFEFEA; stroke:#555;    stroke-width:3.5; }
-      .llm  { fill:#EEEBF8; stroke:#4A3FA0; stroke-width:3.5; }
-      .tool { fill:#E3F3EC; stroke:#1E7A5A; stroke-width:3.5; }
-      .safe { fill:#FDEFD9; stroke:#B8650F; stroke-width:3.5; }
-      .db   { fill:#E4EEF9; stroke:#1F5F99; stroke-width:3.5; }
-      .sub  { fill:#FFFFFF; stroke:#4A3FA0; stroke-width:3; }
-      .inner{ fill:#FFFFFF; stroke:#1E7A5A; stroke-width:3; }
-      .ln   { fill:none; stroke:#555; stroke-width:3.5; }
-      .lnp  { fill:none; stroke:#4A3FA0; stroke-width:3.5; stroke-dasharray:12 8; }
-      .lnb  { fill:none; stroke:#1F5F99; stroke-width:3.5; }
-      .lnbd { fill:none; stroke:#1F5F99; stroke-width:3.5; stroke-dasharray:12 8; }
-      .t    { font-size:25px; fill:#222; text-anchor:middle; }
-      .h-ui { font-size:31px; font-weight:bold; fill:#555; text-anchor:middle; }
-      .h-llm{ font-size:31px; font-weight:bold; fill:#4A3FA0; text-anchor:middle; }
-      .h-tool{ font-size:28px; font-weight:bold; fill:#1E7A5A; text-anchor:middle; }
-      .h-safe{ font-size:28px; font-weight:bold; fill:#B8650F; text-anchor:middle; }
-      .h-db { font-size:31px; font-weight:bold; fill:#1F5F99; text-anchor:middle; }
-      .h-sub{ font-size:22px; font-weight:bold; fill:#4A3FA0; text-anchor:middle; }
-      .s    { font-size:22px; fill:#333; text-anchor:middle; }
-      .lbl  { font-size:24px; font-style:italic; fill:#444; }
-      .lblb { font-size:24px; font-style:italic; fill:#1F5F99; }
-      .lblp { font-size:24px; font-style:italic; fill:#4A3FA0; }
-      .leg  { font-size:25px; fill:#444; }
-    </style>
-  </defs>
-  <rect width="1660" height="2100" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 985 1280" width="985" height="1280" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+<marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2A64A8"/></marker>
+<marker id="aP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4B3FA8"/></marker>
+<style>
+text{font-family:"Times New Roman",Times,"Liberation Serif","DejaVu Serif",serif;text-rendering:geometricPrecision;text-anchor:middle;fill:#222}
+.t{font-weight:bold;font-size:16px}
+.s{font-size:13px}
+.m{font-size:11.5px}
+.i{font-style:italic;font-size:12px;fill:#555}
+.pu{fill:#4B3FA8}.gr{fill:#1F7A57}.or{fill:#C0690F}.bl{fill:#1F5C9E}.dk{fill:#333}
+.ln{fill:none;stroke:#555;stroke-width:1.6}
+.lb{fill:none;stroke:#2A64A8;stroke-width:1.8}
+.lp{fill:none;stroke:#4B3FA8;stroke-width:1.8;stroke-dasharray:6 4}
+.lg{fill:none;stroke:#555;stroke-width:1.8;stroke-dasharray:6 4}
+.bp{fill:#ECE9FA;stroke:#5A4FC0;stroke-width:2}
+.bg{fill:#E3F3EC;stroke:#2E8B6A;stroke-width:2}
+.bo{fill:#FDEBD0;stroke:#D9822B;stroke-width:2}
+.bb{fill:#DCEAF7;stroke:#2A64A8;stroke-width:2}
+.bk{fill:#EDEDE6;stroke:#666;stroke-width:2}
+</style>
+</defs>
+<rect width="985" height="1280" fill="#fff"/>
 
-  <!-- Người dùng -->
-  <rect class="ui" x="450" y="40" width="680" height="88" rx="16"/>
-  <text class="h-ui" x="790" y="95">Người dùng gửi câu hỏi (giao diện chat)</text>
-  <path class="ln" d="M790,128 V208" marker-end="url(#ah)"/>
+<!-- Connectors (drawn first) -->
+<path class="ln" d="M436,70 V115" marker-end="url(#aG)"/>
+<path class="ln" d="M436,205 V253" marker-end="url(#aG)"/>
+<path class="ln" d="M209,162 H179" marker-end="url(#aG)"/>
+<path class="ln" d="M661,283 H720" marker-end="url(#aB)" style="stroke:#2A64A8"/>
+<path class="ln" d="M722,311 H665" marker-end="url(#aB)" style="stroke:#2A64A8"/>
+<path class="ln" d="M436,343 V380 M257,380 H645 M257,380 V434 M645,380 V434" />
+<path class="ln" d="M257,380 V433" marker-end="url(#aG)"/>
+<path class="ln" d="M645,380 V433" marker-end="url(#aG)"/>
+<path class="ln" d="M257,689 V712 H368 V738" marker-end="url(#aG)"/>
+<path class="ln" d="M646,689 V712 H505 V738" marker-end="url(#aG)"/>
+<path class="ln" d="M436,816 V878" marker-end="url(#aG)"/>
+<path class="ln" d="M607,816 V847 H764 V878" marker-end="url(#aG)"/>
+<path class="ln" d="M436,969 V1041" marker-end="url(#aG)"/>
+<path class="ln" d="M764,969 V1057 H662" marker-end="url(#aG)"/>
+<path class="ln" d="M46,207 V1070 H207" marker-end="url(#aG)"/>
+<path class="ln" d="M436,1100 V1145" marker-end="url(#aG)"/>
+<!-- blue: cached answer -->
+<path class="lb" d="M617,343 V369 H889 V1089 H662" marker-end="url(#aB)"/>
+<!-- blue: save to DB -->
+<path class="lb" d="M661,1180 H949 V345" marker-end="url(#aB)"/>
+<!-- purple dashed: retry -->
+<path class="lp" d="M661,777 H817 V380 H652" marker-end="url(#aP)"/>
+<!-- grey dashed: next question -->
+<path class="lg" d="M209,1180 H16 V46 H246" marker-end="url(#aG)"/>
 
-  <!-- (1) ROUTE -->
-  <rect class="llm" x="380" y="212" width="820" height="160" rx="16"/>
-  <text class="h-llm" x="790" y="258">(1) Bộ điều phối - LLM điều phối đã tinh chỉnh</text>
-  <text class="t" x="790" y="297">Phân loại câu hỏi &amp; nhóm bệnh · Lọc an toàn (kèm luật dự phòng)</text>
-  <text class="t" x="790" y="332">Tự chọn công cụ: Tool 1 / Tool 2 / cả hai · Viết lại truy vấn (vi + en)</text>
+<!-- User box -->
+<rect class="bk" x="248" y="22" width="376" height="48" rx="10"/>
+<text class="t dk" x="436" y="52">Người dùng gửi câu hỏi (giao diện chat)</text>
 
-  <!-- Kịch bản an toàn -->
-  <rect class="safe" x="18" y="215" width="290" height="160" rx="16"/>
-  <text class="h-safe" x="163" y="255">Kịch bản an toàn</text>
-  <text class="t" x="163" y="292">Khẩn cấp</text>
-  <text class="t" x="163" y="324">Đòi kê đơn · chẩn đoán</text>
-  <text class="t" x="163" y="356">Ngoài phạm vi</text>
-  <path class="ln" d="M380,295 H313" marker-end="url(#ah)"/>
-  <text class="lbl" x="344" y="262" font-size="20" text-anchor="middle">phát</text>
-  <text class="lbl" x="344" y="284" font-size="20" text-anchor="middle">hiện</text>
+<!-- (1) -->
+<rect class="bp" x="209" y="117" width="452" height="88" rx="10"/>
+<text class="t pu" x="435" y="143">(1) Bộ điều phối - LLM điều phối đã tinh chỉnh</text>
+<text class="s" x="435" y="164">Phân loại câu hỏi &amp; nhóm bệnh · Lọc an toàn (kèm luật dự phòng)</text>
+<text class="s" x="435" y="183">Tự chọn công cụ: Tool 1 / Tool 2 / cả hai · Viết lại truy vấn (vi + en)</text>
 
-  <!-- ROUTE -> Cache -->
-  <path class="ln" d="M790,372 V462" marker-end="url(#ah)"/>
-  <rect x="805" y="400" width="300" height="34" fill="#FFFFFF"/>
-  <text class="lbl" x="812" y="425">an toàn, trong phạm vi</text>
+<!-- Safety branch -->
+<rect class="bo" x="32" y="118" width="145" height="89" rx="8"/>
+<text class="t or" x="104" y="141">Kịch bản an toàn</text>
+<text class="s" x="104" y="159">Khẩn cấp</text>
+<text class="s" x="104" y="177">Đòi kê đơn · chẩn đoán</text>
+<text class="s" x="104" y="194">Ngoài phạm vi</text>
+<text class="i" style="font-size:9.5px" x="194" y="145">phát</text>
+<text class="i" style="font-size:9.5px" x="194" y="156">hiện</text>
+<text class="i" x="448" y="233" style="text-anchor:start">an toàn, trong phạm vi</text>
 
-  <!-- (1b) Cache -->
-  <rect class="db" x="380" y="466" width="820" height="160" rx="16"/>
-  <text class="h-db" x="790" y="510">(1b) Cache hỏi đáp - PostgreSQL + pgvector</text>
-  <text class="t" x="790" y="548">Chỉ so với câu đã lưu cùng nhóm bệnh, cùng phạm vi (kết quả bước 1)</text>
-  <text class="t" x="790" y="583" style="font-size:22px">Trùng chữ (hash) · Trùng ý (mô hình nhúng, cosine ≥ ngưỡng, cùng từ khóa đặc biệt)</text>
+<!-- (2) -->
+<rect class="bp" x="209" y="255" width="452" height="88" rx="10"/>
+<text class="t pu" x="435" y="280">(2) LLM kiểm tra: câu hỏi này đã có trong CSDL chưa?</text>
+<text class="s" x="435" y="300">So với các câu đã lưu cùng nhóm bệnh, cùng phạm vi (kết quả bước 1)</text>
+<text class="m" x="435" y="319">Trùng chữ (hash) · Trùng ý (mô hình nhúng, cosine ≥ ngưỡng, cùng từ khóa đặc biệt)</text>
+<text class="i bl" x="692" y="276" style="fill:#2A64A8">tra cứu</text>
+<text class="i bl" x="693" y="326" style="fill:#2A64A8">kết quả</text>
+<text class="i" x="446" y="361" style="text-anchor:start">chưa có</text>
+<text class="i" x="680" y="363" style="text-anchor:start;fill:#2A64A8">đã có: lấy câu trả lời đã lưu</text>
+<text class="i" x="152" y="411" style="text-anchor:start">chăm sóc, điều trị</text>
+<text class="i" x="653" y="411" style="text-anchor:start">thuốc, chống chỉ định</text>
 
-  <!-- hit -> (5) -->
-  <path class="lnb" d="M1200,546 H1612 V1978 H1199" marker-end="url(#ahb)"/>
-  <text class="lblb" x="1640" y="1260" text-anchor="middle" transform="rotate(-90 1640 1260)">Trùng (hit): trả ngay câu trả lời đã lưu kèm nguồn</text>
+<!-- QA DB cylinder -->
+<path class="bb" d="M722,232 V328 A122,13 0 0 0 966,328 V232"/>
+<ellipse class="bb" cx="844" cy="232" rx="122" ry="13"/>
+<text class="t bl" x="844" y="270">CSDL hỏi đáp</text>
+<text class="s" x="844" y="288">PostgreSQL + pgvector</text>
+<text class="m" x="844" y="306" style="font-size:11px">câu hỏi · câu trả lời · nguồn</text>
+<text class="m" x="844" y="321" style="font-size:11px">nhóm bệnh · vector câu hỏi</text>
 
-  <!-- miss -> tools -->
-  <path class="ln" d="M790,626 V690"/>
-  <path class="ln" d="M465,690 H1170"/>
-  <path class="ln" d="M465,690 V786" marker-end="url(#ah)"/>
-  <path class="ln" d="M1170,690 V786" marker-end="url(#ah)"/>
-  <rect x="802" y="640" width="240" height="34" fill="#FFFFFF"/>
-  <text class="lbl" x="808" y="664">không trùng (miss)</text>
-  <rect x="200" y="722" width="250" height="34" fill="#FFFFFF"/>
-  <text class="lbl" x="447" y="747" text-anchor="end">chăm sóc, điều trị</text>
-  <rect x="1182" y="722" width="250" height="34" fill="#FFFFFF"/>
-  <text class="lbl" x="1184" y="747">thuốc, chống chỉ định</text>
+<!-- (3a) -->
+<rect class="bg" x="43" y="435" width="428" height="254" rx="10"/>
+<text class="t gr" x="257" y="459">(3a) Tool 1 - Tri thức lâm sàng nội bộ</text>
+<rect x="119" y="473" width="275" height="18" fill="#fff"/>
+<text class="i" x="257" y="487" style="font-size:11.5px">chọn mô hình nhúng theo nhóm bệnh (từ bước 1)</text>
+<path class="ln" d="M92,505 V496 H421 V505" style="stroke:#444"/>
+<path class="ln" d="M92,496 V512 M174,496 V512 M257,496 V512 M339,496 V512 M421,496 V512" marker-end="url(#aG)" style="stroke:#444"/>
+<path class="ln" d="M92,512 V512" />
+<g>
+<rect class="bp" style="fill:#fff" x="54" y="514" width="76" height="68" rx="6"/>
+<text class="pu" x="92" y="541" style="font-weight:bold;font-size:11px">Sâu răng</text>
+<text class="pu" x="92" y="564" style="font-size:11px">mô hình</text><text class="pu" x="92" y="577" style="font-size:11px">nhúng</text>
+<rect class="bp" style="fill:#fff" x="136" y="514" width="76" height="68" rx="6"/>
+<text class="pu" x="174" y="541" style="font-weight:bold;font-size:11px">Viêm lợi</text>
+<text class="pu" x="174" y="564" style="font-size:11px">mô hình</text><text class="pu" x="174" y="577" style="font-size:11px">nhúng</text>
+<rect class="bp" style="fill:#fff" x="219" y="514" width="76" height="68" rx="6"/>
+<text class="pu" x="257" y="533" style="font-weight:bold;font-size:11px">Viêm quanh</text><text class="pu" x="257" y="545" style="font-weight:bold;font-size:11px">răng</text>
+<text class="pu" x="257" y="564" style="font-size:11px">mô hình</text><text class="pu" x="257" y="577" style="font-size:11px">nhúng</text>
+<rect class="bp" style="fill:#fff" x="301" y="514" width="76" height="68" rx="6"/>
+<text class="pu" x="339" y="533" style="font-weight:bold;font-size:11px">Ê buốt</text><text class="pu" x="339" y="545" style="font-weight:bold;font-size:11px">răng</text>
+<text class="pu" x="339" y="564" style="font-size:11px">mô hình</text><text class="pu" x="339" y="577" style="font-size:11px">nhúng</text>
+<rect class="bp" style="fill:#fff" x="383" y="514" width="76" height="68" rx="6"/>
+<text class="pu" x="421" y="541" style="font-weight:bold;font-size:11px">Hôi miệng</text>
+<text class="pu" x="421" y="564" style="font-size:11px">mô hình</text><text class="pu" x="421" y="577" style="font-size:11px">nhúng</text>
+</g>
+<path class="ln" d="M92,582 V594 M174,582 V594 M257,582 V594 M339,582 V594 M421,582 V594 M92,594 H421 M257,594 V609" marker-end="url(#aG)" style="stroke:#444"/>
+<path d="M72,620 V667 A184,10 0 0 0 441,667 V620" fill="#fff" stroke="#2E8B6A" stroke-width="2"/>
+<ellipse cx="256.500" cy="620" rx="184.500" ry="9" fill="#fff" stroke="#2E8B6A" stroke-width="2"/>
+<text class="gr" x="257" y="647" style="font-weight:bold;font-size:12.5px">Kho tri thức nha khoa · PostgreSQL + pgvector</text>
+<text class="s" x="257" y="664" style="font-size:12.5px">Tìm kiếm lai BM25 + Vector (RRF) · dữ liệu từ nguồn uy tín</text>
 
-  <!-- (2a) Tool 1 -->
-  <rect class="tool" x="78" y="790" width="776" height="443" rx="16"/>
-  <text class="h-tool" x="466" y="832">(2a) Tool 1 - Tri thức lâm sàng nội bộ</text>
-  <path class="ln" d="M466,850 V870"/>
-  <rect x="216" y="858" width="500" height="32" fill="#FFFFFF"/>
-  <text class="lbl" x="466" y="882" text-anchor="middle" font-size="22">chọn mô hình nhúng theo nhóm bệnh (từ bước 1)</text>
-  <path class="ln" d="M168,900 H764"/>
-  <path class="ln" d="M168,900 V930" marker-end="url(#ah)"/>
-  <path class="ln" d="M317,900 V930" marker-end="url(#ah)"/>
-  <path class="ln" d="M466,890 V930" marker-end="url(#ah)"/>
-  <path class="ln" d="M615,900 V930" marker-end="url(#ah)"/>
-  <path class="ln" d="M764,900 V930" marker-end="url(#ah)"/>
+<!-- (3b) -->
+<rect class="bg" x="505" y="435" width="282" height="254" rx="10"/>
+<text class="t gr" x="646" y="459">(3b) Tool 2 - API y khoa mở</text>
+<text class="s" x="646" y="497">Thuốc: openFDA · DailyMed</text>
+<text class="s" x="646" y="516">MedlinePlus Connect</text>
+<text class="s" x="646" y="535">Hiệu quả: PubMed · Europe PMC</text>
+<text class="s" x="646" y="554">Ngoài 5 nhóm: MedlinePlus · StatPearls</text>
+<text class="s" x="646" y="589">Trả về đoạn trích có nguồn:</text>
+<text class="s" x="646" y="608">liều dùng · chống chỉ định</text>
+<text class="s" x="646" y="627">bằng chứng lâm sàng</text>
 
-  <rect class="sub" x="99"  y="933" width="137" height="122" rx="10"/>
-  <rect class="sub" x="248" y="933" width="137" height="122" rx="10"/>
-  <rect class="sub" x="397" y="933" width="137" height="122" rx="10"/>
-  <rect class="sub" x="546" y="933" width="137" height="122" rx="10"/>
-  <rect class="sub" x="695" y="933" width="137" height="122" rx="10"/>
-  <text class="h-sub" x="167" y="980">Sâu răng</text>
-  <text class="h-sub" x="316" y="980">Viêm lợi</text>
-  <text class="h-sub" x="465" y="966">Viêm quanh</text><text class="h-sub" x="465" y="988">răng</text>
-  <text class="h-sub" x="614" y="966">Ê buốt</text><text class="h-sub" x="614" y="988">răng</text>
-  <text class="h-sub" x="763" y="980">Hôi miệng</text>
-  <g class="s">
-    <text x="167" y="1022">mô hình</text><text x="167" y="1045">nhúng</text>
-    <text x="316" y="1022">mô hình</text><text x="316" y="1045">nhúng</text>
-    <text x="465" y="1022">mô hình</text><text x="465" y="1045">nhúng</text>
-    <text x="614" y="1022">mô hình</text><text x="614" y="1045">nhúng</text>
-    <text x="763" y="1022">mô hình</text><text x="763" y="1045">nhúng</text>
-  </g>
-  <path class="ln" d="M167,1055 V1080 H763 V1055 M316,1055 V1080 M614,1055 V1080"/>
-  <path class="ln" d="M465,1055 V1101" marker-end="url(#ah)"/>
-  <rect class="inner" x="124" y="1105" width="684" height="112" rx="10"/>
-  <text x="466" y="1140" font-size="24" font-weight="bold" fill="#1E7A5A" text-anchor="middle">Tìm kiếm lai trên dữ liệu của nhóm bệnh</text>
-  <text class="t" x="466" y="1172" font-size="23">PostgreSQL + pgvector · BM25 + Vector (RRF)</text>
-  <text class="t" x="466" y="1203" font-size="23">kho dữ liệu thu thập từ các nguồn uy tín</text>
+<!-- (4) -->
+<rect class="bp" x="209" y="739" width="452" height="77" rx="10"/>
+<text class="t pu" x="435" y="767">(4) Kiểm tra bằng chứng</text>
+<text class="s" x="435" y="789">LLM điều phối chấm mức đủ bằng chứng · so với ngưỡng</text>
+<text class="i" x="426" y="858" style="text-anchor:end">đủ bằng chứng</text>
+<text class="i" x="672" y="840" style="text-anchor:start">vẫn chưa đủ</text>
 
-  <!-- (2b) Tool 2 -->
-  <rect class="tool" x="915" y="790" width="511" height="443" rx="16"/>
-  <text class="h-tool" x="1170" y="832">(2b) Tool 2 - API y khoa mở</text>
-  <text class="t" x="1170" y="900">Thuốc: openFDA · DailyMed</text>
-  <text class="t" x="1170" y="934">MedlinePlus Connect</text>
-  <text class="t" x="1170" y="968">Hiệu quả: PubMed · Europe PMC</text>
-  <text class="t" x="1170" y="1002">Ngoài 5 nhóm: MedlinePlus · StatPearls</text>
-  <text class="t" x="1170" y="1066">Trả về đoạn trích có nguồn:</text>
-  <text class="t" x="1170" y="1100">liều dùng · chống chỉ định</text>
-  <text class="t" x="1170" y="1134">bằng chứng lâm sàng</text>
+<!-- (5) -->
+<rect class="bp" x="209" y="880" width="452" height="89" rx="10"/>
+<text class="t pu" x="435" y="906">(5) LLM điều phối tổng hợp câu trả lời</text>
+<text class="s" x="435" y="928">Thông số an toàn lấy theo Tool 2 · Gắn nguồn trích dẫn</text>
+<text class="s" x="435" y="948">Kiểm tra an toàn theo luật · Lời nhắc thăm khám</text>
 
-  <!-- tools -> CHECK -->
-  <path class="ln" d="M466,1233 V1283 H667 V1336" marker-end="url(#ah)"/>
-  <path class="ln" d="M1170,1233 V1283 H915 V1336" marker-end="url(#ah)"/>
+<!-- Safe fallback -->
+<rect class="bo" x="684" y="880" width="160" height="89" rx="8"/>
+<text class="t or" x="764" y="905">Phản hồi an toàn</text>
+<text class="s" x="764" y="927">Chưa đủ thông tin,</text>
+<text class="s" x="764" y="947">vui lòng hỏi nha sĩ</text>
 
-  <!-- (3) CHECK -->
-  <rect class="llm" x="380" y="1340" width="815" height="140" rx="16"/>
-  <text class="h-llm" x="788" y="1388">(3) Kiểm tra bằng chứng</text>
-  <text class="t" x="788" y="1428">LLM điều phối chấm mức đủ bằng chứng · so với ngưỡng</text>
+<!-- (6) -->
+<rect class="bk" x="209" y="1043" width="452" height="57" rx="10"/>
+<text class="t dk" x="435" y="1078">(6) Trả lời trên giao diện người dùng</text>
 
-  <!-- retry dashed -->
-  <path class="lnp" d="M1195,1410 H1555 V690 H1180" marker-end="url(#ahp)"/>
-  <text class="lblp" x="1490" y="1050" text-anchor="middle" transform="rotate(-90 1490 1050)">Chưa đủ: LLM viết lại truy vấn</text>
-  <text class="lblp" x="1522" y="1050" text-anchor="middle" transform="rotate(-90 1522 1050)">hoặc đổi nguồn (tối đa 1 lần)</text>
+<!-- (7) -->
+<rect class="bb" x="209" y="1147" width="452" height="65" rx="10"/>
+<text class="t bl" x="435" y="1172">(7) Lưu câu hỏi + câu trả lời vào CSDL hỏi đáp</text>
+<text class="m" x="435" y="1195" style="font-size:11px">kèm nguồn, nhóm bệnh, vector câu hỏi · lần sau hỏi lại thì bước (2) lấy ra dùng</text>
+<text class="i" x="68" y="1174">hỏi câu tiếp theo</text>
 
-  <!-- CHECK -> (4) / safe reply -->
-  <path class="ln" d="M788,1480 V1592" marker-end="url(#ah)"/>
-  <rect x="700" y="1518" width="180" height="34" fill="#FFFFFF"/>
-  <text class="lbl" x="790" y="1543" text-anchor="middle">đủ bằng chứng</text>
-  <path class="ln" d="M1100,1480 V1535 H1385 V1592" marker-end="url(#ah)"/>
-  <rect x="1200" y="1518" width="150" height="34" fill="#FFFFFF"/>
-  <text class="lbl" x="1206" y="1543">vẫn chưa đủ</text>
+<!-- Rotated labels -->
+<text class="i" transform="translate(836,570) rotate(-90)" style="fill:#4B3FA8">Chưa đủ: LLM viết lại truy vấn</text>
+<text class="i" transform="translate(855,570) rotate(-90)" style="fill:#4B3FA8">hoặc đổi nguồn (tối đa 1 lần)</text>
+<text class="i" transform="translate(904,690) rotate(-90)" style="fill:#2A64A8">Đã có: LLM dùng câu trả lời trong CSDL kèm nguồn, trả lời ngay</text>
+<text class="i" transform="translate(962,712) rotate(-90)" style="fill:#2A64A8">Ghi vào CSDL sau mỗi lần hỏi, hệ thống trả lời</text>
 
-  <!-- (4) ANSWER -->
-  <rect class="llm" x="380" y="1596" width="815" height="160" rx="16"/>
-  <text class="h-llm" x="788" y="1642">(4) LLM điều phối tổng hợp câu trả lời</text>
-  <text class="t" x="788" y="1682">Thông số an toàn lấy theo Tool 2 · Gắn nguồn trích dẫn</text>
-  <text class="t" x="788" y="1717">Kiểm tra an toàn theo luật · Lời nhắc thăm khám</text>
-
-  <!-- (4b) lưu cache -->
-  <rect class="db" x="54" y="1596" width="280" height="160" rx="16"/>
-  <text x="194" y="1636" font-size="26" font-weight="bold" fill="#1F5F99" text-anchor="middle">(4b) Lưu vào cache</text>
-  <text class="s" x="194" y="1672">CHECK đủ · qua 100% luật</text>
-  <text class="s" x="194" y="1702">có nguồn · an toàn = none</text>
-  <text class="s" x="194" y="1732">(Tool 2: hết hạn 30 ngày)</text>
-  <path class="lnbd" d="M380,1676 H339" marker-end="url(#ahb)"/>
-
-  <!-- Phản hồi an toàn -->
-  <rect class="safe" x="1240" y="1596" width="290" height="160" rx="16"/>
-  <text class="h-safe" x="1385" y="1640">Phản hồi an toàn</text>
-  <text class="t" x="1385" y="1682">Chưa đủ thông tin,</text>
-  <text class="t" x="1385" y="1717">vui lòng hỏi nha sĩ</text>
-
-  <!-- -> (5) -->
-  <path class="ln" d="M788,1756 V1886" marker-end="url(#ah)"/>
-  <path class="ln" d="M1385,1756 V1916 H1199" marker-end="url(#ah)"/>
-  <path class="ln" d="M40,375 V1940 H376" marker-end="url(#ah)"/>
-
-  <!-- (5) -->
-  <rect class="ui" x="380" y="1890" width="815" height="110" rx="16"/>
-  <text class="h-ui" x="788" y="1956">(5) Trả lời trên giao diện người dùng</text>
-
-  <!-- Chú thích -->
-  <g>
-    <rect class="llm" x="30"   y="2042" width="48" height="28" rx="6" stroke-width="3"/>
-    <text class="leg" x="90"   y="2066">Mô hình (LLM / nhúng)</text>
-    <rect class="tool" x="365" y="2042" width="48" height="28" rx="6" stroke-width="3"/>
-    <text class="leg" x="425"  y="2066">Nguồn tri thức / công cụ</text>
-    <rect class="db" x="720"   y="2042" width="48" height="28" rx="6" stroke-width="3"/>
-    <text class="leg" x="780"  y="2066">Cơ sở dữ liệu / cache</text>
-    <rect class="safe" x="1050" y="2042" width="48" height="28" rx="6" stroke-width="3"/>
-    <text class="leg" x="1110" y="2066">Nhánh an toàn</text>
-    <rect class="ui" x="1320"  y="2042" width="48" height="28" rx="6" stroke-width="3"/>
-    <text class="leg" x="1380" y="2066">Giao diện</text>
-  </g>
-</svg>
+<!-- Legend -->
+<rect class="bp" x="16" y="1242" width="28" height="16" rx="4"/>
+<text class="s" x="50" y="1256" style="text-anchor:start">Mô hình (LLM / nhúng)</text>
+<rect class="bg" x="204" y="1242" width="28" height="16" rx="4"/>
+<text class="s" x="238" y="1256" style="text-anchor:start">Nguồn tri thức / công cụ</text>
+<path class="bb" d="M405,1246 V1255 A14,4 0 0 0 433,1255 V1246"/>
+<ellipse class="bb" cx="419" cy="1246" rx="14" ry="4"/>
+<text class="s" x="438" y="1256" style="text-anchor:start">Cơ sở dữ liệu</text>
+<rect class="bo" x="551" y="1242" width="28" height="16" rx="4"/>
+<text class="s" x="585" y="1256" style="text-anchor:start">Nhánh an toàn</text>
+<rect class="bk" x="695" y="1242" width="28" height="16" rx="4"/>
+<text class="s" x="729" y="1256" style="text-anchor:start">Giao diện</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4Yjc3NDkxNS0wZjViLTQyZGQtYjA4NS0yOTgwYWUxMjVkMDQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaHaBI3emqIkstJiSchdJ6QAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4NTY5NWFjYi02ZGE5LTRkNmEtYmI0Zi1lMjY3YmIwODUyNTNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNobx8ExqWGDOKQmZuR3r9yLwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggIhxGt58FKXEcOG+WPDlcQCjDGpDLJDiVxbRSFqYeD2mkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaCJnoYYw4HdJ51lw7ELghs4AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIPQ4byl72QhI0+e1aUDONfOJ8Zlssgykk9ZbogGFhxuoZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTBcZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjhiNzc0OTE1LTBmNWItNDJkZC1iMDg1LTI5ODBhZTEyNWQwNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjI0Y2M5MDAyLTVmZjYtNGQ2OC04MDM0LTViN2M4MWRkZmEzNXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAiHEa3nwUpcRw4b5Y8OVxAKMMakMskOJXFtFIWph4PaaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggzB/o66RmdqWk+GkW+SvAQGyDGK/Fu/wfcyuWkLVun72iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggWAyS1ig2CU83um7APnrsZjGXZZ/pnLEEKKuRsxOaHHZ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQEg+nEBa0nILgDp8zHeJ2U3K2BwctOPpzX9jHX4fHfIosjZN2gh/p3lOhCsuLdIso4G4mb/U42waaLdmAX1WRpY=</c2pa:manifest></metadata></svg>
