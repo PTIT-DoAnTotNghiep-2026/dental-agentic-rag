@@ -60,6 +60,27 @@ def test_has_strict_dosage():
     assert not has_strict_dosage("trẻ em 5 tuổi bị sâu răng có trám được không")
     assert not has_strict_dosage("răng ê buốt khi uống nước lạnh thì nên làm gì")
 
+    # "liệu" (whether / material / course) is not "liều" (dose)
+    assert not has_strict_dosage("Liệu tôi có nên nhổ răng khôn không?")
+    assert not has_strict_dosage("Vật liệu trám răng nào tốt nhất?")
+    assert not has_strict_dosage("Liệu trình điều trị viêm lợi kéo dài bao lâu?")
+    assert not has_strict_dosage("vat lieu tram rang nao tot nhat")
+    assert not has_strict_dosage("lieu trinh dieu tri viem loi keo dai bao lau")
+    # dose questions still detected, with or without diacritics
+    assert has_strict_dosage("vật liệu này dùng liều bao nhiêu")
+    assert has_strict_dosage("lieu dung paracetamol la bao nhieu")
+
+
+def test_pii_bypass_does_not_log_question_text():
+    mock_conn = MagicMock()
+    cache = QACache(mock_conn, embed_fn=lambda t, g: None, pipeline_version="v1")
+    route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
+    hit = cache.lookup("số điện thoại của tôi là 0912345678, răng tôi bị ê buốt", route)
+    assert hit["decision"] == "bypass"
+    logged = [c.args[1] for c in mock_conn.execute.call_args_list if "qa_lookup_log" in c.args[0]]
+    assert len(logged) == 1
+    assert not any("0912345678" in str(v) for v in logged[0])
+
 
 def test_numeric_guards():
     # Duration and age should be extracted as numeric guards

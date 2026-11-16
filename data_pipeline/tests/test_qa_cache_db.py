@@ -184,6 +184,42 @@ def test_5_mismatch_pipeline_version_or_tools(db_conn):
     assert hit_ok["decision"] == "hit_exact"
 
 
+def test_5b_resave_after_version_or_route_change(db_conn):
+    cache_v1 = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    cache_v2 = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v2")
+    route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
+    used = [{"tool": "tool1", "id": "dck-seed-1"}]
+    q = "răng ê buốt khi uống nước lạnh thì nên làm gì"
+
+    first = cache_v1.save(q, route, "Reply v1...", used, "sufficient", {"rule1": True})
+    assert first["saved"]
+    # Same version and route -> a real duplicate
+    assert cache_v1.save(q, route, "Reply v1 again...", used, "sufficient", {"rule1": True})["reason"] == "duplicate"
+
+    # New pipeline version: the v1 entry is invisible to lookup, so the new answer replaces it
+    second = cache_v2.save(q, route, "Reply v2...", used, "sufficient", {"rule1": True})
+    assert second["saved"] and second["replaced_entry_id"] == first["entry_id"]
+    assert cache_v2.lookup(q, route)["reply"] == "Reply v2..."
+    assert cache_v1.lookup(q, route)["reply"] is None
+
+    # Same version, ROUTE picks other tools this time -> replaced as well
+    route12 = {**route, "tools": ["tool1", "tool2"]}
+    third = cache_v2.save(q, route12, "Reply v2 both tools...", used, "sufficient", {"rule1": True})
+    assert third["saved"] and third["replaced_entry_id"] == second["entry_id"]
+    assert cache_v2.lookup(q, route12)["reply"] == "Reply v2 both tools..."
+
+
+def test_5c_no_embedding_model_saved_exact_only(db_conn):
+    cache = QACache(db_conn, embed_fn=lambda text, topics: None, pipeline_version="v1")
+    route_med = {"safety": "none", "scope": "in_kb", "groups": [], "tools": ["tool2"]}
+    q = "paracetamol có công dụng gì"
+
+    assert cache.save(q, route_med, "Thuốc hạ sốt giảm đau...", [{"tool": "tool2", "id": "med-1"}], "sufficient",
+                      {"rule1": True})["saved"]
+    assert cache.lookup(q, route_med)["decision"] == "hit_exact"
+    assert cache.lookup("công dụng của paracetamol là gì", route_med)["reply"] is None
+
+
 def test_6_expired_entry_and_resave(db_conn):
     cache = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
