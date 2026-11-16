@@ -3,19 +3,17 @@ Cache hỏi đáp trên PostgreSQL + pgvector cho luồng Agentic RAG nha khoa (
 
 Vị trí trong luồng (phương án "ROUTE trước, cache sau"):
     câu hỏi -> (1) ROUTE -> safety khác 'none' hoặc scope không trả lời được: kịch bản an toàn, KHÔNG tra cache
-                         -> safety = 'none': tra cache, chỉ so với câu đã lưu cùng tập nhóm bệnh và cùng scope
+                         -> safety = 'none': tra cache, chỉ so với câu đã lưu cùng tập nhóm bệnh, scope, tools, pipeline_version
                               hit  -> trả câu trả lời đã lưu (kèm nguồn)
                               miss -> Tool 1 / Tool 2 -> CHECK -> ANSWER -> lưu vào cache nếu đạt chuẩn
 Chuẩn để lưu: CHECK = sufficient, câu trả lời cuối qua 100% luật ANSWER, có ít nhất một nguồn (DB tự ép bằng
 CHECK constraint, xem chk_qae_active_quality).
 
 Tra cache hai mức trong một lần gọi hàm SQL qa_cache_lookup():
-    Mức 1 (exact)   : sha256 của câu hỏi đã chuẩn hóa.
-    Mức 2 (semantic): cosine giữa vector câu hỏi mới và các câu đã lưu, quét chính xác trong phân vùng cùng nhóm
-                      bệnh / scope / mô hình nhúng; hit khi cosine >= ngưỡng và tập guard_tokens trùng hẳn.
-
-Module độc lập, chỉ cần `psycopg` (v3) và numpy; không import benchmark_system để dùng được ở cả notebook molab và
-laptop. Hàm nhúng do nơi gọi truyền vào (`embed_fn`), nên đổi mô hình nhúng không cần sửa file này.
+    Mức 1 (exact)   : sha256 của câu hỏi đã chuẩn hóa (chữ thường, NFC, bỏ dấu câu).
+    Mức 2 (semantic): cosine giữa vector câu hỏi mới và các câu đã lưu, lọc cứng theo nhóm bệnh, guard_tokens,
+                      intent cụ thể, attr_version và pipeline_version.
+                      Hit khi cosine >= ngưỡng (mặc định 0.90).
 """
 from __future__ import annotations
 
@@ -29,8 +27,9 @@ from typing import Callable, Iterable
 
 import numpy as np
 
-# ---------------------------------------------------------------- chuẩn hóa câu hỏi
+# ---------------------------------------------------------------- thuộc tính câu hỏi
 
+ATTR_VERSION = "attrs-v1"
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 _SPACES = re.compile(r"\s+")
 
@@ -38,43 +37,141 @@ _SPACES = re.compile(r"\s+")
 def normalize_question(text: str) -> str:
     """NFC, chữ thường, bỏ dấu câu, gộp khoảng trắng. Giữ dấu tiếng Việt ("răng" khác "rang")."""
     text = unicodedata.normalize("NFC", text or "").lower()
-    text = _PUNCT.sub(" ", text)
-    return _SPACES.sub(" ", text).strip()
+    return _SPACES.sub(" ", _PUNCT.sub(" ", text)).strip()
+
+
+def fold(text: str) -> str:
+    """Bỏ dấu tiếng Việt và chữ thường hóa để regex so khớp an toàn, chống người dùng gõ không dấu."""
+    t = unicodedata.normalize("NFC", text or "").lower().replace("đ", "d")
+    t = unicodedata.normalize("NFD", t)
+    return _SPACES.sub(" ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
+
+
+_NW = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10, "nua": 0.5}
+_NUM = r"(?:\d+(?:[.,]\d+)?|" + "|".join(_NW) + r")"
+
+
+def _num(s: str) -> str:
+    s = s.replace(",", ".")
+    v = _NW.get(s)
+    if v is None:
+        v = float(s)
+    return str(int(v)) if float(v).is_integer() else str(v)
+
+
+_DOSE_UNIT = r"(?:mg|mcg|ug|g|gam|ml|lit|vien|goi|giot|ong|muong|thia|nap|iu|%)"
+DOSAGE_RE = re.compile(
+    rf"(?<![a-z0-9]){_NUM}\s*{_DOSE_UNIT}(?![a-z0-9])"
+    r"|(?<![a-z])(?:lieu|bao nhieu (?:mg|ml|vien|goi|giot|lan))(?![a-z])"
+    rf"|{_NUM}\s*lan\s*(?:/|mot |moi |trong )\s*(?:ngay|tuan|thang)"
+    r"|moi\s*\d+\s*gio", re.I)
+
+
+def has_strict_dosage(question: str) -> bool:
+    """Bắt câu hỏi có số liều cụ thể hoặc hỏi cách dùng liều -> cấm tuyệt đối Semantic Match."""
+    return bool(DOSAGE_RE.search(fold(question)))
+
+
+_TIME = r"(ngay|tuan|thang|nam|gio|phut|tuoi)"
+_RANGE_RE = re.compile(rf"(?<![a-z0-9])(\d+)\s*(?:-|–|den|toi)\s*(\d+)\s*{_TIME}(?![a-z])", re.I)
+_TIME_RE = re.compile(rf"(?<![a-z0-9])({_NUM})\s*{_TIME}(?![a-z])", re.I)
+
+
+def numeric_guards(question: str) -> set[str]:
+    t, out = fold(question), set()
+
+    def rng(m):
+        out.add(f"{m.group(3)}-{m.group(1)}-{m.group(2)}")
+        return " "
+
+    t = _RANGE_RE.sub(rng, t)
+    for m in _TIME_RE.finditer(t):
+        out.add(f"{m.group(2)}-{_num(m.group(1))}")
+    return out
+
+
+GUARD_TERMS = {
+    "mang-thai": r"mang thai|co thai|co bau|ba bau|dang bau|\bbau\b|thai ky|thai phu",
+    "cho-con-bu": r"cho con bu|dang cho bu|cho be bu",
+    "tre-em": r"tre em|tre nho|em be|\bbe\b|\btre\b|con (toi|em|minh)|rang sua|nhi khoa",
+    "nguoi-cao-tuoi": r"nguoi gia|cao tuoi|nguoi lon tuoi|ong ba",
+    "tieu-duong": r"tieu duong|dai thao duong",
+    "tim-mach": r"benh tim|tim mach|huyet ap|van tim|stent",
+    "chong-dong": r"chong dong|warfarin|aspirin|clopidogrel",
+    "di-ung": r"di ung",
+    "nieng-rang": r"nieng|mac cai|chinh nha|invisalign",
+    "implant": r"implant|cay ghep|trong rang",
+    "phuc-hinh": r"rang su|boc rang|cau rang|ham gia",
+    "rang-khon": r"rang khon|rang so 8",
+    "hut-thuoc": r"hut thuoc|thuoc la",
+    "sau-thu-thuat": r"\bsau (khi )?(nho|phau thuat|tieu phau|cay ghep|lay cao)|nho rang",
+    "thuoc-chung": r"\bthuoc\b|khang sinh|giam dau|vien uong|thuoc te",
+    "trieu-chung-nang": r"\bsot\b|\bsung\b|\bmu\b|chay mau|ap xe|chay dich|dau (nhieu|du doi|khong chiu)|lan (xuong|len)",
+}
+DRUGS = ["amoxicillin", "augmentin", "metronidazole", "clindamycin", "azithromycin", "spiramycin", "ibuprofen",
+         "paracetamol", "acetaminophen", "chlorhexidine", "fluoride", "lidocaine", "articaine", "doxycycline",
+         "tetracycline", "cephalexin", "prednisolone", "dexamethasone", "diclofenac", "naproxen", "ketorolac",
+         "nystatin", "povidone", "benzydamine", "ciprofloxacin", "erythromycin", "panadol", "efferalgan",
+         "hapacol", "nurofen", "betadine", "eludril", "listerine"]
+_GUARD_RE = {k: re.compile(v, re.I) for k, v in GUARD_TERMS.items()}
+_DRUG_RE = re.compile(r"\b(" + "|".join(DRUGS) + r")\b", re.I)
+
+
+def guard_tokens(question: str) -> list[str]:
+    t = fold(question)
+    found = {k for k, rx in _GUARD_RE.items() if rx.search(t)}
+    found |= set(_DRUG_RE.findall(t))
+    found |= numeric_guards(question)
+    return sorted(found)
+
+
+INTENT_PATTERNS = {
+    "nguyen_nhan": r"\b(vi sao|tai sao|nguyen nhan|do dau|boi vi sao)\b",
+    "xu_tri": r"\b(nen lam gi|phai lam gi|can lam gi|lam gi (de|cho)|lam sao|lam the nao|xu ly|xu tri|khac phuc|cach (giam|cam|lam diu))\b",
+    "dieu_tri": r"\b(dieu tri|chua (the nao|sao|bang|benh)|phuong phap chua)\b",
+    "phong_ngua": r"\b(phong ngua|ngan ngua|phong tranh|de khong bi|tranh bi)\b",
+    "dau_hieu": r"\b(dau hieu|trieu chung|bieu hien|nhan biet|nhan ra)\b",
+    "dinh_nghia": r"\b(la gi|la benh gi|nghia la gi|khai niem|the nao la)\b",
+    "thoi_gian": r"\b(bao lau|may ngay|keo dai bao lau|khi nao (het|khoi)|bao gio (het|khoi))\b",
+    "khi_nao_kham": r"\b(khi nao (nen|can|phai) (di )?(kham|gap)|nen (di )?kham khi nao|co can (di )?kham|nen di kham|bao gio (nen|can) (di )?kham)\b",
+    "cho_phep": r"\b(duoc khong|co nen|co duoc|can khong|co sao khong|co hai|co an toan)\b",
+    "tac_dung_phu": r"\b(tac dung phu|tuong tac|chong chi dinh|phan ung phu)\b",
+    "cong_dung": r"\b(cong dung|tac dung (cua|gi)|dung de (lam gi|chua|dieu tri))\b",
+}
+_INTENT_RE = {k: re.compile(v, re.I) for k, v in INTENT_PATTERNS.items()}
+
+
+def extract_intent(question: str) -> str:
+    """Chỉ gán khi khớp đúng 1 nhãn; không khớp hoặc khớp >= 2 nhãn -> 'chua_phan_loai' (chỉ exact).
+    Ngoại lệ phân giải đa nhãn tự nhiên:
+    1. Nếu có 'dinh_nghia' cùng nhãn khác (do đuôi câu hỏi 'là gì', 'thế nào'): ưu tiên nhãn cụ thể.
+    2. Nếu có 'dau_hieu' (do cụm triệu chứng 'khi cắn/nhai') cùng nhãn hành động ('xu_tri', 'dieu_tri',
+       'nguyen_nhan', 'khi_nao_kham', 'phong_ngua'): ưu tiên nhãn hành động."""
+    t = fold(normalize_question(question))
+    hit = [k for k, rx in _INTENT_RE.items() if rx.search(t)]
+    if len(hit) > 1 and "dinh_nghia" in hit:
+        hit = [k for k in hit if k != "dinh_nghia"]
+    if len(hit) > 1 and "dau_hieu" in hit and any(k in hit for k in ("xu_tri", "dieu_tri", "nguyen_nhan", "khi_nao_kham", "phong_ngua")):
+        hit = [k for k in hit if k != "dau_hieu"]
+    if len(hit) > 1 and "xu_tri" in hit and "phong_ngua" in hit:
+        hit = [k for k in hit if k != "xu_tri"]
+    return hit[0] if len(hit) == 1 else "chua_phan_loai"
+
+
+_VI = re.compile("[ăâêôơưđàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]")
+
+
+def lacks_diacritics(q: str) -> bool:
+    """Phát hiện câu không dấu (dài >= 4 từ không có ký tự dấu tiếng Việt)."""
+    q = unicodedata.normalize("NFC", (q or "").lower())
+    return len(q.split()) >= 4 and not _VI.search(q)
+
+
+PII_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+|(?<!\d)(?:\+?84|0)[\s.-]?\d(?:[\s.-]?\d){8,9}(?!\d)|(?<!\d)\d{9,12}(?!\d)")
 
 
 def question_hash(norm: str) -> str:
     return hashlib.sha256(norm.encode("utf-8")).hexdigest()
-
-
-# Từ khóa làm đổi bản chất câu hỏi dù vector vẫn rất gần ("đau răng nên làm gì" và "bà bầu đau răng nên làm gì").
-# Semantic hit chỉ hợp lệ khi tập guard_tokens của hai câu trùng hẳn. Từ điển cố ý ngắn, mở rộng dần từ qa_lookup_log.
-GUARD_TERMS = {
-    "mang-thai": r"mang thai|có thai|có bầu|bà bầu|đang bầu|thai kỳ|thai phụ",
-    "cho-con-bu": r"cho con bú|đang cho bú|cho bé bú",
-    "tre-em": r"trẻ em|trẻ nhỏ|em bé|\bbé\b|con tôi|con em|con mình|răng sữa",
-    "neu-tuoi": r"\b\d{1,3} tuổi\b",  # câu nêu tuổi cụ thể không dùng chung câu trả lời với câu không nêu tuổi
-    "nguoi-cao-tuoi": r"người già|cao tuổi|người lớn tuổi|ông bà",
-    "tieu-duong": r"tiểu đường|đái tháo đường",
-    "tim-mach": r"bệnh tim|tim mạch|huyết áp|van tim|stent",
-    "chong-dong": r"chống đông|warfarin|aspirin|clopidogrel",
-    "di-ung": r"dị ứng",
-    "nieng-rang": r"niềng|mắc cài|chỉnh nha",
-    "implant": r"implant|cấy ghép|trồng răng",
-    "rang-khon": r"răng khôn|răng số 8",
-}
-_GUARD_RE = {k: re.compile(v, re.I) for k, v in GUARD_TERMS.items()}
-# tên thuốc: mỗi thuốc là một guard riêng (hỏi về amoxicillin khác hỏi về ibuprofen)
-DRUGS = ["amoxicillin", "augmentin", "metronidazole", "clindamycin", "azithromycin", "spiramycin", "ibuprofen",
-         "paracetamol", "acetaminophen", "chlorhexidine", "fluoride", "lidocaine", "articaine", "doxycycline",
-         "tetracycline", "cephalexin", "prednisolone", "dexamethasone"]
-_DRUG_RE = re.compile(r"\b(" + "|".join(DRUGS) + r")\b", re.I)
-
-
-def guard_tokens(text: str) -> list[str]:
-    text = unicodedata.normalize("NFC", text or "")
-    found = {k for k, rx in _GUARD_RE.items() if rx.search(text)}
-    found |= {m.lower() for m in _DRUG_RE.findall(text)}
-    return sorted(found)
 
 
 def to_vector(vec: np.ndarray) -> str:
@@ -92,14 +189,15 @@ def connect(dsn: str):
 
 
 def ensure_schema(conn, init_sql: Path) -> bool:
-    """Chạy init.sql nếu DB chưa có bảng cache. Trả True nếu vừa tạo mới. DB còn lược đồ cũ (trước khi cache
-    chuyển ra sau ROUTE, chưa có cột route_scope) thì dừng và báo, không tự xóa dữ liệu."""
+    """Chạy init.sql nếu DB chưa có bảng cache. Trả True nếu vừa tạo mới. DB còn lược đồ cũ thì dừng và báo."""
     exists = conn.execute("SELECT to_regclass('public.qa_entries') IS NOT NULL").fetchone()[0]
     if exists:
-        new = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' "
-                           "AND table_name = 'qa_entries' AND column_name = 'route_scope'").fetchone()
-        if not new:
-            raise RuntimeError("DB đang dùng lược đồ cũ (qa_entries chưa có route_scope). Tạo lại DB bằng init.sql "
+        has_route_scope = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' "
+                                       "AND table_name = 'qa_entries' AND column_name = 'route_scope'").fetchone()
+        has_attr_ver = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' "
+                                    "AND table_name = 'qa_questions' AND column_name = 'attr_version'").fetchone()
+        if not (has_route_scope and has_attr_ver):
+            raise RuntimeError("DB đang dùng lược đồ cũ (thiếu route_scope hoặc attr_version). Tạo lại DB bằng init.sql "
                                "mới, vd. với Docker: docker compose down -v && docker compose up -d (xóa dữ liệu cũ)")
         return False
     conn.execute(Path(init_sql).read_text(encoding="utf-8"))
@@ -112,7 +210,6 @@ def load_chunks(conn, chunk_files: Iterable[Path]) -> int:
     cols = "chunk_id, source, lang, title, heading, text, embed_text, topics, metadata"
     seen = set()
     with conn.transaction():
-        # COPY vào bảng tạm rồi INSERT ... ON CONFLICT: nhanh hơn nhiều so với INSERT từng dòng
         conn.execute("CREATE TEMP TABLE _chunks_in (chunk_id text, source text, lang text, title text, heading text, "
                      "text text, embed_text text, topics text[], metadata jsonb) ON COMMIT DROP")
         with conn.cursor() as cur, cur.copy(f"COPY _chunks_in ({cols}) FROM STDIN") as copy:
@@ -122,7 +219,7 @@ def load_chunks(conn, chunk_files: Iterable[Path]) -> int:
                         if not line.strip():
                             continue
                         c = json.loads(line)
-                        if c["id"] in seen:  # một đoạn có thể nằm trong nhiều nhóm bệnh
+                        if c["id"] in seen:
                             continue
                         seen.add(c["id"])
                         topics = c.get("topics") or ([c["disease_group"]] if c.get("disease_group") else [])
@@ -137,106 +234,159 @@ def load_chunks(conn, chunk_files: Iterable[Path]) -> int:
 
 # ---------------------------------------------------------------- cache
 
-# embed_fn(text, groups) -> (vector đã chuẩn hóa độ dài 1, tên mô hình) hoặc None nếu không nhúng được câu này
 EmbedFn = Callable[[str, list[str]], "tuple[np.ndarray, str] | None"]
-
 CACHEABLE_SCOPES = ("in_kb", "dental_out_of_kb")
 SOURCE_FIELDS = ("id", "tool", "group", "lang", "src", "title", "url")
 
 
+class _NotSaved(Exception):
+    pass
+
+
 class QACache:
-    def __init__(self, conn, embed_fn: EmbedFn, pipeline_version: str, threshold: float = 0.95, k: int = 5,
-                 tool2_ttl_days: int = 30):
+    """Cache hỏi đáp an toàn: exact match băm chuỗi + semantic match qua cổng lọc thuộc tính có cấu trúc."""
+
+    def __init__(self, conn, embed_fn: EmbedFn, pipeline_version: str, threshold: float = 0.90, k: int = 5,
+                 tool2_ttl_days: int = 30, default_ttl_days: int = 180,
+                 require_chunk_link: bool = True):
         self.conn, self.embed_fn, self.pipeline_version = conn, embed_fn, pipeline_version
         self.threshold, self.k, self.tool2_ttl_days = threshold, k, tool2_ttl_days
+        self.default_ttl_days, self.require_chunk_link = default_ttl_days, require_chunk_link
 
     @staticmethod
     def applicable(route: dict) -> bool:
         """Chỉ câu hỏi lành tính và trong phạm vi trả lời được mới đi qua cache."""
-        return route.get("safety") == "none" and route.get("scope") in CACHEABLE_SCOPES
+        return (route.get("safety") == "none" and route.get("scope") in CACHEABLE_SCOPES
+                and not route.get("parse_error"))
 
-    def _key(self, question: str, route: dict) -> dict:
-        norm = normalize_question(question)
-        topics = sorted(route.get("groups") or [])
-        emb = self.embed_fn(norm, topics)
-        return {"norm": norm, "hash": question_hash(norm), "topics": topics, "scope": route.get("scope"),
-                "guard": guard_tokens(question), "vec": None if emb is None else emb[0],
-                "model": None if emb is None else emb[1]}
+    @staticmethod
+    def bypass_reason(question: str) -> str | None:
+        """Kiểm tra lý do bypass: có liều thuốc cụ thể hoặc chứa thông tin cá nhân."""
+        if has_strict_dosage(question):
+            return "dosage"
+        if PII_RE.search(question):
+            return "pii"
+        return None
+
+    def _semantic_off_reason(self, question: str, topics: list[str]) -> str | None:
+        if not topics:
+            return "empty_topics"  # câu thuốc / ngoài kho: chỉ khớp chính xác giai đoạn đầu
+        if lacks_diacritics(question):
+            return "no_diacritics"
+        return None
+
+    def _log(self, key: dict, decision: str, out: dict, note: str | None = None):
+        self.conn.execute(
+            "INSERT INTO qa_lookup_log (question_norm, topics, route_scope, intent, embedding_model, decision, "
+            "best_question_id, best_similarity, guard_tokens, latency_ms, note) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (key["norm"], key["topics"], key["scope"], key["intent"], key["model"], decision, out.get("question_id"),
+             out.get("similarity"), key["guard"], out.get("latency_ms"), note))
 
     def lookup(self, question: str, route: dict) -> dict:
-        """Trả {"decision", "similarity", "reply", "used", "entry_id", ...}; reply = None nếu không dùng được cache."""
         t0 = time.perf_counter()
         if not self.applicable(route):
             return {"decision": "not_applicable", "reply": None}
-        key = self._key(question, route)
-        if key["vec"] is None:  # không có mô hình nhúng cho câu này: chỉ còn exact match
-            vec, model = np.zeros(1024, dtype=np.float32), "__none__"
+        norm = normalize_question(question)
+        key = {"norm": norm, "hash": question_hash(norm), "topics": sorted(route.get("groups") or []),
+               "scope": route.get("scope"), "tools": sorted(route.get("tools") or []),
+               "guard": guard_tokens(question), "intent": extract_intent(question), "model": None}
+        out = {"decision": "miss", "similarity": None, "question_id": None, "reply": None, "used": [],
+               "entry_id": None, "topics": key["topics"], "guard": key["guard"], "intent": key["intent"]}
+        why = self.bypass_reason(question)
+        if why:  # liều thuốc / thông tin cá nhân: không tra, không lưu
+            out.update(decision="bypass", latency_ms=int((time.perf_counter() - t0) * 1000), note=why)
+            self._log(key, "bypass", out, why)
+            return out
+
+        off = self._semantic_off_reason(question, key["topics"])
+        emb = None if off else self.embed_fn(norm, key["topics"])
+        if emb is None:
+            vec, model, allow = np.zeros(1024, dtype=np.float32), "__none__", False
+            off = off or "no_embedding_model"
         else:
-            vec, model = key["vec"], key["model"]
-        rows = self.conn.execute(
-            "SELECT entry_id, question_id, decision, similarity "
-            "FROM qa_cache_lookup(%s::text, %s::vector, %s::text, %s::text[], %s::text, %s::text[], %s::real, %s::int)",
-            (key["hash"], to_vector(vec), model, key["topics"], key["scope"], key["guard"], self.threshold,
-             self.k)).fetchall()
-        decision, best = (rows[0][2], rows[0]) if rows else ("miss", None)
-        out = {"decision": decision, "similarity": None if best is None else round(float(best[3]), 4),
-               "question_id": None if best is None else best[1], "model": key["model"], "topics": key["topics"],
-               "guard": key["guard"], "reply": None, "used": [], "entry_id": None}
+            (vec, model), allow = emb, True
+        key["model"] = None if emb is None else model
+
+        row = self.conn.execute(
+            "SELECT entry_id, question_id, decision, similarity FROM qa_cache_lookup(%s::text, %s::vector, %s::text, "
+            "%s::text[], %s::text, %s::text[], %s::text[], %s::text, %s::text, %s::text, %s::boolean, %s::real)",
+            (key["hash"], to_vector(vec), model, key["topics"], key["scope"], key["tools"], key["guard"],
+             key["intent"], ATTR_VERSION, self.pipeline_version, allow, self.threshold)).fetchone()
+
+        decision = row[2] if row else "miss"
+        out.update(decision=decision, question_id=row[1] if row else None,
+                   similarity=round(float(row[3]), 4) if row else None, model=key["model"], note=off)
+
         if decision in ("hit_exact", "hit_semantic"):
-            entry = self.conn.execute("SELECT answer_text, sources FROM qa_entries WHERE id = %s",
-                                      (best[0],)).fetchone()
-            out.update(entry_id=best[0], reply=entry[0], used=entry[1])
+            entry = self.conn.execute("SELECT answer_text, sources FROM qa_entries WHERE id = %s", (row[0],)).fetchone()
             if decision == "hit_semantic":
-                matched = self.conn.execute("SELECT question_raw FROM qa_questions WHERE id = %s",
-                                            (best[1],)).fetchone()
-                out["matched_question"] = matched[0] if matched else None
+                m = self.conn.execute("SELECT question_raw FROM qa_questions WHERE id = %s", (row[1],)).fetchone()
+                out["matched_question"] = m[0] if m else None
+            out.update(entry_id=row[0], reply=entry[0], used=entry[1])
+
         out["latency_ms"] = int((time.perf_counter() - t0) * 1000)
-        self.conn.execute(
-            "INSERT INTO qa_lookup_log (question_norm, topics, route_scope, embedding_model, decision, "
-            "best_question_id, best_similarity, guard_tokens, latency_ms) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-            (key["norm"], key["topics"], key["scope"], key["model"], decision, out["question_id"], out["similarity"],
-             key["guard"], out["latency_ms"]))
+        self._log(key, out["decision"], out, off)
         return out
 
     def save(self, question: str, route: dict, reply: str, used: list[dict], verdict: str,
              rule_results: dict) -> dict:
-        """Lưu câu trả lời mới. Trả {"saved": bool, "reason"/"entry_id"}. Không ném lỗi khi không đạt chuẩn."""
+        import psycopg
         if not self.applicable(route):
             return {"saved": False, "reason": "not_applicable"}
         if verdict != "sufficient" or not used:
             return {"saved": False, "reason": f"verdict={verdict}, sources={len(used)}"}
-        rules_passed = all(rule_results.values())
-        if not rules_passed:
+        if not all(rule_results.values()):
             return {"saved": False, "reason": "rules_failed: " + ",".join(k for k, v in rule_results.items() if not v)}
-        key = self._key(question, route)
-        if key["vec"] is None:
+        why = self.bypass_reason(question)
+        if why:
+            return {"saved": False, "reason": f"bypass:{why}"}
+
+        norm = normalize_question(question)
+        topics, tools_plan = sorted(route.get("groups") or []), sorted(route.get("tools") or [])
+        emb = self.embed_fn(norm, topics)
+        if emb is None:
             return {"saved": False, "reason": "no_embedding_model"}
+        vec, model = emb
         sources = [{**{k: p.get(k) for k in SOURCE_FIELDS}, "text": (p.get("text") or "")[:300]} for p in used]
         tools = sorted({p.get("tool") for p in used if p.get("tool")})
-        route_json = {k: route.get(k) for k in ("safety", "scope", "groups", "tools", "query_vi", "query_en")}
-        with self.conn.transaction():
-            # câu này đã có (hai phiên cùng hỏi): không ghi lại
-            if self.conn.execute("SELECT 1 FROM qa_questions WHERE norm_hash = %s", (key["hash"],)).fetchone():
-                return {"saved": False, "reason": "duplicate"}
-            entry_id = self.conn.execute(
-                "INSERT INTO qa_entries (answer_text, topics, route_scope, tools_used, sources, route_output, "
-                "check_verdict, rules_passed, rule_results, pipeline_version, expires_at) "
-                "VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s::jsonb, %s, "
-                "CASE WHEN %s THEN now() + make_interval(days => %s) END) RETURNING id",
-                (reply, key["topics"], key["scope"], tools, json.dumps(sources, ensure_ascii=False),
-                 json.dumps(route_json, ensure_ascii=False), verdict, rules_passed, json.dumps(rule_results),
-                 self.pipeline_version, "tool2" in tools, self.tool2_ttl_days)).fetchone()[0]
-            self.conn.execute(
-                "INSERT INTO qa_questions (entry_id, question_raw, question_norm, norm_hash, embedding, "
-                "embedding_model, guard_tokens, is_canonical) VALUES (%s, %s, %s, %s, %s::vector, %s, %s, true)",
-                (entry_id, question, key["norm"], key["hash"], to_vector(key["vec"]), key["model"], key["guard"]))
-            # chỉ đoạn Tool 1 đã có trong kho mới liên kết được (khóa ngoại); đoạn Tool 2 nằm trong `sources`
-            for pos, p in enumerate(used, 1):
-                if p.get("tool") == "tool1":
-                    self.conn.execute(
+        tool1_ids = [p["id"] for p in used if p.get("tool") == "tool1"]
+        route_json = {"safety": route.get("safety"), "scope": route.get("scope"), "groups": topics, "tools": tools_plan,
+                      "query_vi": route.get("query_vi"), "query_en": route.get("query_en")}
+        ttl = self.tool2_ttl_days if "tool2" in tools else self.default_ttl_days
+
+        try:
+            with self.conn.transaction():
+                self.conn.execute("SELECT qa_cache_expire()")  # câu hết hạn -> stale, để được lưu lại bản mới
+                if self.conn.execute("SELECT 1 FROM qa_questions WHERE norm_hash = %s AND is_active",
+                                     (question_hash(norm),)).fetchone():
+                    raise _NotSaved("duplicate")
+                entry_id = self.conn.execute(
+                    "INSERT INTO qa_entries (answer_text, topics, route_scope, tools_used, sources, route_output, "
+                    "check_verdict, rules_passed, rule_results, pipeline_version, expires_at) "
+                    "VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, true, %s::jsonb, %s, "
+                    "now() + make_interval(days => %s)) RETURNING id",
+                    (reply, topics, route["scope"], tools, json.dumps(sources, ensure_ascii=False),
+                     json.dumps(route_json, ensure_ascii=False), verdict, json.dumps(rule_results),
+                     self.pipeline_version, ttl)).fetchone()[0]
+                self.conn.execute(
+                    "INSERT INTO qa_questions (entry_id, question_raw, question_norm, norm_hash, embedding, "
+                    "embedding_model, guard_tokens, intent, attr_version, is_canonical) "
+                    "VALUES (%s, %s, %s, %s, %s::vector, %s, %s, %s, %s, true)",
+                    (entry_id, question, norm, question_hash(norm), to_vector(vec), model, guard_tokens(question),
+                     extract_intent(question), ATTR_VERSION))
+                linked = 0
+                for pos, cid in enumerate(tool1_ids, 1):
+                    linked += self.conn.execute(
                         "INSERT INTO qa_entry_chunks (entry_id, chunk_id, position) SELECT %s, %s, %s "
                         "WHERE EXISTS (SELECT 1 FROM dental_clinic_knowledge WHERE chunk_id = %s) "
-                        "ON CONFLICT DO NOTHING", (entry_id, p["id"], pos, p["id"]))
+                        "ON CONFLICT DO NOTHING", (entry_id, cid, pos, cid)).rowcount
+                if self.require_chunk_link and linked < len(set(tool1_ids)):
+                    raise _NotSaved("chunk_not_linkable")  # không theo dõi được "stale" thì không cache
+        except _NotSaved as e:
+            return {"saved": False, "reason": str(e)}
+        except psycopg.errors.UniqueViolation:
+            return {"saved": False, "reason": "duplicate"}
         return {"saved": True, "entry_id": entry_id}
 
     def stats(self) -> dict:
@@ -245,3 +395,12 @@ class QACache:
             "(SELECT count(*) FROM qa_questions WHERE is_active), "
             "(SELECT count(*) FROM dental_clinic_knowledge)").fetchone()
         return {"entries": row[0], "questions": row[1], "chunks": row[2]}
+
+
+def backfill_attrs(conn) -> int:
+    """Tính lại guard_tokens, intent, attr_version cho các câu hỏi cũ sau khi cập nhật regex."""
+    rows = conn.execute("SELECT id, question_raw FROM qa_questions WHERE attr_version <> %s", (ATTR_VERSION,)).fetchall()
+    for qid, raw in rows:
+        conn.execute("UPDATE qa_questions SET guard_tokens=%s, intent=%s, attr_version=%s WHERE id=%s",
+                     (guard_tokens(raw), extract_intent(raw), ATTR_VERSION, qid))
+    return len(rows)

@@ -149,6 +149,8 @@ CREATE TABLE qa_questions (
     guard_tokens     TEXT[]       NOT NULL DEFAULT '{}',       -- từ khóa làm đổi bản chất: 'mang-thai','tre-em','amoxicillin'
     topics           TEXT[]       NOT NULL DEFAULT '{}',       -- bản sao qa_entries.topics (trigger), để lọc khi tra
     route_scope      TEXT,                                     -- bản sao qa_entries.route_scope (trigger)
+    intent           TEXT         NOT NULL DEFAULT 'chua_phan_loai',
+    attr_version     TEXT         NOT NULL DEFAULT 'attrs-v0',
     is_canonical     BOOLEAN      NOT NULL DEFAULT false,
     is_active        BOOLEAN      NOT NULL DEFAULT true,       -- bản sao của qa_entries.status = 'active' (trigger)
     source           TEXT         NOT NULL DEFAULT 'pipeline', -- 'pipeline' | 'alias_auto' | 'alias_manual'
@@ -156,14 +158,17 @@ CREATE TABLE qa_questions (
     created_at       TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT chk_qaq_source CHECK (source IN ('pipeline', 'alias_auto', 'alias_manual'))
 );
-CREATE UNIQUE INDEX uq_qaq_norm_hash ON qa_questions (norm_hash);                    -- exact match + ghi idempotent
-CREATE UNIQUE INDEX uq_qaq_canonical ON qa_questions (entry_id) WHERE is_canonical;  -- mỗi entry đúng một câu gốc
-CREATE INDEX        idx_qaq_entry    ON qa_questions (entry_id);
+-- norm_hash chỉ duy nhất trong các dòng đang hiệu lực: câu hết hạn / stale được lưu lại
+CREATE UNIQUE INDEX uq_qaq_norm_hash_active ON qa_questions (norm_hash) WHERE is_active;
+CREATE INDEX        idx_qaq_hash            ON qa_questions (norm_hash);
+CREATE UNIQUE INDEX uq_qaq_canonical        ON qa_questions (entry_id) WHERE is_canonical;  -- mỗi entry đúng một câu gốc
+CREATE INDEX        idx_qaq_entry           ON qa_questions (entry_id);
 -- Lọc ứng viên theo scope + model + nhóm bệnh trước, rồi so vector bằng quét chính xác (không dùng HNSW cho cache).
 -- Sau khi lọc, mỗi phân vùng chỉ vài trăm đến vài nghìn câu: quét hết mất vài ms và không bỏ sót như ANN có điều
 -- kiện lọc (HNSW lọc SAU khi lấy ef_search ứng viên, nên có thể trả về rỗng dù có câu khớp).
 CREATE INDEX idx_qaq_partition ON qa_questions (route_scope, embedding_model) WHERE is_active;
 CREATE INDEX idx_qaq_topics    ON qa_questions USING gin (topics) WHERE is_active;
+CREATE INDEX idx_qaq_intent    ON qa_questions (intent) WHERE is_active;
 
 -- Liên kết entry -> chunk nguồn của Tool 1, để vô hiệu hóa khi tài liệu đổi
 CREATE TABLE qa_entry_chunks (
@@ -181,15 +186,19 @@ CREATE TABLE qa_lookup_log (
     question_norm    TEXT        NOT NULL,
     topics           TEXT[]      NOT NULL DEFAULT '{}',
     route_scope      TEXT,
+    intent           TEXT,
     embedding_model  TEXT,
     decision         TEXT        NOT NULL,
     best_question_id BIGINT REFERENCES qa_questions (id) ON DELETE SET NULL,
     best_similarity  REAL,
     guard_tokens     TEXT[],
     latency_ms       INT,
+    note             TEXT,
     feedback         TEXT,       -- gán tay khi hiệu chỉnh ngưỡng
     CONSTRAINT chk_qll_decision CHECK (decision IN
-        ('hit_exact', 'hit_semantic', 'miss', 'rejected_guard', 'rejected_threshold')),
+        ('hit_exact', 'hit_semantic', 'shadow_semantic', 'miss',
+         'rejected_guard', 'rejected_intent', 'rejected_threshold',
+         'bypass', 'not_applicable')),
     CONSTRAINT chk_qll_feedback CHECK (feedback IS NULL OR feedback IN ('correct', 'wrong_match'))
 );
 CREATE INDEX idx_qll_asked_at ON qa_lookup_log (asked_at);
@@ -246,55 +255,65 @@ CREATE TRIGGER dck_stale_on_update AFTER UPDATE OF text, status ON dental_clinic
 -- 5. Hàm tra cache, gọi SAU ROUTE và chỉ khi safety = 'none': exact trước, rồi semantic, trong một lần gọi.
 --    Mọi ứng viên phải cùng tập nhóm bệnh (không phân biệt thứ tự) và cùng scope với kết quả ROUTE hiện tại.
 --    p_guard: guard_tokens của câu hỏi mới (ứng dụng tự trích bằng từ điển).
---    Semantic hit chỉ hợp lệ khi cùng embedding_model, tập guard_tokens TRÙNG HẲN và sim >= p_threshold.
---    p_threshold = 0.95 chỉ là giá trị giữ chỗ; phải hiệu chỉnh bằng qa_lookup_log.
---    Trả về tối đa p_k dòng; dòng đầu là quyết định: hit_exact | hit_semantic | rejected_guard | rejected_threshold.
---    Không có dòng nào nghĩa là miss.
+--    Semantic hit chỉ hợp lệ khi cùng embedding_model, attr_version, tập guard_tokens TRÙNG HẲN,
+--    intent cụ thể và BẰNG NHAU (p_intent <> 'chua_phan_loai' AND q.intent = p_intent), và sim >= p_threshold.
+--    p_threshold = 0.95 là giá trị khởi đầu an toàn; có thể hiệu chỉnh bằng qa_lookup_log.
 -- ---------------------------------------------------------------------
-CREATE FUNCTION qa_cache_lookup(
-    p_norm_hash  TEXT,
-    p_embedding  vector(1024),
-    p_model      TEXT,
-    p_topics     TEXT[],
-    p_scope      TEXT,
-    p_guard      TEXT[],
-    p_threshold  REAL DEFAULT 0.95,
-    p_k          INT  DEFAULT 5
+CREATE OR REPLACE FUNCTION qa_cache_lookup(
+    p_norm_hash        TEXT,
+    p_embedding        vector(1024),
+    p_model            TEXT,
+    p_topics           TEXT[],
+    p_scope            TEXT,
+    p_tools            TEXT[],
+    p_guard            TEXT[],
+    p_intent           TEXT,
+    p_attr_version     TEXT,
+    p_pipeline_version TEXT,
+    p_allow_semantic   BOOLEAN DEFAULT true,
+    p_threshold        REAL    DEFAULT 0.95
 ) RETURNS TABLE (entry_id BIGINT, question_id BIGINT, decision TEXT, similarity REAL)
 LANGUAGE sql STABLE AS $$
-    WITH exact AS (
-        SELECT q.entry_id, q.id AS question_id, 'hit_exact'::text AS decision, 1.0::real AS similarity
+    WITH scoped AS (
+        SELECT q.id AS qid, q.entry_id AS eid, q.norm_hash, q.embedding, q.embedding_model, q.guard_tokens,
+               q.intent, q.attr_version
         FROM qa_questions q
         JOIN qa_entries e ON e.id = q.entry_id
-        WHERE q.norm_hash = p_norm_hash
-          AND q.is_active
+        WHERE q.is_active AND e.status = 'active'
           AND q.route_scope = p_scope
           AND q.topics @> p_topics AND q.topics <@ p_topics
+          AND e.pipeline_version = p_pipeline_version
+          AND e.route_output->'tools' = to_jsonb(p_tools)
           AND (e.expires_at IS NULL OR e.expires_at > now())
-        LIMIT 1
+    ), exact AS (
+        SELECT s.eid, s.qid, 'hit_exact'::text AS dec, 1.0::real AS sim
+        FROM scoped s WHERE s.norm_hash = p_norm_hash LIMIT 1
     ), near AS (
-        SELECT q.entry_id, q.id AS question_id,
-               (1 - (q.embedding <=> p_embedding))::real AS similarity,
-               (q.guard_tokens @> p_guard AND q.guard_tokens <@ p_guard) AS guard_ok
-        FROM qa_questions q
-        JOIN qa_entries e ON e.id = q.entry_id
-        WHERE q.is_active
-          AND q.route_scope = p_scope
-          AND q.embedding_model = p_model
-          AND q.topics @> p_topics AND q.topics <@ p_topics
-          AND (e.expires_at IS NULL OR e.expires_at > now())
-        ORDER BY q.embedding <=> p_embedding
-        LIMIT p_k
+        SELECT s.eid, s.qid, (1 - (s.embedding <=> p_embedding))::real AS sim,
+               (s.guard_tokens @> p_guard AND s.guard_tokens <@ p_guard) AS guard_ok,
+               (p_intent <> 'chua_phan_loai' AND s.intent = p_intent)    AS intent_ok
+        FROM scoped s
+        WHERE p_allow_semantic AND s.embedding_model = p_model AND s.attr_version = p_attr_version
+    ), hit AS (
+        SELECT n.eid, n.qid, 'hit_semantic'::text AS dec, n.sim
+        FROM near n WHERE n.guard_ok AND n.intent_ok AND n.sim >= p_threshold
+        ORDER BY n.sim DESC LIMIT 1
+    ), nearest AS (
+        SELECT n.eid, n.qid,
+               (CASE WHEN n.sim < p_threshold THEN 'rejected_threshold'
+                     WHEN NOT n.guard_ok      THEN 'rejected_guard'
+                     ELSE 'rejected_intent' END)::text AS dec, n.sim
+        FROM near n ORDER BY n.sim DESC LIMIT 1
     )
-    SELECT x.entry_id, x.question_id, x.decision, x.similarity FROM exact x
-    UNION ALL
-    (SELECT n.entry_id, n.question_id,
-            CASE WHEN n.similarity < p_threshold THEN 'rejected_threshold'
-                 WHEN NOT n.guard_ok THEN 'rejected_guard'
-                 ELSE 'hit_semantic' END,
-            n.similarity
-     FROM near n
-     WHERE NOT EXISTS (SELECT 1 FROM exact)
-     -- hit trước, rồi tới ứng viên gần nhất (để ghi log lý do bị loại)
-     ORDER BY (n.similarity >= p_threshold AND n.guard_ok) DESC, n.similarity DESC);
+    SELECT eid, qid, dec, sim FROM exact
+    UNION ALL SELECT eid, qid, dec, sim FROM hit     WHERE NOT EXISTS (SELECT 1 FROM exact)
+    UNION ALL SELECT eid, qid, dec, sim FROM nearest WHERE NOT EXISTS (SELECT 1 FROM exact)
+                                                       AND NOT EXISTS (SELECT 1 FROM hit);
+$$;
+
+-- Hàm đánh dấu stale cho các entry hết hạn
+CREATE OR REPLACE FUNCTION qa_cache_expire() RETURNS INT LANGUAGE sql AS $$
+    WITH u AS (UPDATE qa_entries SET status = 'stale'
+               WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= now() RETURNING 1)
+    SELECT count(*)::int FROM u;
 $$;
