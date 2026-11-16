@@ -1,6 +1,6 @@
 -- =====================================================================
 -- init.sql: cơ sở dữ liệu Agentic RAG nha khoa
--- Gồm: kho tri thức + vector, cache Q&A (exact + semantic), nạp đoạn từ Tool 2.
+-- Gồm: kho tri thức + vector, CSDL hỏi đáp (exact + semantic), nạp đoạn từ Tool 2.
 -- Yêu cầu: PostgreSQL >= 14, pgvector >= 0.5 (HNSW). Chạy được với pgvector 0.6 (pgserver) và 0.8 (Docker).
 -- =====================================================================
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -94,8 +94,8 @@ WHERE k.status = 'active'
   AND e.chunk_id IS NULL;
 
 -- ---------------------------------------------------------------------
--- 3. Cache Q&A. Tách khỏi kho tri thức để câu trả lời của LLM không quay lại làm bằng chứng.
---    Cache được tra SAU bước ROUTE: chỉ câu hỏi có safety = 'none' và scope trả lời được mới tra/ghi cache,
+-- 3. CSDL hỏi đáp. Tách khỏi kho tri thức để câu trả lời của LLM không quay lại làm bằng chứng.
+--    Được tra SAU bước ROUTE: chỉ câu hỏi có safety = 'none' và scope trả lời được mới tra/ghi,
 --    và chỉ so với câu đã lưu có CÙNG tập nhóm bệnh (topics) và CÙNG scope.
 -- ---------------------------------------------------------------------
 CREATE TABLE qa_entries (
@@ -122,14 +122,14 @@ CREATE TABLE qa_entries (
     CONSTRAINT chk_qae_verdict CHECK (check_verdict IN ('sufficient', 'partial', 'insufficient')),
     CONSTRAINT chk_qae_scope   CHECK (route_scope IN ('in_kb', 'dental_out_of_kb')),
     CONSTRAINT chk_qae_sources_array CHECK (jsonb_typeof(sources) = 'array'),
-    -- chỉ cache khi CHECK = sufficient, qua 100% luật, có ít nhất một nguồn
+    -- chỉ lưu khi CHECK = sufficient, qua 100% luật, có ít nhất một nguồn
     CONSTRAINT chk_qae_active_quality CHECK (
         status <> 'active'
         OR (check_verdict = 'sufficient' AND rules_passed AND jsonb_array_length(sources) >= 1)
     ),
     -- thân câu trả lời không chứa chỉ mục trích dẫn [1], [2]...
     CONSTRAINT chk_qae_no_citation CHECK (answer_text !~ '\[[0-9]+\]'),
-    -- chỉ cache câu hỏi lành tính (khẩn cấp/kê đơn/chẩn đoán dùng kịch bản cố định của ROUTE)
+    -- chỉ lưu câu hỏi lành tính (khẩn cấp/kê đơn/chẩn đoán dùng kịch bản cố định của ROUTE)
     CONSTRAINT chk_qae_safety_none CHECK (route_output->>'safety' = 'none'),
     -- scope lưu riêng phải khớp với JSON ROUTE gốc
     CONSTRAINT chk_qae_scope_matches_route CHECK (route_output->>'scope' = route_scope)
@@ -145,7 +145,7 @@ CREATE TABLE qa_questions (
     question_norm    TEXT         NOT NULL,   -- NFC, chữ thường, gộp khoảng trắng, bỏ dấu câu; GIỮ dấu tiếng Việt
     norm_hash        TEXT         NOT NULL,   -- sha256 hex của question_norm (Mức 1: exact match)
     embedding        vector(1024) NOT NULL,   -- Mức 2: vector của question_norm
-    embedding_model  TEXT         NOT NULL DEFAULT 'bge-m3',   -- tra cache chỉ so các dòng cùng model
+    embedding_model  TEXT         NOT NULL DEFAULT 'bge-m3',   -- tra CSDL hỏi đáp chỉ so các dòng cùng model
     guard_tokens     TEXT[]       NOT NULL DEFAULT '{}',       -- từ khóa làm đổi bản chất: 'mang-thai','tre-em','amoxicillin'
     topics           TEXT[]       NOT NULL DEFAULT '{}',       -- bản sao qa_entries.topics (trigger), để lọc khi tra
     route_scope      TEXT,                                     -- bản sao qa_entries.route_scope (trigger)
@@ -163,7 +163,7 @@ CREATE UNIQUE INDEX uq_qaq_norm_hash_active ON qa_questions (norm_hash) WHERE is
 CREATE INDEX        idx_qaq_hash            ON qa_questions (norm_hash);
 CREATE UNIQUE INDEX uq_qaq_canonical        ON qa_questions (entry_id) WHERE is_canonical;  -- mỗi entry đúng một câu gốc
 CREATE INDEX        idx_qaq_entry           ON qa_questions (entry_id);
--- Lọc ứng viên theo scope + model + nhóm bệnh trước, rồi so vector bằng quét chính xác (không dùng HNSW cho cache).
+-- Lọc ứng viên theo scope + model + nhóm bệnh trước, rồi so vector bằng quét chính xác (không dùng HNSW ở đây).
 -- Sau khi lọc, mỗi phân vùng chỉ vài trăm đến vài nghìn câu: quét hết mất vài ms và không bỏ sót như ANN có điều
 -- kiện lọc (HNSW lọc SAU khi lấy ef_search ứng viên, nên có thể trả về rỗng dù có câu khớp).
 CREATE INDEX idx_qaq_partition ON qa_questions (route_scope, embedding_model) WHERE is_active;
@@ -179,7 +179,7 @@ CREATE TABLE qa_entry_chunks (
 );
 CREATE INDEX idx_qaec_chunk ON qa_entry_chunks (chunk_id);
 
--- Nhật ký tra cache, dữ liệu để hiệu chỉnh ngưỡng cosine (không đếm hit trên chính dòng cache)
+-- Nhật ký tra CSDL hỏi đáp, dữ liệu để hiệu chỉnh ngưỡng cosine (không đếm hit trên chính dòng đã lưu)
 CREATE TABLE qa_lookup_log (
     id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     asked_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -252,14 +252,14 @@ CREATE TRIGGER dck_stale_on_update AFTER UPDATE OF text, status ON dental_clinic
     FOR EACH ROW EXECUTE FUNCTION trg_dck_stale_dependents();
 
 -- ---------------------------------------------------------------------
--- 5. Hàm tra cache, gọi SAU ROUTE và chỉ khi safety = 'none': exact trước, rồi semantic, trong một lần gọi.
+-- 5. Hàm tra CSDL hỏi đáp, gọi SAU ROUTE và chỉ khi safety = 'none': exact trước, rồi semantic, trong một lần gọi.
 --    Mọi ứng viên phải cùng tập nhóm bệnh (không phân biệt thứ tự) và cùng scope với kết quả ROUTE hiện tại.
 --    p_guard: guard_tokens của câu hỏi mới (ứng dụng tự trích bằng từ điển).
 --    Semantic hit chỉ hợp lệ khi cùng embedding_model, attr_version, tập guard_tokens TRÙNG HẲN,
 --    intent cụ thể và BẰNG NHAU (p_intent <> 'chua_phan_loai' AND q.intent = p_intent), và sim >= p_threshold.
 --    p_threshold = 0.95 là giá trị khởi đầu an toàn; có thể hiệu chỉnh bằng qa_lookup_log.
 -- ---------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION qa_cache_lookup(
+CREATE OR REPLACE FUNCTION qa_store_lookup(
     p_norm_hash        TEXT,
     p_embedding        vector(1024),
     p_model            TEXT,
@@ -312,7 +312,7 @@ LANGUAGE sql STABLE AS $$
 $$;
 
 -- Hàm đánh dấu stale cho các entry hết hạn
-CREATE OR REPLACE FUNCTION qa_cache_expire() RETURNS INT LANGUAGE sql AS $$
+CREATE OR REPLACE FUNCTION qa_store_expire() RETURNS INT LANGUAGE sql AS $$
     WITH u AS (UPDATE qa_entries SET status = 'stale'
                WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= now() RETURNING 1)
     SELECT count(*)::int FROM u;

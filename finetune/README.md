@@ -51,10 +51,10 @@ finetune/
       benchmark_system_molab.ipynb      chạy benchmark_system.py, đẩy kết quả lên Hugging Face
       benchmark_relevance_molab.ipynb   chạy bước gom ứng viên của benchmark_relevance.py
       chat_demo_molab.ipynb             hỏi đáp thử toàn hệ thống qua khung chat, đổi mô hình bằng nút chọn
-  reports/                            (không có trong git) báo cáo các lần chạy: embedding/, orchestrator/, relevance/, system/
+  reports/                            (không có trong git) báo cáo các lần chạy: embedding/, orchestrator/, system/
 ```
 
-Code của hệ thống hỏi đáp (luồng ROUTE → Tool 1 / Tool 2 → CHECK → ANSWER, cache hỏi đáp) nằm ở
+Code của hệ thống hỏi đáp (luồng ROUTE → Tool 1 / Tool 2 → CHECK → ANSWER, CSDL hỏi đáp) nằm ở
 [../system/](../system/README.md). Các script `benchmark_system*.py`, `benchmark_fusion.py`, `benchmark_relevance.py` import
 package đó, nên mọi phép đo dùng cùng một bản code.
 
@@ -161,7 +161,8 @@ tính là trượt). Thang điểm mỗi cặp (câu hỏi, đoạn): 0 không l
 1. `pool`, trên molab: tải [notebooks/eval/benchmark_relevance_molab.ipynb](notebooks/eval/benchmark_relevance_molab.ipynb), chạy từ
    Ô 1, nhập token ở Ô 3, bấm nút ở Ô 6. Cần file GGUF đã có (tạo bởi `benchmark_system_molab.ipynb`). Kết quả:
    `relevance/<RUN_ID>/relevance_pool.json` của dataset `dental-system-eval`, gồm danh sách xếp hạng tới độ sâu 30 của
-   6 phương pháp và nội dung các đoạn. Tải file về `reports/relevance/`.
+   6 phương pháp và nội dung các đoạn. Tải file về
+   `../data_pipeline/data/data_final/benchmark_retrieval_pooling/`.
 2. `next`, chấm theo lượt: mỗi câu luôn chấm đoạn gốc và 5 đoạn đầu của mọi phương pháp; phương pháp nào chưa gặp đoạn
    điểm 2 thì chấm thêm 5 đoạn kế tiếp, tới độ sâu 30. Mỗi lượt ghi `judge_batch_<n>.jsonl` (không có tên phương pháp,
    không đánh dấu đoạn gốc); nhãn ghi thêm vào `qrels.jsonl`, mỗi dòng `{"qid", "chunk_id", "grade", "judge"}`. Lặp tới
@@ -170,13 +171,19 @@ tính là trượt). Thang điểm mỗi cặp (câu hỏi, đoạn): 0 không l
    lập trên hai bản sao (`human_a.csv`, `human_b.csv`), không xem `qrels.jsonl`.
 4. `score`: hit@1/3/5/10/20/30, MRR@10, nDCG@5 theo nhãn mới (strict: điểm 2; lenient: điểm >= 1), cùng chỉ số theo nhãn
    cũ trên cùng mẫu, theo ngôn ngữ và nhóm, khoảng tin cậy 95% của các hiệu (fine-tune - gốc, hệ thống - lai fine-tune),
-   và Cohen's kappa. Kết quả ở `reports/relevance/relevance_metrics.json`.
+   p-value của cùng các hiệu đó, và Cohen's kappa. Kết quả ở
+   `../data_pipeline/data/data_final/results_benchmark/retrieval_pooling/relevance_metrics.json`.
+   - Khoảng tin cậy (`ci_strict`): bootstrap ghép cặp, lấy mẫu lại theo câu hỏi.
+   - p-value (`p_strict`): kiểm định hoán vị ghép cặp hai phía, 10.000 lần. Các câu sinh từ cùng một bài được đảo dấu
+     chung, vì chúng không độc lập. `p_strict_holm` là p sau hiệu chỉnh Holm trên các cặp phương pháp của cùng một chỉ số.
 
 ```powershell
-python scripts/benchmark_relevance.py next reports/relevance
-python scripts/benchmark_relevance.py human reports/relevance --n 200
-python scripts/benchmark_relevance.py score reports/relevance `
-    --human reports/relevance/human_a.csv reports/relevance/human_b.csv
+$DATA = "../data_pipeline/data/data_final/benchmark_retrieval_pooling"       # bộ câu, danh sách xếp hạng, nhãn
+$RESULTS = "../data_pipeline/data/data_final/results_benchmark/retrieval_pooling"   # kết quả
+python scripts/benchmark_relevance.py next $DATA
+python scripts/benchmark_relevance.py human $DATA --n 200
+python scripts/benchmark_relevance.py score $DATA --out $RESULTS/relevance_metrics.json `
+    --human $DATA/human_a.csv $DATA/human_b.csv
 ```
 
 Hỏi đáp thử trên molab: [notebooks/eval/chat_demo_molab.ipynb](notebooks/eval/chat_demo_molab.ipynb) tải package `dental_rag` và

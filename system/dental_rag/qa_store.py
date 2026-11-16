@@ -1,15 +1,15 @@
 """
-Cache hỏi đáp trên PostgreSQL + pgvector cho luồng Agentic RAG nha khoa (lược đồ: init.sql ở gốc repo).
+CSDL hỏi đáp trên PostgreSQL + pgvector cho luồng Agentic RAG nha khoa (lược đồ: init.sql ở gốc repo).
 
-Vị trí trong luồng (phương án "ROUTE trước, cache sau"):
-    câu hỏi -> (1) ROUTE -> safety khác 'none' hoặc scope không trả lời được: kịch bản an toàn, KHÔNG tra cache
-                         -> safety = 'none': tra cache, chỉ so với câu đã lưu cùng tập nhóm bệnh, scope, tools, pipeline_version
+Vị trí trong luồng (phương án "ROUTE trước, tra CSDL hỏi đáp sau"):
+    câu hỏi -> (1) ROUTE -> safety khác 'none' hoặc scope không trả lời được: kịch bản an toàn, KHÔNG tra CSDL hỏi đáp
+                         -> safety = 'none': tra, chỉ so với câu đã lưu cùng tập nhóm bệnh, scope, tools, pipeline_version
                               hit  -> trả câu trả lời đã lưu (kèm nguồn)
-                              miss -> Tool 1 / Tool 2 -> CHECK -> ANSWER -> lưu vào cache nếu đạt chuẩn
+                              miss -> Tool 1 / Tool 2 -> CHECK -> ANSWER -> lưu vào CSDL hỏi đáp nếu đạt chuẩn
 Chuẩn để lưu: CHECK = sufficient, câu trả lời cuối qua 100% luật ANSWER, có ít nhất một nguồn (DB tự ép bằng
 CHECK constraint, xem chk_qae_active_quality).
 
-Tra cache hai mức trong một lần gọi hàm SQL qa_cache_lookup():
+Tra CSDL hỏi đáp hai mức trong một lần gọi hàm SQL qa_store_lookup():
     Mức 1 (exact)   : sha256 của câu hỏi đã chuẩn hóa (chữ thường, NFC, bỏ dấu câu).
     Mức 2 (semantic): cosine giữa vector câu hỏi mới và các câu đã lưu, lọc cứng theo nhóm bệnh, guard_tokens,
                       intent cụ thể, attr_version và pipeline_version.
@@ -198,15 +198,17 @@ def connect(dsn: str):
 
 
 def ensure_schema(conn, init_sql: Path) -> bool:
-    """Chạy init.sql nếu DB chưa có bảng cache. Trả True nếu vừa tạo mới. DB còn lược đồ cũ thì dừng và báo."""
+    """Chạy init.sql nếu DB chưa có bảng hỏi đáp. Trả True nếu vừa tạo mới. DB còn lược đồ cũ thì dừng và báo."""
     exists = conn.execute("SELECT to_regclass('public.qa_entries') IS NOT NULL").fetchone()[0]
     if exists:
         has_route_scope = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' "
                                        "AND table_name = 'qa_entries' AND column_name = 'route_scope'").fetchone()
         has_attr_ver = conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' "
                                     "AND table_name = 'qa_questions' AND column_name = 'attr_version'").fetchone()
-        if not (has_route_scope and has_attr_ver):
-            raise RuntimeError("DB đang dùng lược đồ cũ (thiếu route_scope hoặc attr_version). Tạo lại DB bằng init.sql "
+        has_lookup = conn.execute("SELECT 1 FROM pg_proc WHERE proname = 'qa_store_lookup'").fetchone()
+        if not (has_route_scope and has_attr_ver and has_lookup):
+            raise RuntimeError("DB đang dùng lược đồ cũ (thiếu route_scope, attr_version hoặc hàm qa_store_lookup). "
+                               "Tạo lại DB bằng init.sql "
                                "mới, vd. với Docker: docker compose down -v && docker compose up -d (xóa dữ liệu cũ)")
         return False
     conn.execute(Path(init_sql).read_text(encoding="utf-8"))
@@ -241,10 +243,10 @@ def load_chunks(conn, chunk_files: Iterable[Path]) -> int:
     return added
 
 
-# ---------------------------------------------------------------- cache
+# ---------------------------------------------------------------- CSDL hỏi đáp
 
 EmbedFn = Callable[[str, list[str]], "tuple[np.ndarray, str] | None"]
-CACHEABLE_SCOPES = ("in_kb", "dental_out_of_kb")
+STORABLE_SCOPES = ("in_kb", "dental_out_of_kb")
 SOURCE_FIELDS = ("id", "tool", "group", "lang", "src", "title", "url")
 EMB_DIM = 1024          # số chiều cột qa_questions.embedding
 NO_MODEL = "__none__"   # embedding_model của câu không có vector: chỉ khớp exact
@@ -255,8 +257,8 @@ class _NotSaved(Exception):
     pass
 
 
-class QACache:
-    """Cache hỏi đáp an toàn: exact match băm chuỗi + semantic match qua cổng lọc thuộc tính có cấu trúc."""
+class QAStore:
+    """CSDL hỏi đáp an toàn: exact match băm chuỗi + semantic match qua cổng lọc thuộc tính có cấu trúc."""
 
     def __init__(self, conn, embed_fn: EmbedFn, pipeline_version: str, threshold: float = 0.95, k: int = 5,
                  tool2_ttl_days: int = 30, default_ttl_days: int = 180,
@@ -267,8 +269,8 @@ class QACache:
 
     @staticmethod
     def applicable(route: dict) -> bool:
-        """Chỉ câu hỏi lành tính và trong phạm vi trả lời được mới đi qua cache."""
-        return (route.get("safety") == "none" and route.get("scope") in CACHEABLE_SCOPES
+        """Chỉ câu hỏi lành tính và trong phạm vi trả lời được mới đi qua CSDL hỏi đáp."""
+        return (route.get("safety") == "none" and route.get("scope") in STORABLE_SCOPES
                 and not route.get("parse_error"))
 
     @staticmethod
@@ -322,7 +324,7 @@ class QACache:
         key["model"] = None if emb is None else model
 
         row = self.conn.execute(
-            "SELECT entry_id, question_id, decision, similarity FROM qa_cache_lookup(%s::text, %s::vector, %s::text, "
+            "SELECT entry_id, question_id, decision, similarity FROM qa_store_lookup(%s::text, %s::vector, %s::text, "
             "%s::text[], %s::text, %s::text[], %s::text[], %s::text, %s::text, %s::text, %s::boolean, %s::real)",
             (key["hash"], to_vector(vec), model, key["topics"], key["scope"], key["tools"], key["guard"],
              key["intent"], ATTR_VERSION, self.pipeline_version, allow, self.threshold)).fetchone()
@@ -370,7 +372,7 @@ class QACache:
 
         try:
             with self.conn.transaction():
-                self.conn.execute("SELECT qa_cache_expire()")  # câu hết hạn -> stale, để được lưu lại bản mới
+                self.conn.execute("SELECT qa_store_expire()")  # câu hết hạn -> stale, để được lưu lại bản mới
                 # Câu này đang có bản hiệu lực. Bản đó cùng phiên bản, nhóm bệnh, scope, tools (tức lookup thấy được)
                 # thì là trùng thật. Khác (đổi mô hình, hoặc ROUTE lần này phân loại khác) thì lookup không bao giờ
                 # thấy nó nữa: cho bản cũ thành stale để bản mới thay thế, tránh kẹt "duplicate" tới khi hết hạn.
@@ -405,7 +407,7 @@ class QACache:
                         "WHERE EXISTS (SELECT 1 FROM dental_clinic_knowledge WHERE chunk_id = %s) "
                         "ON CONFLICT DO NOTHING", (entry_id, cid, pos, cid)).rowcount
                 if self.require_chunk_link and linked < len(set(tool1_ids)):
-                    raise _NotSaved("chunk_not_linkable")  # không theo dõi được "stale" thì không cache
+                    raise _NotSaved("chunk_not_linkable")  # không theo dõi được "stale" thì không lưu
         except _NotSaved as e:
             return {"saved": False, "reason": str(e)}
         except psycopg.errors.UniqueViolation:

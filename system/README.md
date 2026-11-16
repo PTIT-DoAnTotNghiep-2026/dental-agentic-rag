@@ -4,7 +4,7 @@ Code của hệ thống hỏi đáp [dental-agentic-rag](../README.md), package 
 
 1. **ROUTE.** LLM điều phối phân loại an toàn, phạm vi, nhóm bệnh, công cụ và viết lại truy vấn (tiếng Việt + tiếng Anh).
    Luật từ khóa cấp cứu chỉ nâng mức an toàn, không bao giờ hạ.
-2. **Cache hỏi đáp** (tùy chọn). Câu lành tính được tra trong PostgreSQL, chỉ so với các câu đã lưu cùng nhóm bệnh và
+2. **CSDL hỏi đáp** (tùy chọn). Câu lành tính được tra trong PostgreSQL, chỉ so với các câu đã lưu cùng nhóm bệnh và
    cùng phạm vi.
 3. **Tool 1 / Tool 2.** Tool 1 tìm kiếm lai (vector + BM25, gộp RRF) trên kho của từng nhóm bệnh, tách theo ngôn ngữ.
    Tool 2 gọi API y khoa mở theo chuỗi nguồn.
@@ -28,7 +28,7 @@ system/
     llm.py         LLM điều phối chạy bằng Ollama (GGUF) hoặc transformers; đọc JSON đầu ra
     rules.py       luật kiểm tra đầu ra của LLM điều phối
     pipeline.py    lớp Pipeline: ghép các bước trên thành luồng xử lý một câu hỏi
-    qa_cache.py    cache hỏi đáp trên PostgreSQL + pgvector (lược đồ: ../init.sql)
+    qa_store.py    CSDL hỏi đáp trên PostgreSQL + pgvector (lược đồ: ../init.sql)
   requirements.txt
 ```
 

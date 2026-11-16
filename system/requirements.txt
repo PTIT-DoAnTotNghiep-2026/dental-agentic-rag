@@ -5,5 +5,5 @@ transformers         # bản đủ mới để nạp Qwen3.5 (xem finetune/READM
 torch                # cài bản có CUDA theo hướng dẫn của PyTorch
 # tùy chọn
 # peft               # mô hình điều phối dạng adapter LoRA, chạy bằng transformers
-# psycopg[binary]>=3 # cache hỏi đáp trên PostgreSQL (qa_cache)
+# psycopg[binary]>=3 # CSDL hỏi đáp trên PostgreSQL (qa_store)
 # psutil             # ghi RAM vào thông tin máy

@@ -1,12 +1,12 @@
 """
-Unit tests for safe structured attribute QA cache (attrs-v1).
+Unit tests for safe structured attribute Q&A store (attrs-v1).
 Verifies:
 - Text normalization & SHA-256 hashing
 - Strict dosage detection (bypass) vs symptom duration / age (guards)
 - Clinical & demographic guard token extraction
 - Vietnamese intent classification with colloquial patterns & disambiguation
 - Diacritics and PII bypass logic
-- Cache operational modes and lookup flows (psycopg3 execute mock)
+- Store operational modes and lookup flows (psycopg3 execute mock)
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ SYSTEM_DIR = Path(__file__).resolve().parents[2] / "system"
 if str(SYSTEM_DIR) not in sys.path:
     sys.path.insert(0, str(SYSTEM_DIR))
 
-from dental_rag.qa_cache import (
+from dental_rag.qa_store import (
     normalize_question,
     question_hash,
     has_strict_dosage,
@@ -30,7 +30,7 @@ from dental_rag.qa_cache import (
     lacks_diacritics,
     PII_RE,
     ATTR_VERSION,
-    QACache,
+    QAStore,
 )
 
 
@@ -73,9 +73,9 @@ def test_has_strict_dosage():
 
 def test_pii_bypass_does_not_log_question_text():
     mock_conn = MagicMock()
-    cache = QACache(mock_conn, embed_fn=lambda t, g: None, pipeline_version="v1")
+    store = QAStore(mock_conn, embed_fn=lambda t, g: None, pipeline_version="v1")
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
-    hit = cache.lookup("số điện thoại của tôi là 0912345678, răng tôi bị ê buốt", route)
+    hit = store.lookup("số điện thoại của tôi là 0912345678, răng tôi bị ê buốt", route)
     assert hit["decision"] == "bypass"
     logged = [c.args[1] for c in mock_conn.execute.call_args_list if "qa_lookup_log" in c.args[0]]
     assert len(logged) == 1
@@ -178,38 +178,38 @@ def test_pii_re():
 
 def test_bypass_reason_and_applicable():
     embed_fn = MagicMock(return_value=([0.1] * 1024, "bge-m3"))
-    cache = QACache(None, embed_fn=embed_fn, pipeline_version="v1")
+    store = QAStore(None, embed_fn=embed_fn, pipeline_version="v1")
 
     # Safety not none -> not applicable
-    assert not cache.applicable({"safety": "emergency", "scope": "in_kb"})
-    assert not cache.applicable({"safety": "prescription", "scope": "in_kb"})
-    assert cache.applicable({"safety": "none", "scope": "in_kb"})
-    assert cache.applicable({"safety": "none", "scope": "dental_out_of_kb"})
-    assert not cache.applicable({"safety": "none", "scope": "out_of_scope"})
+    assert not store.applicable({"safety": "emergency", "scope": "in_kb"})
+    assert not store.applicable({"safety": "prescription", "scope": "in_kb"})
+    assert store.applicable({"safety": "none", "scope": "in_kb"})
+    assert store.applicable({"safety": "none", "scope": "dental_out_of_kb"})
+    assert not store.applicable({"safety": "none", "scope": "out_of_scope"})
 
     # Strict dosage -> bypass
-    assert cache.bypass_reason("uống amoxicillin 500mg ngày 2 viên được không") == "dosage"
-    assert cache.bypass_reason("uống 2 viên giảm đau") == "dosage"
+    assert store.bypass_reason("uống amoxicillin 500mg ngày 2 viên được không") == "dosage"
+    assert store.bypass_reason("uống 2 viên giảm đau") == "dosage"
 
     # PII -> bypass
-    assert cache.bypass_reason("liên hệ 0987654321 tư vấn giúp tôi") == "pii"
+    assert store.bypass_reason("liên hệ 0987654321 tư vấn giúp tôi") == "pii"
 
     # Safe valid query -> None
-    assert cache.bypass_reason("răng ê buốt khi uống nước lạnh thì nên làm gì") is None
+    assert store.bypass_reason("răng ê buốt khi uống nước lạnh thì nên làm gì") is None
 
 
-def test_cache_not_applicable():
+def test_store_not_applicable():
     mock_conn = MagicMock()
     embed_fn = MagicMock(return_value=([0.1] * 1024, "bge-m3"))
-    cache = QACache(mock_conn, embed_fn=embed_fn, pipeline_version="v1")
-    hit = cache.lookup("răng ê buốt khi uống nước lạnh", {"safety": "emergency", "scope": "in_kb"})
+    store = QAStore(mock_conn, embed_fn=embed_fn, pipeline_version="v1")
+    hit = store.lookup("răng ê buốt khi uống nước lạnh", {"safety": "emergency", "scope": "in_kb"})
     assert hit["decision"] == "not_applicable"
     assert hit["reply"] is None
     # No DB query should be made
     assert mock_conn.execute.call_count == 0
 
 
-def test_cache_lookup_exact_hit():
+def test_store_lookup_exact_hit():
     mock_conn = MagicMock()
     res_lookup = MagicMock()
     res_lookup.fetchone.return_value = (101, 202, "hit_exact", 1.0)
@@ -218,10 +218,10 @@ def test_cache_lookup_exact_hit():
     mock_conn.execute.side_effect = [res_lookup, res_entry, MagicMock()]
 
     embed_fn = MagicMock(return_value=([0.1] * 1024, "bge-m3"))
-    cache = QACache(mock_conn, embed_fn=embed_fn, pipeline_version="v1", threshold=0.90)
+    store = QAStore(mock_conn, embed_fn=embed_fn, pipeline_version="v1", threshold=0.90)
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
 
-    hit = cache.lookup("răng ê buốt khi uống nước lạnh thì nên làm gì", route)
+    hit = store.lookup("răng ê buốt khi uống nước lạnh thì nên làm gì", route)
     assert hit is not None
     assert hit["decision"] == "hit_exact"
     assert hit["entry_id"] == 101
@@ -229,7 +229,7 @@ def test_cache_lookup_exact_hit():
     assert "kem đánh răng" in hit["reply"]
 
 
-def test_cache_lookup_semantic_hit():
+def test_store_lookup_semantic_hit():
     mock_conn = MagicMock()
     res_lookup = MagicMock()
     res_lookup.fetchone.return_value = (101, 202, "hit_semantic", 0.94)
@@ -240,10 +240,10 @@ def test_cache_lookup_semantic_hit():
     mock_conn.execute.side_effect = [res_lookup, res_entry, res_matched, MagicMock()]
 
     embed_fn = MagicMock(return_value=([0.1] * 1024, "bge-m3"))
-    cache = QACache(mock_conn, embed_fn=embed_fn, pipeline_version="v1", threshold=0.90)
+    store = QAStore(mock_conn, embed_fn=embed_fn, pipeline_version="v1", threshold=0.90)
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
 
-    hit = cache.lookup("uống lạnh bị ê răng xử lý sao", route)
+    hit = store.lookup("uống lạnh bị ê răng xử lý sao", route)
     assert hit["decision"] == "hit_semantic"
     assert hit["similarity"] == 0.94
     assert hit["entry_id"] == 101

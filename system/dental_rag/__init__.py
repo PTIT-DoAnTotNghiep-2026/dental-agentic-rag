@@ -10,6 +10,6 @@ Các module:
     rules      Luật kiểm tra đầu ra của LLM điều phối, dùng cho cả luồng xử lý và phần chấm điểm.
     tool2      Tool 2: API y khoa mở theo chuỗi nguồn.
     retriever  Tool 1: tìm kiếm lai (vector + BM25, gộp RRF) trên kho của từng nhóm bệnh, tách theo ngôn ngữ.
-    pipeline   Luồng xử lý một câu hỏi: ROUTE -> (cache) -> Tool 1 / Tool 2 -> CHECK (+ truy vấn lại) -> ANSWER.
-    qa_cache   Cache hỏi đáp trên PostgreSQL + pgvector (tra sau ROUTE).
+    pipeline   Luồng xử lý một câu hỏi: ROUTE -> (CSDL hỏi đáp) -> Tool 1 / Tool 2 -> CHECK (+ truy vấn lại) -> ANSWER.
+    qa_store   CSDL hỏi đáp trên PostgreSQL + pgvector (tra sau ROUTE).
 """

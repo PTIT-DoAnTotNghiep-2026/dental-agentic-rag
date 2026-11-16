@@ -1,6 +1,6 @@
 """
 Đưa code cần cho các notebook molab lên dataset riêng tư trên Hugging Face:
-    - package của hệ thống system/dental_rag/ (luồng xử lý, Tool 1, Tool 2, LLM điều phối, cache hỏi đáp);
+    - package của hệ thống system/dental_rag/ (luồng xử lý, Tool 1, Tool 2, LLM điều phối, CSDL hỏi đáp);
     - script đánh giá end-to-end (benchmark_system.py), so sánh cách gộp của Tool 1 (benchmark_fusion.py), benchmark
       nhãn liên quan nhiều mức (benchmark_relevance.py);
     - lược đồ PostgreSQL (init.sql ở gốc repo, dùng cho notebooks/eval/chat_demo_molab.ipynb).

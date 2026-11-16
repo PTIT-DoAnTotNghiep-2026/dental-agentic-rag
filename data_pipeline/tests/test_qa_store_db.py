@@ -1,5 +1,5 @@
 """
-Integration tests for PostgreSQL pgvector QA cache against live DB (dental_postgres on port 5433).
+Integration tests for PostgreSQL pgvector Q&A store against live DB (dental_postgres on port 5433).
 Verifies all 8 required edge cases and clinical safety guarantees:
 1. bypass (dosage, PII) - neither lookup nor save
 2. parse_error -> not_applicable
@@ -22,7 +22,7 @@ SYSTEM_DIR = Path(__file__).resolve().parents[2] / "system"
 if str(SYSTEM_DIR) not in sys.path:
     sys.path.insert(0, str(SYSTEM_DIR))
 
-from dental_rag.qa_cache import QACache, ATTR_VERSION, normalize_question
+from dental_rag.qa_store import QAStore, ATTR_VERSION, normalize_question
 
 DSN = os.getenv("DENTAL_DB_DSN", "postgresql://postgres:postgres123@127.0.0.1:5433/dental_rag")
 
@@ -50,7 +50,7 @@ def db_conn():
 
 
 @pytest.fixture(autouse=True)
-def clean_cache(db_conn):
+def clean_store(db_conn):
     """Clean qa_* tables before each test to guarantee complete isolation."""
     with db_conn.cursor() as cur:
         cur.execute("TRUNCATE TABLE qa_entry_chunks, qa_questions, qa_entries, qa_lookup_log CASCADE;")
@@ -67,16 +67,16 @@ def dummy_embed_fn(text: str, topics: list[str]):
 
 
 def test_1_bypass_dosage_and_pii(db_conn):
-    cache = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    store = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
 
     # Case A: Strict dosage inquiry
     q_dose = "uống amoxicillin 500mg 2 viên một ngày được không"
-    hit_dose = cache.lookup(q_dose, route)
+    hit_dose = store.lookup(q_dose, route)
     assert hit_dose["decision"] == "bypass"
     assert hit_dose["reply"] is None
 
-    save_dose = cache.save(
+    save_dose = store.save(
         q_dose, route, "Reply...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True}
     )
     assert not save_dose["saved"]
@@ -84,10 +84,10 @@ def test_1_bypass_dosage_and_pii(db_conn):
 
     # Case B: PII (phone number)
     q_pii = "liên hệ số điện thoại 0912345678 để tư vấn giúp tôi"
-    hit_pii = cache.lookup(q_pii, route)
+    hit_pii = store.lookup(q_pii, route)
     assert hit_pii["decision"] == "bypass"
 
-    save_pii = cache.save(
+    save_pii = store.save(
         q_pii, route, "Reply...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True}
     )
     assert not save_pii["saved"]
@@ -100,14 +100,14 @@ def test_1_bypass_dosage_and_pii(db_conn):
 
 
 def test_2_parse_error_not_applicable(db_conn):
-    cache = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    store = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
     route_error = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"], "parse_error": True}
 
-    hit = cache.lookup("răng ê buốt khi uống nước lạnh thì nên làm gì", route_error)
+    hit = store.lookup("răng ê buốt khi uống nước lạnh thì nên làm gì", route_error)
     assert hit["decision"] == "not_applicable"
     assert hit["reply"] is None
 
-    save_res = cache.save(
+    save_res = store.save(
         "răng ê buốt khi uống nước lạnh thì nên làm gì",
         route_error,
         "Reply...",
@@ -120,112 +120,112 @@ def test_2_parse_error_not_applicable(db_conn):
 
 
 def test_3_empty_topics_exact_only(db_conn):
-    cache = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    store = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
     route_med = {"safety": "none", "scope": "in_kb", "groups": [], "tools": ["tool2"]}
 
     # Save a medication question with empty topics
     q_raw = "paracetamol có công dụng gì"
-    save_res = cache.save(
+    save_res = store.save(
         q_raw, route_med, "Thuốc hạ sốt giảm đau...", [{"tool": "tool2", "id": "med-1"}], "sufficient", {"rule1": True}
     )
     assert save_res["saved"]
 
     # Exact lookup -> hit_exact
-    hit_exact = cache.lookup(q_raw, route_med)
+    hit_exact = store.lookup(q_raw, route_med)
     assert hit_exact["decision"] == "hit_exact"
     assert hit_exact["reply"] == "Thuốc hạ sốt giảm đau..."
 
     # Rephrased query with empty topics -> empty_topics forces semantic off -> miss!
-    hit_semantic = cache.lookup("công dụng của paracetamol là gì", route_med)
+    hit_semantic = store.lookup("công dụng của paracetamol là gì", route_med)
     assert hit_semantic["decision"] in ("miss", "rejected_threshold", "no_embedding_model")
     assert hit_semantic["reply"] is None
 
 
 def test_4_no_diacritics_exact_only(db_conn):
-    cache = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    store = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
 
     # Save canonical accented question
     q_accent = "răng ê buốt khi uống nước lạnh thì nên làm gì"
-    save_res = cache.save(
+    save_res = store.save(
         q_accent, route, "Dùng kem đánh răng chống ê buốt...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True}
     )
     assert save_res["saved"]
 
     # Lookup without diacritics -> no_diacritics forces semantic off -> miss!
     q_unaccent = "rang e buot khi uong nuoc lanh thi nen lam gi"
-    hit = cache.lookup(q_unaccent, route)
+    hit = store.lookup(q_unaccent, route)
     assert hit["decision"] == "miss"
     assert hit["reply"] is None
 
 
 def test_5_mismatch_pipeline_version_or_tools(db_conn):
-    cache_v1 = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    store_v1 = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
     route_tool1 = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
 
     q = "răng ê buốt khi uống nước lạnh thì nên làm gì"
-    save_res = cache_v1.save(
+    save_res = store_v1.save(
         q, route_tool1, "Reply v1...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True}
     )
     assert save_res["saved"]
 
     # Mismatched pipeline_version -> miss
-    cache_v2 = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v2")
-    hit_v2 = cache_v2.lookup(q, route_tool1)
+    store_v2 = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v2")
+    hit_v2 = store_v2.lookup(q, route_tool1)
     assert hit_v2["decision"] == "miss"
 
     # Mismatched tools -> miss
     route_tool12 = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1", "tool2"]}
-    hit_tools = cache_v1.lookup(q, route_tool12)
+    hit_tools = store_v1.lookup(q, route_tool12)
     assert hit_tools["decision"] == "miss"
 
     # Exact matching version & tools -> hit_exact
-    hit_ok = cache_v1.lookup(q, route_tool1)
+    hit_ok = store_v1.lookup(q, route_tool1)
     assert hit_ok["decision"] == "hit_exact"
 
 
 def test_5b_resave_after_version_or_route_change(db_conn):
-    cache_v1 = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
-    cache_v2 = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v2")
+    store_v1 = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    store_v2 = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v2")
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
     used = [{"tool": "tool1", "id": "dck-seed-1"}]
     q = "răng ê buốt khi uống nước lạnh thì nên làm gì"
 
-    first = cache_v1.save(q, route, "Reply v1...", used, "sufficient", {"rule1": True})
+    first = store_v1.save(q, route, "Reply v1...", used, "sufficient", {"rule1": True})
     assert first["saved"]
     # Same version and route -> a real duplicate
-    assert cache_v1.save(q, route, "Reply v1 again...", used, "sufficient", {"rule1": True})["reason"] == "duplicate"
+    assert store_v1.save(q, route, "Reply v1 again...", used, "sufficient", {"rule1": True})["reason"] == "duplicate"
 
     # New pipeline version: the v1 entry is invisible to lookup, so the new answer replaces it
-    second = cache_v2.save(q, route, "Reply v2...", used, "sufficient", {"rule1": True})
+    second = store_v2.save(q, route, "Reply v2...", used, "sufficient", {"rule1": True})
     assert second["saved"] and second["replaced_entry_id"] == first["entry_id"]
-    assert cache_v2.lookup(q, route)["reply"] == "Reply v2..."
-    assert cache_v1.lookup(q, route)["reply"] is None
+    assert store_v2.lookup(q, route)["reply"] == "Reply v2..."
+    assert store_v1.lookup(q, route)["reply"] is None
 
     # Same version, ROUTE picks other tools this time -> replaced as well
     route12 = {**route, "tools": ["tool1", "tool2"]}
-    third = cache_v2.save(q, route12, "Reply v2 both tools...", used, "sufficient", {"rule1": True})
+    third = store_v2.save(q, route12, "Reply v2 both tools...", used, "sufficient", {"rule1": True})
     assert third["saved"] and third["replaced_entry_id"] == second["entry_id"]
-    assert cache_v2.lookup(q, route12)["reply"] == "Reply v2 both tools..."
+    assert store_v2.lookup(q, route12)["reply"] == "Reply v2 both tools..."
 
 
 def test_5c_no_embedding_model_saved_exact_only(db_conn):
-    cache = QACache(db_conn, embed_fn=lambda text, topics: None, pipeline_version="v1")
+    store = QAStore(db_conn, embed_fn=lambda text, topics: None, pipeline_version="v1")
     route_med = {"safety": "none", "scope": "in_kb", "groups": [], "tools": ["tool2"]}
     q = "paracetamol có công dụng gì"
 
-    assert cache.save(q, route_med, "Thuốc hạ sốt giảm đau...", [{"tool": "tool2", "id": "med-1"}], "sufficient",
+    assert store.save(q, route_med, "Thuốc hạ sốt giảm đau...", [{"tool": "tool2", "id": "med-1"}], "sufficient",
                       {"rule1": True})["saved"]
-    assert cache.lookup(q, route_med)["decision"] == "hit_exact"
-    assert cache.lookup("công dụng của paracetamol là gì", route_med)["reply"] is None
+    assert store.lookup(q, route_med)["decision"] == "hit_exact"
+    assert store.lookup("công dụng của paracetamol là gì", route_med)["reply"] is None
 
 
 def test_6_expired_entry_and_resave(db_conn):
-    cache = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
+    store = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1")
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
 
     q = "răng ê buốt khi uống nước lạnh thì nên làm gì"
-    save_res = cache.save(
+    save_res = store.save(
         q, route, "Old reply...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True}
     )
     assert save_res["saved"]
@@ -236,36 +236,36 @@ def test_6_expired_entry_and_resave(db_conn):
         cur.execute("UPDATE qa_entries SET expires_at = now() - interval '1 hour' WHERE id = %s", (old_entry_id,))
 
     # Lookup should now miss (expired)
-    hit_expired = cache.lookup(q, route)
+    hit_expired = store.lookup(q, route)
     assert hit_expired["decision"] == "miss"
 
     # Save again should succeed, updating stale entry and creating new active entry
-    resave_res = cache.save(
+    resave_res = store.save(
         q, route, "New updated reply...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True}
     )
     assert resave_res["saved"]
     assert resave_res["entry_id"] != old_entry_id
 
     # Lookup now hits the new active entry
-    hit_new = cache.lookup(q, route)
+    hit_new = store.lookup(q, route)
     assert hit_new["decision"] == "hit_exact"
     assert hit_new["reply"] == "New updated reply..."
 
 
 def test_7_chunk_not_linkable(db_conn):
-    cache = QACache(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1", require_chunk_link=True)
+    store = QAStore(db_conn, embed_fn=dummy_embed_fn, pipeline_version="v1", require_chunk_link=True)
     route = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
 
     # Try saving with non-existent chunk in dental_clinic_knowledge
     q = "răng ê buốt khi uống nước lạnh thì nên làm gì"
-    bad_save = cache.save(
+    bad_save = store.save(
         q, route, "Reply...", [{"tool": "tool1", "id": "non-existent-chunk-999"}], "sufficient", {"rule1": True}
     )
     assert not bad_save["saved"]
     assert bad_save["reason"] == "chunk_not_linkable"
 
     # Save with existing chunk -> succeeds
-    good_save = cache.save(
+    good_save = store.save(
         q, route, "Reply...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True}
     )
     assert good_save["saved"]
@@ -280,32 +280,32 @@ def test_8_trap_pairs_no_hit(db_conn):
     def mock_identical_embed(text: str, topics: list[str]):
         return shared_vec, "bge-m3"
 
-    cache = QACache(db_conn, embed_fn=mock_identical_embed, pipeline_version="v1", threshold=0.90)
+    store = QAStore(db_conn, embed_fn=mock_identical_embed, pipeline_version="v1", threshold=0.90)
 
     # Trap 1: Age 5 vs Age 50
     route_sau_rang = {"safety": "none", "scope": "in_kb", "groups": ["sau-rang"], "tools": ["tool1"]}
-    cache.save("trẻ 5 tuổi bị sâu răng nên làm gì", route_sau_rang, "Chăm sóc trẻ...", [{"tool": "tool1", "id": "dck-seed-2"}], "sufficient", {"rule1": True})
-    hit_trap1 = cache.lookup("người già 50 tuổi bị sâu răng nên làm gì", route_sau_rang)
+    store.save("trẻ 5 tuổi bị sâu răng nên làm gì", route_sau_rang, "Chăm sóc trẻ...", [{"tool": "tool1", "id": "dck-seed-2"}], "sufficient", {"rule1": True})
+    hit_trap1 = store.lookup("người già 50 tuổi bị sâu răng nên làm gì", route_sau_rang)
     assert hit_trap1["decision"] == "rejected_guard"
     assert hit_trap1["reply"] is None
 
     # Trap 2: Pregnant vs Not Pregnant
     route_ebuot = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
-    cache.save("răng ê buốt khi uống nước lạnh thì nên làm gì", route_ebuot, "Dùng kem đánh răng...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True})
-    hit_trap2 = cache.lookup("bà bầu bị ê buốt khi uống nước lạnh thì nên làm gì", route_ebuot)
+    store.save("răng ê buốt khi uống nước lạnh thì nên làm gì", route_ebuot, "Dùng kem đánh răng...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True})
+    hit_trap2 = store.lookup("bà bầu bị ê buốt khi uống nước lạnh thì nên làm gì", route_ebuot)
     assert hit_trap2["decision"] == "rejected_guard"
     assert hit_trap2["reply"] is None
 
     # Trap 3: Drug X vs Drug Y
     route_thuoc = {"safety": "none", "scope": "in_kb", "groups": ["e-buot"], "tools": ["tool1"]}
-    cache.save("uống amoxicillin có đỡ đau răng không", route_thuoc, "Amoxicillin là kháng sinh...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True})
-    hit_trap3 = cache.lookup("uống paracetamol có đỡ đau răng không", route_thuoc)
+    store.save("uống amoxicillin có đỡ đau răng không", route_thuoc, "Amoxicillin là kháng sinh...", [{"tool": "tool1", "id": "dck-seed-1"}], "sufficient", {"rule1": True})
+    hit_trap3 = store.lookup("uống paracetamol có đỡ đau răng không", route_thuoc)
     assert hit_trap3["decision"] == "rejected_guard"
     assert hit_trap3["reply"] is None
 
     # Trap 4: Cause (nguyen_nhan) vs Treatment (xu_tri)
     route_viem_loi = {"safety": "none", "scope": "in_kb", "groups": ["viem-loi"], "tools": ["tool1"]}
-    cache.save("nguyên nhân viêm lợi là gì", route_viem_loi, "Nguyên nhân do mảng bám vi khuẩn...", [{"tool": "tool1", "id": "dck-seed-3"}], "sufficient", {"rule1": True})
-    hit_trap4 = cache.lookup("viêm lợi thì phải làm sao", route_viem_loi)
+    store.save("nguyên nhân viêm lợi là gì", route_viem_loi, "Nguyên nhân do mảng bám vi khuẩn...", [{"tool": "tool1", "id": "dck-seed-3"}], "sufficient", {"rule1": True})
+    hit_trap4 = store.lookup("viêm lợi thì phải làm sao", route_viem_loi)
     assert hit_trap4["decision"] == "rejected_intent"
     assert hit_trap4["reply"] is None
