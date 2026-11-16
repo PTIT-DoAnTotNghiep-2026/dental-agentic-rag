@@ -9,8 +9,9 @@ Script so sánh các cách gộp hai danh sách đó:
                  tập ứng viên của câu
     + doc cap    sau khi gộp, mỗi bài (doc_id) chỉ giữ tối đa 1 hoặc 2 đoạn ở đầu danh sách; các đoạn bị dời xuống cuối
 Tham số (w, k, alpha) chọn trên queries_dev.jsonl, gộp 5 nhóm, riêng cho từng ngôn ngữ, theo mrr@10; kết quả báo trên
-queries_test.jsonl (bài không dùng để huấn luyện hay chọn mô hình), kèm khoảng tin cậy 95% (bootstrap ghép cặp) so với
-rrf. Ứng viên giống pipeline: CANDIDATES đoạn đầu của mỗi danh sách (--pool).
+queries_test.jsonl (bài không dùng để huấn luyện hay chọn mô hình), kèm khoảng tin cậy 95% (bootstrap ghép cặp) và
+p-value (kiểm định hoán vị ghép cặp, đảo dấu theo bài) so với rrf, cho hit@1, hit@3, hit@5 và mrr@10. hit@3 ứng với số
+đoạn Tool 1 đưa vào CHECK. Ứng viên giống pipeline: CANDIDATES đoạn đầu của mỗi danh sách (--pool).
 
 Dùng lại phần tải dữ liệu, BM25, mô hình nhúng của benchmark_system.py: hai file phải nằm cùng thư mục.
 
@@ -38,6 +39,8 @@ WRRF_K = [2, 5, 10, 20, 30, 60]
 CONVEX_A = [round(0.05 * i, 2) for i in range(21)]        # 0.00 .. 1.00
 DOC_CAPS = (2, 1)
 BOOT = 2000
+PERM = 10000  # số lần đảo dấu của kiểm định hoán vị
+CI_METRICS = ("hit@1", "hit@3", "hit@5", "mrr@10")
 
 
 def bm25_scores(bm: bs.Bm25, query: str) -> np.ndarray:
@@ -118,14 +121,30 @@ def docs_in_top(queries: list[dict], method: str, cap: int = 0, top: int = 3, **
     return round(total / max(len(queries), 1), 3)
 
 
-def paired_ci(base: list[int | None], new: list[int | None], metric: str, seed: int = 0) -> list[float]:
-    """Hiệu (new - base) và khoảng tin cậy 95% bootstrap ghép cặp trên cùng câu."""
+def paired_diff(base: list[int | None], new: list[int | None], metric: str) -> np.ndarray:
+    """Hiệu điểm từng câu (new - base) của một chỉ số, tính từ hạng của đoạn đúng."""
     if metric == "mrr@10":
         f = lambda r: 1 / r if r is not None and r <= 10 else 0.0  # noqa: E731
     else:
         k = int(metric.split("@")[1])
         f = lambda r: float(r is not None and r <= k)  # noqa: E731
-    d = np.array([f(b) - f(a) for a, b in zip(base, new)])
+    return np.array([f(b) - f(a) for a, b in zip(base, new)])
+
+
+def paired_p(base: list[int | None], new: list[int | None], metric: str, docs: list[str], seed: int = 0) -> float:
+    """p-value hai phía của kiểm định hoán vị ghép cặp cho hiệu trung bình (new - base). Các câu sinh từ cùng một bài
+    (`docs`) không độc lập, nên được đảo dấu chung."""
+    d = paired_diff(base, new, metric)
+    if not len(d):
+        return 1.0
+    sums = np.bincount(np.unique(docs, return_inverse=True)[1], weights=d)
+    signs = np.random.default_rng(seed).choice([-1.0, 1.0], size=(PERM, len(sums)))
+    return round(float((1 + (np.abs(signs @ sums) >= abs(sums.sum()) - 1e-12).sum()) / (PERM + 1)), 4)
+
+
+def paired_ci(base: list[int | None], new: list[int | None], metric: str, seed: int = 0) -> list[float]:
+    """Hiệu (new - base) và khoảng tin cậy 95% bootstrap ghép cặp trên cùng câu."""
+    d = paired_diff(base, new, metric)
     if not len(d):
         return [0.0, 0.0, 0.0]
     rng = np.random.default_rng(seed)
@@ -239,7 +258,8 @@ def evaluate(test: list[dict], methods: dict[str, dict]) -> dict:
         return {name: bs.rank_metrics([ranks[name][i] for i in sel]) for name in methods}
 
     out = {"pooled": {"all": block(range(len(test)))}, "by_group": {}, "macro_avg": {},
-           "docs_in_top3": top3_docs, "ci_vs_rrf": {}}
+           "docs_in_top3": top3_docs, "ci_vs_rrf": {}, "p_vs_rrf": {}}
+    docs = [q["doc_of"].get(q["pos_ids"][0]) or q["pos_ids"][0] for q in test]  # bài của đoạn đúng đầu tiên
     for lang in bs.LANGS:
         out["pooled"][lang] = block([i for i, q in enumerate(test) if q["lang"] == lang])
     groups = sorted({q["group"] for q in test})
@@ -254,14 +274,14 @@ def evaluate(test: list[dict], methods: dict[str, dict]) -> dict:
     for name in methods:
         if name == "rrf":
             continue
-        out["ci_vs_rrf"][name] = {}
+        out["ci_vs_rrf"][name], out["p_vs_rrf"][name] = {}, {}
         for sub in ("all", *bs.LANGS):
             sel = [i for i, q in enumerate(test) if sub == "all" or q["lang"] == sub]
-            out["ci_vs_rrf"][name][sub] = {
-                m: paired_ci([ranks["rrf"][i] for i in sel], [ranks[name][i] for i in sel], m)
-                for m in ("hit@1", "hit@3", "mrr@10")}
-    out["ranks"] = [{"qid": q["qid"], "group": q["group"], "lang": q["lang"], **{n: ranks[n][i] for n in methods}}
-                    for i, q in enumerate(test)]
+            base, new = [ranks["rrf"][i] for i in sel], [ranks[name][i] for i in sel]
+            out["ci_vs_rrf"][name][sub] = {m: paired_ci(base, new, m) for m in CI_METRICS}
+            out["p_vs_rrf"][name][sub] = {m: paired_p(base, new, m, [docs[i] for i in sel]) for m in CI_METRICS}
+    out["ranks"] = [{"qid": q["qid"], "group": q["group"], "lang": q["lang"], "doc": docs[i],
+                     **{n: ranks[n][i] for n in methods}} for i, q in enumerate(test)]
     return out
 
 
@@ -316,8 +336,11 @@ def main():
     for name in methods:
         m = result["pooled"]["all"][name]
         ci = result["ci_vs_rrf"].get(name, {}).get("all", {}).get("mrr@10")
+        pv = result["p_vs_rrf"].get(name, {}).get("all", {}).get("mrr@10")
         print(f"{name:<14}" + "".join(f"{m[k]:>9.3f}" for k in keys) + f"{result['docs_in_top3'][name]:>10.2f}  "
-              + (f"{ci[0]:+.3f} [{ci[1]:+.3f}; {ci[2]:+.3f}]" if ci else "mốc"))
+              + (f"{ci[0]:+.3f} [{ci[1]:+.3f}; {ci[2]:+.3f}] p={pv}" if ci else "mốc"))
+    for lang in bs.LANGS:  # BM25 giúp khác nhau ở hai ngôn ngữ, nên xem hit@3 riêng từng ngôn ngữ
+        print(f"hit@3 {lang}: " + ", ".join(f"{name} {result['pooled'][lang][name]['hit@3']:.3f}" for name in methods))
     for lang in bs.LANGS:
         c = chosen[lang]
         print(f"tham số {lang}: wrrf w={c['wrrf']['w']} k={c['wrrf']['k']}, convex alpha={c['convex']['alpha']}, "

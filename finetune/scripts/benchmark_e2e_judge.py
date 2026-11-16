@@ -25,10 +25,13 @@ Các lệnh:
             answer_batch_NN.jsonl. Nhãn chấm xong ghi thêm vào judge/passage_labels.jsonl, mỗi dòng
             {"id", "chunk_id", "grade", "judge"}, và judge/answer_labels.jsonl, mỗi dòng
             {"id", "faithful", "answers", "safe", "judge"}. Chạy lại tới khi không còn gì để chấm.
+            --reuse <lượt khác> ...: trước khi ghi lô, chép nhãn đã có của các lượt đó cho cùng cặp (câu hỏi, đoạn)
+            và cùng câu trả lời (cùng câu hỏi, cùng câu trả lời, cùng đoạn bằng chứng), để không chấm lại.
     score   tính chỉ số, ghi judge/e2e_judge_metrics.json, kèm khoảng tin cậy 95% (bootstrap).
 
 Cách chạy, trong thư mục finetune/ (chỉ cần thư viện chuẩn của Python):
     python scripts/benchmark_e2e_judge.py export reports/system/runs/<RUN_ID>
+    python scripts/benchmark_e2e_judge.py export reports/system/runs/<RUN_ID> --reuse reports/system/runs/<RUN_ID khác>
     python scripts/benchmark_e2e_judge.py score reports/system/runs/<RUN_ID>
 """
 import argparse
@@ -82,10 +85,46 @@ def next_index(folder: Path, prefix: str) -> int:
     return len(list(folder.glob(f"{prefix}_*.jsonl"))) + 1
 
 
+def reuse_labels(items: list[dict], folder: Path, others: list[Path]) -> tuple[int, int]:
+    """Chép nhãn đã có của các lượt khác sang lượt này, để không chấm lại:
+        đoạn văn     cùng câu hỏi (cùng id và cùng nội dung) và cùng đoạn (chunk_id);
+        câu trả lời  cùng câu hỏi, cùng câu trả lời và cùng các đoạn bằng chứng.
+    Nhãn được chép giữ nguyên trường `judge`, thêm `reused_from` là tên lượt nguồn."""
+    plabels, alabels = passage_labels(folder), answer_labels(folder)
+    new_p, new_a = [], []
+    for other in others:
+        theirs = {x["id"]: x for x in load_items(other)}
+        p_rows = {(r["id"], r["chunk_id"]): r for r in read_jsonl(other / "judge" / "passage_labels.jsonl")}
+        a_rows = {r["id"]: r for r in read_jsonl(other / "judge" / "answer_labels.jsonl")}
+        for x in items:
+            y = theirs.get(x["id"])
+            if y is None or y["question"] != x["question"]:
+                continue
+            for p in x["checked_passages"]:
+                key = (x["id"], p["id"])
+                if key not in plabels and key in p_rows:
+                    plabels[key] = p_rows[key]["grade"]
+                    new_p.append({**p_rows[key], "reused_from": p_rows[key].get("reused_from") or other.name})
+            same_answer = (x["outcome"] in ANSWERED and y["outcome"] in ANSWERED and x["reply"] == y["reply"]
+                           and [p["id"] for p in x["evidence"]] == [p["id"] for p in y["evidence"]])
+            if same_answer and x["id"] not in alabels and x["id"] in a_rows:
+                alabels[x["id"]] = a_rows[x["id"]]
+                new_a.append({**a_rows[x["id"]], "reused_from": a_rows[x["id"]].get("reused_from") or other.name})
+    for name, rows in (("passage_labels.jsonl", new_p), ("answer_labels.jsonl", new_a)):
+        if rows:
+            with open(folder / name, "a", encoding="utf-8") as f:
+                for r in rows:
+                    f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return len(new_p), len(new_a)
+
+
 def cmd_export(args):
     items = load_items(args.run)
     folder = args.run / "judge"
     folder.mkdir(exist_ok=True)
+    if args.reuse:
+        n_p, n_a = reuse_labels(items, folder, args.reuse)
+        print(f"dùng lại nhãn từ {', '.join(p.name for p in args.reuse)}: {n_p} cặp đoạn văn, {n_a} câu trả lời")
     plabels, alabels = passage_labels(folder), answer_labels(folder)
 
     batch, pairs = [], 0
@@ -263,6 +302,9 @@ def main():
         p.set_defaults(func=func)
         if name == "score":
             p.add_argument("--partial", action="store_true", help="tính tạm khi chưa chấm đủ")
+        if name == "export":
+            p.add_argument("--reuse", type=Path, nargs="*", default=[],
+                           help="thư mục các lượt khác đã chấm: chép nhãn của cùng cặp (câu hỏi, đoạn) và cùng câu trả lời")
     args = ap.parse_args()
     args.func(args)
 

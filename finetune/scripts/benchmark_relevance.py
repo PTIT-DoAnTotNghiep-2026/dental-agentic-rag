@@ -35,7 +35,8 @@ Các lệnh:
     next    (máy bất kỳ) ghi judge_batch_<n>.jsonl: các cặp cần chấm ở lượt tiếp theo, nhóm theo câu hỏi. Nhãn chấm
             xong ghi thêm vào qrels.jsonl, mỗi dòng {"qid", "chunk_id", "grade", "judge"}. Chạy lại tới khi hết cặp.
     human   (máy bất kỳ) xuất một mẫu cặp đã chấm ra .csv có cột grade để trống, cho người chấm độc lập.
-    score   (máy bất kỳ) tính chỉ số, so với nhãn cũ trên cùng mẫu, khoảng tin cậy 95% và Cohen's kappa (--human).
+    score   (máy bất kỳ) tính chỉ số, so với nhãn cũ trên cùng mẫu, khoảng tin cậy 95%, p-value của kiểm định hoán vị
+            ghép cặp (đảo dấu theo bài, hiệu chỉnh Holm) và Cohen's kappa (--human).
     extend  (máy có GPU) thêm mô hình nhúng khác vào relevance_pool.json đã có, trên đúng mẫu câu cũ: với mỗi mô hình
             trong EXTRA_MODELS, chạy bản gốc và bản fine-tune (<tài khoản>/<tên>-ft-<nhóm>) tới độ sâu 30, ghi thêm
             các phương pháp <khóa>_base, <khóa>_ft. Nhãn đã chấm giữ nguyên; `next` chỉ đưa ra các cặp mới.
@@ -44,15 +45,16 @@ Cách chạy:
     # molab: xem notebooks/eval/benchmark_relevance_molab.ipynb; hoặc tự chạy (cần HF_TOKEN, Ollama có mô hình điều phối)
     python benchmark_relevance.py pool --orchestrator <tk>/qwen3.5-4b-orchestrator-merged \\
         --sft-data <tk>/dental-orchestrator-sft --ollama-model dental-orchestrator --out-dir relevance
-    # máy bất kỳ, trong finetune/:
-    python scripts/benchmark_relevance.py next reports/relevance
+    # máy bất kỳ, trong finetune/. Bộ câu và nhãn nằm ở <DATA> = ../data_pipeline/data/data_final/benchmark_retrieval_pooling,
+    # kết quả ở <RESULTS> = ../data_pipeline/data/data_final/results_benchmark/retrieval_pooling
+    python scripts/benchmark_relevance.py next <DATA>
     # molab: xem notebooks/eval/benchmark_relevance_molab.ipynb (Ô 9-11); token của tài khoản giữ mô hình đặt trong biến môi
     # trường HF_TOKEN_<TÀI KHOẢN viết hoa, ký tự khác chữ và số đổi thành _>
     python benchmark_relevance.py extend relevance --data-repo <tk>/dental-embedding-finetune \\
         --model e5=<tk khác> --model qwen3=<tk khác>
-    python scripts/benchmark_relevance.py human reports/relevance --n 200
-    python scripts/benchmark_relevance.py score reports/relevance --human reports/relevance/human_a.csv \\
-        reports/relevance/human_b.csv
+    python scripts/benchmark_relevance.py human <DATA> --n 200
+    python scripts/benchmark_relevance.py score <DATA> --out <RESULTS>/relevance_metrics.json \\
+        --human <DATA>/human_a.csv <DATA>/human_b.csv
 
 Lệnh `pool` dùng lại phần tải dữ liệu, BM25, mô hình nhúng, ROUTE và Tool 1 của benchmark_system.py (hai file nằm cùng
 thư mục). Lệnh `extend` cần torch, transformers, huggingface_hub. Các lệnh còn lại chỉ cần numpy.
@@ -80,6 +82,7 @@ MRR_K = 10
 JUDGE_CHARS = 1500  # độ dài đoạn đưa đi chấm, bằng PASSAGE_CHARS của pipeline
 SEED = 42
 BOOT = 2000
+PERM = 10000  # số lần đảo dấu của kiểm định hoán vị
 CI_PAIRS = [("dense_ft", "dense_base"), ("hybrid_ft", "hybrid_base"), ("hybrid_ft", "bm25"), ("system", "hybrid_ft")]
 POOL_FILE, QRELS_FILE = "relevance_pool.json", "qrels.jsonl"
 # mô hình nhúng thêm bằng lệnh `extend`; cách mã hóa giống notebook fine-tune của từng mô hình
@@ -485,6 +488,29 @@ def paired_ci(a: list[float], b: list[float], seed: int = 0) -> list[float]:
             round(float(boots[int(0.975 * BOOT) - 1]), 4)]
 
 
+def paired_p(a: list[float], b: list[float], docs: list[str], seed: int = 0) -> float:
+    """p-value hai phía của kiểm định hoán vị ghép cặp cho hiệu trung bình (a - b). Giả thuyết không: hai phương pháp
+    ngang nhau, nên dấu của hiệu số là ngẫu nhiên. Các câu sinh từ cùng một bài (`docs`) không độc lập, nên được đảo
+    dấu chung."""
+    d = np.array(a) - np.array(b)
+    if not len(d):
+        return 1.0
+    sums = np.bincount(np.unique(docs, return_inverse=True)[1], weights=d)  # tổng hiệu số của từng bài
+    signs = np.random.default_rng(seed).choice([-1.0, 1.0], size=(PERM, len(sums)))
+    extreme = np.abs(signs @ sums) >= abs(sums.sum()) - 1e-12
+    return round(float((1 + extreme.sum()) / (PERM + 1)), 4)
+
+
+def holm(pvalues: list[float]) -> list[float]:
+    """Hiệu chỉnh Holm cho một họ phép so sánh: p nhỏ thứ i (từ 0) nhân với (m - i), giữ thứ tự không giảm."""
+    order = sorted(range(len(pvalues)), key=lambda i: pvalues[i])
+    out, running = [0.0] * len(pvalues), 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(pvalues) - rank) * pvalues[i]))
+        out[i] = round(running, 4)
+    return out
+
+
 def kappa(x: list[int], y: list[int], weighted: bool = False) -> float | None:
     """Cohen's kappa trên thang 0..2; weighted: trọng số tuyến tính (lệch 1 mức bị phạt một nửa)."""
     if not x:
@@ -539,11 +565,23 @@ def cmd_score(args):
         result["single_label"][name] = single(sel)
     groups = sorted({q["group"] for q in queries})
     result["by_group_strict"] = {g: table([q for q in queries if q["group"] == g], 2) for g in groups}
+    # hit@3 ứng với số đoạn Tool 1 đưa vào CHECK (FINAL_K = 3); hit@20, hit@30 là trần của danh sách ứng viên
+    ci_keys = ("hit@1", "hit@3", "hit@5", "hit@10", "hit@20", "hit@30", f"mrr@{MRR_K}")
     result["ci_strict"] = {}
     for a, b in ci_pairs:
         result["ci_strict"][f"{a} - {b}"] = {
-            k: paired_ci([per(a, q, 2)[k] for q in queries], [per(b, q, 2)[k] for q in queries])
-            for k in ("hit@1", "hit@3", "hit@10", f"mrr@{MRR_K}")}
+            k: paired_ci([per(a, q, 2)[k] for q in queries], [per(b, q, 2)[k] for q in queries]) for k in ci_keys}
+    # p-value của cùng các cặp, cùng các chỉ số; bài = phần trước "#" trong id của đoạn gốc
+    docs = [q["pos_ids"][0].split("#")[0] for q in queries]
+    result["p_strict"] = {f"{a} - {b}": {k: paired_p([per(a, q, 2)[k] for q in queries],
+                                                     [per(b, q, 2)[k] for q in queries], docs) for k in ci_keys}
+                          for a, b in ci_pairs}
+    result["p_strict_holm"] = {pair: {} for pair in result["p_strict"]}
+    for k in ci_keys:  # họ phép so sánh: mọi cặp phương pháp của cùng một chỉ số
+        for pair, p in zip(result["p_strict"], holm([v[k] for v in result["p_strict"].values()])):
+            result["p_strict_holm"][pair][k] = p
+    result["p_note"] = {"test": "kiểm định hoán vị ghép cặp, hai phía, đảo dấu theo bài", "permutations": PERM,
+                        "documents": len(set(docs)), "holm_family": "các cặp phương pháp của cùng một chỉ số"}
 
     pool_ids = {q["qid"]: {*q["pos_ids"], *(c for m in METHODS for c in q["runs"].get(m, []))} for q in queries}
     n_strict = [sum(g == 2 for c, g in grades[q["qid"]].items() if c in pool_ids[q["qid"]]) for q in queries]
@@ -566,7 +604,8 @@ def cmd_score(args):
             for b in names[i + 1:]:
                 result["agreement"][f"{a} vs {b}"] = agreement(humans[a], humans[b])
 
-    out = args.dir / "relevance_metrics.json"
+    out = args.out or args.dir / "relevance_metrics.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
 
     keys = [f"hit@{k}" for k in HIT_KS] + [f"mrr@{MRR_K}", f"ndcg@{nk}"]
@@ -586,7 +625,13 @@ def cmd_score(args):
         show(f"Nhãn mới, strict, {lang} (n = {len(subsets[lang])})", result["strict"][lang])
     print("\nHiệu strict [KTC 95%, bootstrap ghép cặp]")
     for pair, v in result["ci_strict"].items():
-        print(f"  {pair:<24}" + "  ".join(f"{k} {d:+.3f} [{lo:+.3f}; {hi:+.3f}]" for k, (d, lo, hi) in v.items()))
+        print(f"  {pair}")
+        print("    " + "  ".join(f"{k} {d:+.3f} [{lo:+.3f}; {hi:+.3f}]" for k, (d, lo, hi) in v.items()))
+    print(f"\np-value strict: kiểm định hoán vị ghép cặp theo bài ({result['p_note']['documents']} bài, {PERM} lần); "
+          f"trong ngoặc là p sau hiệu chỉnh Holm")
+    for pair, v in result["p_strict"].items():
+        print(f"  {pair}")
+        print("    " + "  ".join(f"{k} {p:.4f} ({result['p_strict_holm'][pair][k]:.4f})" for k, p in v.items()))
     lab = result["labels"]
     print(f"\nĐiểm: {lab['grade_counts']}; đoạn gốc: {lab['gold_grade_counts']}; đoạn điểm 2 mỗi câu: "
           f"{lab['strict_relevant_per_query']}; ROUTE: {result['route']}")
@@ -647,6 +692,7 @@ def main():
         if name == "score":
             p.add_argument("--human", type=Path, nargs="*", default=[])
             p.add_argument("--partial", action="store_true", help="tính tạm khi chưa chấm đủ")
+            p.add_argument("--out", type=Path, help="file kết quả (mặc định <dir>/relevance_metrics.json)")
         if name == "human":
             p.add_argument("--n", type=int, default=200)
             p.add_argument("--seed", type=int, default=SEED)
