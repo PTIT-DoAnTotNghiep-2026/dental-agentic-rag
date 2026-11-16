@@ -13,7 +13,10 @@ Tra cache hai mức trong một lần gọi hàm SQL qa_cache_lookup():
     Mức 1 (exact)   : sha256 của câu hỏi đã chuẩn hóa (chữ thường, NFC, bỏ dấu câu).
     Mức 2 (semantic): cosine giữa vector câu hỏi mới và các câu đã lưu, lọc cứng theo nhóm bệnh, guard_tokens,
                       intent cụ thể, attr_version và pipeline_version.
-                      Hit khi cosine >= ngưỡng (mặc định 0.90).
+                      Hit khi cosine >= ngưỡng (mặc định 0.95).
+
+Câu không có mô hình nhúng (vd. câu thuần về thuốc, ROUTE không gán nhóm bệnh) vẫn được lưu, với embedding_model =
+NO_MODEL và vector 0: chỉ khớp được ở Mức 1.
 """
 from __future__ import annotations
 
@@ -67,9 +70,15 @@ DOSAGE_RE = re.compile(
     r"|moi\s*\d+\s*gio", re.I)
 
 
+# "liệu" (liệu có nên, vật liệu, liệu trình) bỏ dấu cũng thành "lieu" như "liều": loại ra trước khi so DOSAGE_RE.
+# Câu gõ không dấu thì chỉ loại được các cụm cố định dưới đây; "lieu" đứng riêng vẫn tính là hỏi liều.
+_NOT_DOSE_RE = re.compile(r"(?<![a-z])(?:(?:vat|tai|nguyen|du|chat|nhien) lieu|lieu (?:trinh|phap))(?![a-z])")
+
+
 def has_strict_dosage(question: str) -> bool:
     """Bắt câu hỏi có số liều cụ thể hoặc hỏi cách dùng liều -> cấm tuyệt đối Semantic Match."""
-    return bool(DOSAGE_RE.search(fold(question)))
+    t = unicodedata.normalize("NFC", question or "").lower().replace("liệu", " ")
+    return bool(DOSAGE_RE.search(_NOT_DOSE_RE.sub(" ", fold(t))))
 
 
 _TIME = r"(ngay|tuan|thang|nam|gio|phut|tuoi)"
@@ -237,6 +246,9 @@ def load_chunks(conn, chunk_files: Iterable[Path]) -> int:
 EmbedFn = Callable[[str, list[str]], "tuple[np.ndarray, str] | None"]
 CACHEABLE_SCOPES = ("in_kb", "dental_out_of_kb")
 SOURCE_FIELDS = ("id", "tool", "group", "lang", "src", "title", "url")
+EMB_DIM = 1024          # số chiều cột qa_questions.embedding
+NO_MODEL = "__none__"   # embedding_model của câu không có vector: chỉ khớp exact
+PII_PLACEHOLDER = "[pii]"
 
 
 class _NotSaved(Exception):
@@ -246,7 +258,7 @@ class _NotSaved(Exception):
 class QACache:
     """Cache hỏi đáp an toàn: exact match băm chuỗi + semantic match qua cổng lọc thuộc tính có cấu trúc."""
 
-    def __init__(self, conn, embed_fn: EmbedFn, pipeline_version: str, threshold: float = 0.90, k: int = 5,
+    def __init__(self, conn, embed_fn: EmbedFn, pipeline_version: str, threshold: float = 0.95, k: int = 5,
                  tool2_ttl_days: int = 30, default_ttl_days: int = 180,
                  require_chunk_link: bool = True):
         self.conn, self.embed_fn, self.pipeline_version = conn, embed_fn, pipeline_version
@@ -296,13 +308,14 @@ class QACache:
         why = self.bypass_reason(question)
         if why:  # liều thuốc / thông tin cá nhân: không tra, không lưu
             out.update(decision="bypass", latency_ms=int((time.perf_counter() - t0) * 1000), note=why)
-            self._log(key, "bypass", out, why)
+            # câu có thông tin cá nhân: nhật ký chỉ ghi quyết định, không ghi nội dung câu hỏi
+            self._log({**key, "norm": PII_PLACEHOLDER} if why == "pii" else key, "bypass", out, why)
             return out
 
         off = self._semantic_off_reason(question, key["topics"])
         emb = None if off else self.embed_fn(norm, key["topics"])
         if emb is None:
-            vec, model, allow = np.zeros(1024, dtype=np.float32), "__none__", False
+            vec, model, allow = np.zeros(EMB_DIM, dtype=np.float32), NO_MODEL, False
             off = off or "no_embedding_model"
         else:
             (vec, model), allow = emb, True
@@ -345,22 +358,32 @@ class QACache:
         norm = normalize_question(question)
         topics, tools_plan = sorted(route.get("groups") or []), sorted(route.get("tools") or [])
         emb = self.embed_fn(norm, topics)
-        if emb is None:
-            return {"saved": False, "reason": "no_embedding_model"}
-        vec, model = emb
+        # không có mô hình nhúng (vd. câu thuần về thuốc, không nhóm bệnh): vẫn lưu, chỉ để khớp exact
+        vec, model = emb if emb is not None else (np.zeros(EMB_DIM, dtype=np.float32), NO_MODEL)
         sources = [{**{k: p.get(k) for k in SOURCE_FIELDS}, "text": (p.get("text") or "")[:300]} for p in used]
         tools = sorted({p.get("tool") for p in used if p.get("tool")})
         tool1_ids = [p["id"] for p in used if p.get("tool") == "tool1"]
         route_json = {"safety": route.get("safety"), "scope": route.get("scope"), "groups": topics, "tools": tools_plan,
                       "query_vi": route.get("query_vi"), "query_en": route.get("query_en")}
         ttl = self.tool2_ttl_days if "tool2" in tools else self.default_ttl_days
+        replaced = None
 
         try:
             with self.conn.transaction():
                 self.conn.execute("SELECT qa_cache_expire()")  # câu hết hạn -> stale, để được lưu lại bản mới
-                if self.conn.execute("SELECT 1 FROM qa_questions WHERE norm_hash = %s AND is_active",
-                                     (question_hash(norm),)).fetchone():
+                # Câu này đang có bản hiệu lực. Bản đó cùng phiên bản, nhóm bệnh, scope, tools (tức lookup thấy được)
+                # thì là trùng thật. Khác (đổi mô hình, hoặc ROUTE lần này phân loại khác) thì lookup không bao giờ
+                # thấy nó nữa: cho bản cũ thành stale để bản mới thay thế, tránh kẹt "duplicate" tới khi hết hạn.
+                old = self.conn.execute(
+                    "SELECT e.id, (e.pipeline_version = %s AND e.route_scope = %s AND e.topics @> %s::text[] "
+                    "AND e.topics <@ %s::text[] AND e.route_output->'tools' = to_jsonb(%s::text[])) "
+                    "FROM qa_questions q JOIN qa_entries e ON e.id = q.entry_id WHERE q.norm_hash = %s AND q.is_active",
+                    (self.pipeline_version, route["scope"], topics, topics, tools_plan, question_hash(norm))).fetchone()
+                if old and old[1]:
                     raise _NotSaved("duplicate")
+                if old:
+                    replaced = old[0]
+                    self.conn.execute("UPDATE qa_entries SET status = 'stale' WHERE id = %s", (replaced,))
                 entry_id = self.conn.execute(
                     "INSERT INTO qa_entries (answer_text, topics, route_scope, tools_used, sources, route_output, "
                     "check_verdict, rules_passed, rule_results, pipeline_version, expires_at) "
@@ -387,7 +410,7 @@ class QACache:
             return {"saved": False, "reason": str(e)}
         except psycopg.errors.UniqueViolation:
             return {"saved": False, "reason": "duplicate"}
-        return {"saved": True, "entry_id": entry_id}
+        return {"saved": True, "entry_id": entry_id, **({"replaced_entry_id": replaced} if replaced else {})}
 
     def stats(self) -> dict:
         row = self.conn.execute(
