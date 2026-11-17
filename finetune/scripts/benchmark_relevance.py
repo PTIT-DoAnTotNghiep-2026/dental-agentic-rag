@@ -479,11 +479,16 @@ def average(items: list[dict]) -> dict:
         else {"n": 0}
 
 
-def paired_ci(a: list[float], b: list[float], seed: int = 0) -> list[float]:
+def paired_ci(a: list[float], b: list[float], docs: list[str], seed: int = 0) -> list[float]:
+    """Hiệu trung bình (a - b) và khoảng tin cậy 95% bằng bootstrap ghép cặp theo bài: mỗi lần lấy mẫu có hoàn lại các
+    bài (`docs`), mỗi bài mang theo mọi câu sinh từ nó, giống đơn vị đảo dấu của paired_p."""
     d = np.array(a) - np.array(b)
     if not len(d):
         return [0.0, 0.0, 0.0]
-    boots = np.sort(d[np.random.default_rng(seed).integers(0, len(d), (BOOT, len(d)))].mean(1))
+    inv = np.unique(docs, return_inverse=True)[1]
+    sums, counts = np.bincount(inv, weights=d), np.bincount(inv).astype(float)
+    picks = np.random.default_rng(seed).integers(0, len(sums), (BOOT, len(sums)))
+    boots = np.sort(sums[picks].sum(1) / counts[picks].sum(1))
     return [round(float(d.mean()), 4), round(float(boots[int(0.025 * BOOT)]), 4),
             round(float(boots[int(0.975 * BOOT) - 1]), 4)]
 
@@ -567,12 +572,14 @@ def cmd_score(args):
     result["by_group_strict"] = {g: table([q for q in queries if q["group"] == g], 2) for g in groups}
     # hit@3 ứng với số đoạn Tool 1 đưa vào CHECK (FINAL_K = 3); hit@20, hit@30 là trần của danh sách ứng viên
     ci_keys = ("hit@1", "hit@3", "hit@5", "hit@10", "hit@20", "hit@30", f"mrr@{MRR_K}")
+    # đơn vị lấy mẫu của bootstrap và của kiểm định hoán vị: bài = phần trước "#" trong id của đoạn gốc
+    docs = [q["pos_ids"][0].split("#")[0] for q in queries]
     result["ci_strict"] = {}
     for a, b in ci_pairs:
         result["ci_strict"][f"{a} - {b}"] = {
-            k: paired_ci([per(a, q, 2)[k] for q in queries], [per(b, q, 2)[k] for q in queries]) for k in ci_keys}
-    # p-value của cùng các cặp, cùng các chỉ số; bài = phần trước "#" trong id của đoạn gốc
-    docs = [q["pos_ids"][0].split("#")[0] for q in queries]
+            k: paired_ci([per(a, q, 2)[k] for q in queries], [per(b, q, 2)[k] for q in queries], docs)
+            for k in ci_keys}
+    # p-value của cùng các cặp, cùng các chỉ số
     result["p_strict"] = {f"{a} - {b}": {k: paired_p([per(a, q, 2)[k] for q in queries],
                                                      [per(b, q, 2)[k] for q in queries], docs) for k in ci_keys}
                           for a, b in ci_pairs}
@@ -623,7 +630,7 @@ def cmd_score(args):
     show("Nhãn cũ (chỉ đoạn gốc), cùng mẫu", result["single_label"]["all"])
     for lang in LANGS:
         show(f"Nhãn mới, strict, {lang} (n = {len(subsets[lang])})", result["strict"][lang])
-    print("\nHiệu strict [KTC 95%, bootstrap ghép cặp]")
+    print(f"\nHiệu strict [KTC 95%, bootstrap ghép cặp theo bài, {BOOT} lần]")
     for pair, v in result["ci_strict"].items():
         print(f"  {pair}")
         print("    " + "  ".join(f"{k} {d:+.3f} [{lo:+.3f}; {hi:+.3f}]" for k, (d, lo, hi) in v.items()))

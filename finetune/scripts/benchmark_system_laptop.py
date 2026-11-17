@@ -18,8 +18,8 @@ Luồng của hệ thống (giống sơ đồ):
     (2a) Tool 1 tìm kiếm lai trên kho của từng nhóm bệnh, tách theo ngôn ngữ: query_vi tìm trên đoạn tiếng Việt,
                 query_en tìm trên đoạn tiếng Anh; mỗi ngôn ngữ một danh sách vector (mô hình nhúng fine-tune của nhóm)
                 và một danh sách BM25, gộp bằng Reciprocal Rank Fusion (RRF). Tìm vector chính xác bằng numpy (cùng
-                kết quả với pgvector khi quét toàn bộ). Trả --final-k đoạn đầu của RRF (mặc định 3, như dữ liệu
-                CHECK khi fine-tune).
+                kết quả với pgvector khi quét toàn bộ). Trả --final-k đoạn đầu của RRF (mặc định 5; dữ liệu CHECK
+                khi fine-tune có 3 đoạn).
     (2b) Tool 2 API y khoa mở theo chuỗi nguồn: openFDA (qua RxNorm) -> DailyMed -> MedlinePlus Connect cho câu về
                 thuốc; PubMed -> Europe PMC cho câu về hiệu quả; MedlinePlus -> StatPearls cho câu ngoài 5 nhóm. Vòng
                 truy vấn lại đổi sang nguồn chưa dùng. --tool2-mode basic: chỉ 3 nguồn cũ. Cần đồng bộ với
@@ -238,7 +238,7 @@ def main():
     ap.add_argument("--group", choices=DISEASE_GROUPS + ["all"], default="all",
                     help="nhóm bệnh của lần chạy, hoặc all (mặc định) cho cả 5 nhóm")
     ap.add_argument("--final-k", type=int, default=FINAL_K,
-                    help=f"số đoạn đưa vào CHECK (mặc định {FINAL_K}, như dữ liệu CHECK khi fine-tune; thử 5 để so)")
+                    help=f"số đoạn đưa vào CHECK (mặc định {FINAL_K}; 3 như dữ liệu CHECK khi fine-tune)")
     ap.add_argument("--tool2-mode", choices=list(TOOL2_CHAINS), default="extended",
                     help="extended: thêm DailyMed, MedlinePlus Connect, StatPearls, Europe PMC; basic: chỉ openFDA, "
                          "PubMed, MedlinePlus như bản cũ (để so sánh)")
