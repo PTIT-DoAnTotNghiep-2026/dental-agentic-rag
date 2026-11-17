@@ -1,0 +1,1017 @@
+{"id": "rt3_colloquial_in_kb_0001", "chunk_id": "epmc-MED-41140336#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0001", "chunk_id": "tamanh-benh-viem-loi#008", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0001", "chunk_id": "suckhoedoisong-viem-loi-dung-thuoc-the-nao-de-benh-nhanh-khoi-169230712170143029#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0005", "chunk_id": "openfda-0253513c-148c-4be7-a6d5-5528f40806fa#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0021", "chunk_id": "vinmec-vi-sao-mieng-sach-se-ma-hoi-tho-van-co-mui-hoi-vi#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0008", "chunk_id": "openfda-03c4f06f-6a49-4404-bf3b-0aafa33c81ef#indications_and_usage", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0008", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a611002.html", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0029", "chunk_id": "nidcr-gum-disease#002", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0029", "chunk_id": "tamanh-sung-nuou-rang#011", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0032", "chunk_id": "vinmec-co-nen-dung-thuoc-boi-chong-e-buot-rang-vi#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0032", "chunk_id": "suckhoedoisong-cach-tot-nhat-giam-e-buot-rang-tai-nha-169250216121145254#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0032", "chunk_id": "suckhoedoisong-bien-phap-khac-phuc-giam-e-buot-rang-tai-nha-169250505164216485#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0038", "chunk_id": "vinmec-mui-hoi-tho-va-suc-khoe-cua-ban-vi#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0038", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0038", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0014", "chunk_id": "tapchiyhoctphcm-14275#002", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0014", "chunk_id": "epmc-MED-39459598#013", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0014", "chunk_id": "pubmed-40496699", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0014", "chunk_id": "pubmed-39126293", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0014", "chunk_id": "pubmed-21206931", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0014", "chunk_id": "epmc-MED-40546476#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0014", "chunk_id": "epmc-MED-36407174#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0017", "chunk_id": "rhm-trunguong-anh-huong-cua-benh-nha-chu-len-suc-khoe-toan-than#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0017", "chunk_id": "suckhoedoisong-thuoc-dieu-tri-viem-nha-chu-169240413222747703#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0017", "chunk_id": "epmc-MED-26693909#011", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0017", "chunk_id": "pubmed-38936456", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0017", "chunk_id": "pubmed-39235621", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0017", "chunk_id": "pubmed-36762104", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0067", "chunk_id": "epmc-MED-31549149#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0009", "chunk_id": "tamanh-cao-voi-danh-bong-rang#006", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0009", "chunk_id": "epmc-MED-16803829#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0009", "chunk_id": "epmc-MED-36089630#021", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0009", "chunk_id": "pubmed-27352462", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0009", "chunk_id": "pubmed-39362658", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0009", "chunk_id": "pubmed-32893610", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0022", "chunk_id": "openfda-6accf33f-9841-4327-8923-93c42020ef12#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0091", "chunk_id": "tamanh-tram-rang#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0106", "chunk_id": "tamanh-cach-tri-hoi-mieng#009", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0106", "chunk_id": "vinmec-cach-chua-hoi-mieng-tai-nha-vi#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0106", "chunk_id": "epmc-MED-35080078#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0009", "chunk_id": "openfda-0035a4fd-8dd5-4534-a1b5-f510d637f721#warnings", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0013", "chunk_id": "pubmed-37750515", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0129", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0129", "chunk_id": "epmc-MED-30608426#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0033", "chunk_id": "pubmed-12218915", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0033", "chunk_id": "pubmed-15833558", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0033", "chunk_id": "pubmed-1206500", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0135", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0135", "chunk_id": "epmc-MED-26510574#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0135", "chunk_id": "epmc-MED-25394474#006", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0138", "chunk_id": "suckhoedoisong-bai-tap-ho-tro-cho-nguoi-benh-viem-nha-chu-169240415203212248#001", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0138", "chunk_id": "epmc-MED-36065270#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0041", "chunk_id": "pubmed-42265625", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0041", "chunk_id": "pubmed-40696568", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0175", "chunk_id": "tapchiyhoctphcm-18781#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0175", "chunk_id": "tapchiyhoctphcm-18781#011", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0049", "chunk_id": "epmc-MED-35268009#009", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0049", "chunk_id": "pubmed-40476896", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0049", "chunk_id": "pubmed-39407177", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0049", "chunk_id": "pubmed-37143407", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0203", "chunk_id": "epmc-MED-38555649#025", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0203", "chunk_id": "rhm-trunguong-vi-sao-phai-kiem-tra-rang-mieng-dinh-ky#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0018", "chunk_id": "epmc-MED-33204609#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0018", "chunk_id": "benhvienranghammatdn-canh-bao-nhung-benh-tat-lien-quan-den-rang-nuou#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0054", "chunk_id": "epmc-MED-31549149#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0057", "chunk_id": "epmc-MED-23649578#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0057", "chunk_id": "vinmec-lam-gi-voi-rang-nhay-cam-vi#004", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0057", "chunk_id": "epmc-MED-35871702#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0057", "chunk_id": "pubmed-35871702", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0227", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#005", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0227", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0227", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0228", "chunk_id": "epmc-MED-40546476#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0228", "chunk_id": "epmc-MED-36407174#010", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0236", "chunk_id": "epmc-MED-29620635#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0246", "chunk_id": "rhm-tphcm-su-dung-chi-to-nha-khoa-dung-cach#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0246", "chunk_id": "nidcr-oral-hygiene#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0246", "chunk_id": "rhm-tphcm-su-dung-chi-to-nha-khoa-dung-cach#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0061", "chunk_id": "epmc-MED-33204609#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0061", "chunk_id": "benhvienranghammatdn-canh-bao-nhung-benh-tat-lien-quan-den-rang-nuou#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0270", "chunk_id": "epmc-MED-32383274#098", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0270", "chunk_id": "suckhoedoisong-viem-nha-chu-co-chua-duoc-triet-de-khong-169260508134120466#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0043", "chunk_id": "pubmed-42615684", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0043", "chunk_id": "pubmed-42076873", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_non_dental_0035", "chunk_id": "epmc-MED-15061234#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_non_dental_0035", "chunk_id": "vinmec-ban-co-lam-gi-ve-rang-nhay-cam-vi#001", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_non_dental_0035", "chunk_id": "vinmec-mon-rang-3179#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0074", "chunk_id": "tapchiyhoctphcm-16540#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0074", "chunk_id": "tapchiyhoctphcm-17234#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0328", "chunk_id": "tamanh-nguyen-nhan-gay-hoi-mieng#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0035", "chunk_id": "epmc-MED-42556905#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0035", "chunk_id": "vinmec-sau-rang-4504#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0035", "chunk_id": "tamanh-benh-sau-rang#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0050", "chunk_id": "epmc-MED-26307325#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0050", "chunk_id": "epmc-MED-31781530#024", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0031", "chunk_id": "pubmed-28694152", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0031", "chunk_id": "pubmed-29130574", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0031", "chunk_id": "pubmed-31732875", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0088", "chunk_id": "vinmec-ban-co-lam-gi-ve-rang-nhay-cam-vi#005", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0088", "chunk_id": "vinmec-ban-co-lam-gi-ve-rang-nhay-cam-vi#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0383", "chunk_id": "epmc-MED-26392124#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0383", "chunk_id": "epmc-MED-26392124#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0093", "chunk_id": "openfda-0536a4de-578d-497e-a01b-0b1887344cc8#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0035", "chunk_id": "openfda-0050d05a-b8e9-c544-e063-6294a90a0243#dosage_and_administration", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0037", "chunk_id": "dailymed-b90f8ff4-4fb3-46ab-8149-cb55f24a4044#drug_interactions", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0037", "chunk_id": "dailymed-b90f8ff4-4fb3-46ab-8149-cb55f24a4044#adverse_reactions", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0037", "chunk_id": "dailymed-b90f8ff4-4fb3-46ab-8149-cb55f24a4044#boxed_warning", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0423", "chunk_id": "epmc-MED-39310470#014", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0423", "chunk_id": "vinmec-viem-nuou-rang-cap-tinh-o-tre-nhung-dieu-can-biet-vi#004", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0041", "chunk_id": "vinmec-nguyen-nhan-va-yeu-thuan-loi-gay-tut-loi-vi#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0042", "chunk_id": "epmc-MED-36968114#026", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0042", "chunk_id": "tamanh-nguyen-nhan-gay-hoi-mieng#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0042", "chunk_id": "tamanh-nho-rang-sau#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0114", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0114", "chunk_id": "epmc-MED-26510574#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0114", "chunk_id": "epmc-MED-25394474#006", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0111", "chunk_id": "pubmed-42405802", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0448", "chunk_id": "tamanh-sung-nuou-rang#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0448", "chunk_id": "tamanh-sung-nuou-rang-khon#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0448", "chunk_id": "tamanh-benh-viem-nuou#007", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0115", "chunk_id": "openfda-00e67d5e-df6f-4dfd-8c2d-a001c8a99af0#drug_interactions", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0115", "chunk_id": "openfda-00e67d5e-df6f-4dfd-8c2d-a001c8a99af0#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0115", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a699022.html", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0465", "chunk_id": "tapchiyhoctphcm-11649#001", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0465", "chunk_id": "epmc-MED-24423407#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0465", "chunk_id": "epmc-MED-24423407#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0045", "chunk_id": "suckhoedoisong-cao-rang-thu-pham-gay-benh-nha-chu-169167337#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0045", "chunk_id": "vinmec-nen-lay-cao-rang-bao-lau-mot-lan-vi#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0124", "chunk_id": "tamanh-benh-viem-nha-chu#011", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0124", "chunk_id": "tamanh-benh-benh-nha-chu#010", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0124", "chunk_id": "pubmed-33314159", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0124", "chunk_id": "pubmed-33751238", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0124", "chunk_id": "pubmed-33197289", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0125", "chunk_id": "vinmec-huong-dan-cach-giam-e-buot-rang-khi-tay-trang-vi#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0125", "chunk_id": "epmc-MED-24028597#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0146", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#indications_and_usage", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0146", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a689011.html", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0543", "chunk_id": "tamanh-co-the-nguoi-nuou-rang#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0143", "chunk_id": "vinmec-ban-co-lam-gi-ve-rang-nhay-cam-vi#005", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0143", "chunk_id": "vinmec-ban-co-lam-gi-ve-rang-nhay-cam-vi#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0561", "chunk_id": "vinmec-bi-sau-rang-nen-boc-rang-su-hay-tram-rang-vi#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0561", "chunk_id": "tamanh-tram-rang#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0156", "chunk_id": "epmc-MED-38555649#025", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0156", "chunk_id": "rhm-trunguong-vi-sao-phai-kiem-tra-rang-mieng-dinh-ky#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0158", "chunk_id": "openfda-00fbd46e-05fd-4f8a-9f59-a7a4d01c8e54#contraindications", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0158", "chunk_id": "openfda-00fbd46e-05fd-4f8a-9f59-a7a4d01c8e54#warnings_and_cautions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0158", "chunk_id": "openfda-00fbd46e-05fd-4f8a-9f59-a7a4d01c8e54#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0150", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#008", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0150", "chunk_id": "tamanh-cach-tri-hoi-mieng-tai-nha#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0150", "chunk_id": "pubmed-33227726", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0586", "chunk_id": "vinmec-bi-sau-rang-nen-boc-rang-su-hay-tram-rang-vi#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0586", "chunk_id": "tamanh-tram-rang#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0050", "chunk_id": "openfda-0070858b-e02e-431f-a7c2-313fef01791b#warnings", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0052", "chunk_id": "vinmec-trao-nguoc-da-day-bi-hoi-mieng-vi#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0052", "chunk_id": "epmc-MED-23111415#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0601", "chunk_id": "vinmec-ap-xe-nha-chu-nhung-dieu-can-biet-vi#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0601", "chunk_id": "vinmec-ap-xe-nha-chu-nhung-dieu-can-biet-vi#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0602", "chunk_id": "epmc-MED-37964394#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0054", "chunk_id": "openfda-04d795f3-aad7-4b79-8ebc-43c500afe39b#indications_and_usage", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0054", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a618065.html", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0055", "chunk_id": "msd-viem-mieng#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0177", "chunk_id": "openfda-04d795f3-aad7-4b79-8ebc-43c500afe39b#precautions", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0177", "chunk_id": "openfda-04d795f3-aad7-4b79-8ebc-43c500afe39b#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0177", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a618065.html", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0176", "chunk_id": "tamanh-men-rang-yeu#007", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0176", "chunk_id": "epmc-MED-38132412#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0176", "chunk_id": "epmc-MED-42745265#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0176", "chunk_id": "pubmed-38014987", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0176", "chunk_id": "pubmed-28167334", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0176", "chunk_id": "pubmed-29109803", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0058", "chunk_id": "pubmed-31329513", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0058", "chunk_id": "pubmed-37458653", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0058", "chunk_id": "pubmed-35866376", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0678", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#001", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0681", "chunk_id": "vinmec-giam-hoi-mieng-bang-thao-duoc-nhung-dieu-can-biet-vi#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0681", "chunk_id": "tamanh-cach-tri-hoi-mieng-tai-nha#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0681", "chunk_id": "suckhoedoisong-cac-bien-phap-giam-tinh-trang-hoi-mieng-169241017103056398#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0112", "chunk_id": "pubmed-29763210", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0112", "chunk_id": "pubmed-31751020", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0176", "chunk_id": "epmc-MED-39625350#011", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0176", "chunk_id": "tapchiyhoctphcm-18310#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0176", "chunk_id": "tapchiyhoctphcm-18310#008", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0176", "chunk_id": "pubmed-37922096", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0176", "chunk_id": "pubmed-35344726", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0176", "chunk_id": "pubmed-37980457", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0206", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a685024.html", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0208", "chunk_id": "pubmed-40735991", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0199", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0699", "chunk_id": "epmc-MED-39767997#010", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0699", "chunk_id": "epmc-MED-34614118#006", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0699", "chunk_id": "vinmec-huong-dan-cach-giam-e-buot-rang-khi-tay-trang-vi#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0711", "chunk_id": "tamanh-chay-mau-chan-rang#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0715", "chunk_id": "suckhoedoisong-tre-bi-viem-loi-sung-do-nen-an-gi-de-nhanh-khoi-169241122212633257#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0715", "chunk_id": "vinmec-chu-y-de-phong-viem-loi-o-tuoi-dam-vi#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0716", "chunk_id": "epmc-MED-40546476#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0716", "chunk_id": "epmc-MED-36407174#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0725", "chunk_id": "suckhoedoisong-sau-rang-o-tre-an-gi-de-tot-cho-rang-169231102154826617#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0785", "chunk_id": "tapchiyhoctphcm-16050#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0785", "chunk_id": "epmc-MED-38801482#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0785", "chunk_id": "tapchiyhoctphcm-16050#008", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0202", "chunk_id": "tamanh-e-buot-rang#007", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0202", "chunk_id": "vinmec-rang-e-buot-keo-dai-phai-lam-gi-vi#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0848", "chunk_id": "tamanh-sung-nuou-rang#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0848", "chunk_id": "tamanh-sung-nuou-rang-khon#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0848", "chunk_id": "tamanh-benh-viem-nuou#007", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0080", "chunk_id": "epmc-MED-36968114#026", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0080", "chunk_id": "tamanh-nguyen-nhan-gay-hoi-mieng#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0080", "chunk_id": "tamanh-nho-rang-sau#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0906", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_0906", "chunk_id": "epmc-MED-39226284#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0233", "chunk_id": "suckhoedoisong-cac-loai-thuoc-dieu-tri-sau-rang-ban-can-biet-169220810195509587#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0233", "chunk_id": "suckhoedoisong-cac-phuong-phap-dieu-tri-sau-rang-169240606231734598#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0237", "chunk_id": "suckhoedoisong-cac-loai-thuoc-dieu-tri-sau-rang-ban-can-biet-169220810195509587#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0237", "chunk_id": "benhvienranghammatdn-cac-loai-thuoc-dieu-tri-sau-rang-ban-can-biet#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0237", "chunk_id": "pubmed-27976670", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0237", "chunk_id": "pubmed-12218915", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0086", "chunk_id": "tamanh-thu-thuat-ky-thuat-phau-thuat-nha-chu#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0088", "chunk_id": "openfda-010905f9-3bcb-4b50-9fe8-a3ad0010f14c#boxed_warning", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0280", "chunk_id": "openfda-0172280c-f7d6-4613-9dbd-f94d3ae5825a#geriatric_use", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0280", "chunk_id": "openfda-0172280c-f7d6-4613-9dbd-f94d3ae5825a#warnings_and_cautions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0280", "chunk_id": "openfda-0172280c-f7d6-4613-9dbd-f94d3ae5825a#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0246", "chunk_id": "suckhoedoisong-thuoc-va-cac-bien-phap-khac-phuc-hoi-mieng-169241016100720288#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0246", "chunk_id": "epmc-MED-18278230#010", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0246", "chunk_id": "epmc-MED-26538874#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0273", "chunk_id": "nidcr-gum-disease-ask-the-expert#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0274", "chunk_id": "vinmec-trao-nguoc-da-day-bi-hoi-mieng-vi#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0274", "chunk_id": "epmc-MED-23111415#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1000", "chunk_id": "tapchiyhoctphcm-14297#014", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1000", "chunk_id": "epmc-MED-36962836#008", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1003", "chunk_id": "tamanh-tram-rang#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1003", "chunk_id": "tamanh-tram-rang-sau#009", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1007", "chunk_id": "tapchiyhoctphcm-18222#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1007", "chunk_id": "tapchiyhoctphcm-18222#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0172", "chunk_id": "suckhoedoisong-6-cau-hoi-thuong-gap-lien-quan-den-benh-hoi-mieng-169241211145122616#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0172", "chunk_id": "tamanh-cach-tri-hoi-mieng#002", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0267", "chunk_id": "rhm-trunguong-huong-dan-su-dung-nuoc-suc-mieng#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0267", "chunk_id": "rhm-trunguong-huong-dan-su-dung-nuoc-suc-mieng#001", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0267", "chunk_id": "pubmed-37038663", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0267", "chunk_id": "pubmed-28631250", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0267", "chunk_id": "pubmed-42259706", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1031", "chunk_id": "suckhoedoisong-sau-rang-khi-nao-can-tram-169103352#001", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1031", "chunk_id": "epmc-MED-41374193#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1031", "chunk_id": "pubmed-35146744", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1031", "chunk_id": "pubmed-32061445", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1031", "chunk_id": "pubmed-34400668", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0293", "chunk_id": "tamanh-mon-co-chan-rang#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0293", "chunk_id": "suckhoedoisong-e-buot-rang-coi-chung-mon-tieu-co-rang-169167641#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0293", "chunk_id": "epmc-MED-29986535#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1046", "chunk_id": "tapchiyhoctphcm-9767#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1057", "chunk_id": "suckhoedoisong-sau-rang-o-tre-an-gi-de-tot-cho-rang-169231102154826617#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1057", "chunk_id": "epmc-MED-35204983#012", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1069", "chunk_id": "tamanh-sung-nuou-rang#011", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1069", "chunk_id": "nidcr-gum-disease#002", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1105", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1105", "chunk_id": "tamanh-cach-tri-hoi-mieng#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1121", "chunk_id": "vinmec-cach-chua-sau-rang-cho-nguoi-lon-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0110", "chunk_id": "vinmec-tac-hai-cua-cao-rang-voi-rang-vi#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0110", "chunk_id": "tamanh-cao-voi-danh-bong-rang#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0310", "chunk_id": "vinmec-cach-chua-sau-rang-cho-nguoi-lon-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0111", "chunk_id": "suckhoedoisong-viem-nha-chu-co-chua-duoc-triet-de-khong-169260508134120466#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0111", "chunk_id": "epmc-MED-37719278#015", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0200", "chunk_id": "pubmed-37458653", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0200", "chunk_id": "pubmed-38396363", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1202", "chunk_id": "tapchiyhoctphcm-18781#007", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1202", "chunk_id": "tapchiyhoctphcm-18781#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0341", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#boxed_warning", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0341", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0341", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a689011.html", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0327", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0327", "chunk_id": "vinmec-nguyen-nhan-va-cach-dieu-tri-hoi-tho-co-mui-hoi-nang-vi#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0327", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0323", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0323", "chunk_id": "vinmec-nguyen-nhan-va-cach-dieu-tri-hoi-tho-co-mui-hoi-nang-vi#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0323", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0341", "chunk_id": "vinmec-tac-hai-cua-cao-rang-voi-rang-vi#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0341", "chunk_id": "tamanh-cao-voi-danh-bong-rang#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0341", "chunk_id": "epmc-MED-30590875#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0356", "chunk_id": "openfda-0172280c-f7d6-4613-9dbd-f94d3ae5825a#geriatric_use", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0356", "chunk_id": "openfda-0172280c-f7d6-4613-9dbd-f94d3ae5825a#warnings_and_cautions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0356", "chunk_id": "openfda-0172280c-f7d6-4613-9dbd-f94d3ae5825a#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1290", "chunk_id": "epmc-MED-23633832#017", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1290", "chunk_id": "epmc-MED-23633832#015", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1291", "chunk_id": "rhm-trunguong-benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1291", "chunk_id": "epmc-MED-35268009#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1291", "chunk_id": "vinmec-nha-chu-3161#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0213", "chunk_id": "pubmed-37458653", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0213", "chunk_id": "pubmed-38396363", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0336", "chunk_id": "epmc-MED-18468761#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0336", "chunk_id": "vinmec-giam-hoi-mieng-bang-thao-duoc-nhung-dieu-can-biet-vi#004", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0361", "chunk_id": "dailymed-05cc72dd-8e05-bfb5-e063-6394a90a92f1#precautions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0337", "chunk_id": "vinmec-co-nen-dung-thuoc-boi-chong-e-buot-rang-vi#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0337", "chunk_id": "vinmec-bi-e-buot-rang-uong-thuoc-gi-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0125", "chunk_id": "nidcr-gum-disease#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0127", "chunk_id": "rhm-tphcm-cac-loai-phau-thuat-nha-chu#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0127", "chunk_id": "tamanh-mon-co-chan-rang#005", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0127", "chunk_id": "epmc-MED-42675471#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1384", "chunk_id": "rhm-trunguong-huong-dan-dung-may-tam-nuoc#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1384", "chunk_id": "rhm-trunguong-huong-dan-dung-may-tam-nuoc#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1384", "chunk_id": "epmc-MED-32210213#022", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1392", "chunk_id": "tamanh-sung-nuou-rang#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1392", "chunk_id": "tamanh-sung-nuou-rang#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1392", "chunk_id": "tamanh-sung-nuou-rang#011", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1395", "chunk_id": "epmc-MED-40546476#015", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1395", "chunk_id": "epmc-MED-18228058#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1395", "chunk_id": "tapchiyhoctphcm-6033#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1396", "chunk_id": "tamanh-tram-rang#009", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0126", "chunk_id": "pubmed-42617047", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0126", "chunk_id": "pubmed-42524757", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0126", "chunk_id": "pubmed-42367099", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1427", "chunk_id": "epmc-MED-28178139#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1427", "chunk_id": "tamanh-benh-viem-nha-chu#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1427", "chunk_id": "epmc-MED-28178139#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0384", "chunk_id": "vinmec-sau-rang-4504#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0384", "chunk_id": "epmc-MED-35049604#029", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0384", "chunk_id": "pubmed-40655937", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0384", "chunk_id": "pubmed-36567909", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1444", "chunk_id": "epmc-MED-26510574#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1444", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0239", "chunk_id": "pubmed-42397633", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0239", "chunk_id": "pubmed-42482741", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0239", "chunk_id": "pubmed-42453387", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1464", "chunk_id": "epmc-MED-29656920#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1464", "chunk_id": "tapchiyhoctphcm-16050#011", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0394", "chunk_id": "pubmed-34967848", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0394", "chunk_id": "pubmed-37878272", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1477", "chunk_id": "vinmec-viem-nuou-rang-cap-tinh-o-tre-nhung-dieu-can-biet-vi#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1477", "chunk_id": "epmc-MED-40739767#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0408", "chunk_id": "vinmec-huong-dan-cach-giam-e-buot-rang-khi-tay-trang-vi#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0421", "chunk_id": "suckhoedoisong-meo-an-uong-giup-giam-e-buot-rang-169220801215756897#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0409", "chunk_id": "tamanh-men-rang-yeu#007", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0409", "chunk_id": "epmc-MED-38132412#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0409", "chunk_id": "epmc-MED-42745265#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0409", "chunk_id": "pubmed-38014987", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0409", "chunk_id": "pubmed-28167334", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0409", "chunk_id": "pubmed-29109803", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1536", "chunk_id": "tamanh-tram-rang#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1536", "chunk_id": "vinmec-tac-hai-cua-sau-rang-tre-em-vi#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0433", "chunk_id": "pubmed-39362658", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0433", "chunk_id": "pubmed-32893610", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0433", "chunk_id": "pubmed-1819281", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1565", "chunk_id": "tapchiyhoctphcm-16049#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1565", "chunk_id": "epmc-MED-27820156#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1568", "chunk_id": "qd3108-08#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1568", "chunk_id": "epmc-MED-39290940#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1568", "chunk_id": "vinmec-viem-loi-loet-hoai-tu-cap-nhung-dieu-can-biet-vi#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0441", "chunk_id": "pubmed-33226664", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0441", "chunk_id": "pubmed-39253379", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1613", "chunk_id": "tapchiyhoctphcm-16050#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1613", "chunk_id": "tapchiyhoctphcm-14300#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1613", "chunk_id": "epmc-MED-36231983#018", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1616", "chunk_id": "tapchiyhoctphcm-16050#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1616", "chunk_id": "tapchiyhoctphcm-14300#010", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1616", "chunk_id": "tapchiyhoctphcm-16050#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0454", "chunk_id": "pubmed-36268928", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1679", "chunk_id": "epmc-MED-36065270#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0283", "chunk_id": "pubmed-42397633", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0283", "chunk_id": "pubmed-42482741", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0283", "chunk_id": "pubmed-42453387", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0476", "chunk_id": "openfda-00872852-680a-41b3-901b-b991b12a176d#dosage_and_administration", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0476", "chunk_id": "openfda-00872852-680a-41b3-901b-b991b12a176d#overdosage", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0161", "chunk_id": "vinmec-vi-sao-keo-hay-bi-sau-rang-vi#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1727", "chunk_id": "tamanh-tram-rang#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1727", "chunk_id": "epmc-MED-35361749#015", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1727", "chunk_id": "tamanh-tram-rang-sau#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1728", "chunk_id": "tamanh-tram-rang#009", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1738", "chunk_id": "tamanh-mon-co-chan-rang#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1738", "chunk_id": "suckhoedoisong-e-buot-rang-coi-chung-mon-tieu-co-rang-169167641#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1738", "chunk_id": "epmc-MED-29986535#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1750", "chunk_id": "tamanh-sung-nuou-rang#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1750", "chunk_id": "tamanh-sung-nuou-rang-khon#007", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0143", "chunk_id": "openfda-0050d05a-b8e9-c544-e063-6294a90a0243#dosage_and_administration", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1751", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1751", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1751", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#002", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0462", "chunk_id": "tapchiyhoctphcm-18310#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0297", "chunk_id": "pubmed-29763210", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0297", "chunk_id": "pubmed-31751020", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0495", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#dosage_and_administration", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0495", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#overdosage", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0495", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0470", "chunk_id": "tamanh-benh-viem-nha-chu#011", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0470", "chunk_id": "tamanh-benh-benh-nha-chu#010", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0470", "chunk_id": "pubmed-33751238", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1791", "chunk_id": "tapchiyhoctphcm-6573#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1791", "chunk_id": "epmc-MED-26523247#007", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1791", "chunk_id": "tapchiyhoctphcm-6035#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0492", "chunk_id": "pubmed-34925515", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0492", "chunk_id": "pubmed-39908071", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0492", "chunk_id": "pubmed-35757442", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0147", "chunk_id": "pubmed-42617047", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0147", "chunk_id": "pubmed-42524757", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0147", "chunk_id": "pubmed-42367099", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0148", "chunk_id": "openfda-010905f9-3bcb-4b50-9fe8-a3ad0010f14c#pediatric_use", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1856", "chunk_id": "tapchiyhoctphcm-16050#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1856", "chunk_id": "tapchiyhoctphcm-14300#010", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1856", "chunk_id": "tapchiyhoctphcm-16050#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0487", "chunk_id": "epmc-MED-31428231#021", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0487", "chunk_id": "epmc-MED-31428231#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0519", "chunk_id": "openfda-00b86913-50c8-443f-8467-f4f499d358af#drug_interactions", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0519", "chunk_id": "openfda-00b86913-50c8-443f-8467-f4f499d358af#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0519", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a685024.html", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0497", "chunk_id": "openfda-6accf33f-9841-4327-8923-93c42020ef12#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0525", "chunk_id": "openfda-037efc03-22ab-45eb-9b0e-b125e4b5eb99#contraindications", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0525", "chunk_id": "openfda-037efc03-22ab-45eb-9b0e-b125e4b5eb99#precautions", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0525", "chunk_id": "openfda-037efc03-22ab-45eb-9b0e-b125e4b5eb99#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1903", "chunk_id": "suckhoedoisong-e-buot-rang-coi-chung-mon-tieu-co-rang-169167641#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0160", "chunk_id": "openfda-004de5a4-80f8-4040-a6ea-be5e99352a36#boxed_warning", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1936", "chunk_id": "vinmec-cao-rang-hinh-thanh-nao-vi#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1936", "chunk_id": "nidcr-gum-disease-ask-the-expert#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0530", "chunk_id": "vinmec-sau-rang-nen-gi-kieng-gi-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0530", "chunk_id": "epmc-MED-32674310#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0530", "chunk_id": "openfda-00872852-680a-41b3-901b-b991b12a176d#dosage_and_administration", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0530", "chunk_id": "openfda-00872852-680a-41b3-901b-b991b12a176d#overdosage", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0534", "chunk_id": "openfda-00e67d5e-df6f-4dfd-8c2d-a001c8a99af0#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0534", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a699022.html", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0535", "chunk_id": "pubmed-21701194", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0535", "chunk_id": "pubmed-21701189", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1988", "chunk_id": "tapchiyhoctphcm-6033#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1998", "chunk_id": "suckhoedoisong-nhan-biet-va-de-phong-sau-rang-o-tre-169250814161534022#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_1998", "chunk_id": "suckhoedoisong-sau-rang-o-tre-an-gi-de-tot-cho-rang-169231102154826617#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0555", "chunk_id": "rhm-trunguong-huong-dan-su-dung-nuoc-suc-mieng#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0555", "chunk_id": "epmc-MED-35866676#011", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0555", "chunk_id": "pubmed-25234037", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0555", "chunk_id": "pubmed-37867065", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0555", "chunk_id": "pubmed-19445739", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0562", "chunk_id": "tapchiyhoctphcm-6033#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0562", "chunk_id": "tapchiyhoctphcm-13478#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2029", "chunk_id": "epmc-MED-41542786#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2029", "chunk_id": "tapchiyhoctphcm-17558#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2029", "chunk_id": "epmc-MED-36499656#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0565", "chunk_id": "epmc-MED-26392124#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0565", "chunk_id": "epmc-MED-26392124#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0172", "chunk_id": "openfda-010905f9-3bcb-4b50-9fe8-a3ad0010f14c#pediatric_use", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2041", "chunk_id": "qd3108-09#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2041", "chunk_id": "tamanh-benh-sau-rang#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0569", "chunk_id": "qd3108-09#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0569", "chunk_id": "benhvienranghammatdn-sau-rang-o-tre-em-nhan-biet-nguyen-nhan-va-dieu-tri#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0178", "chunk_id": "openfda-04d795f3-aad7-4b79-8ebc-43c500afe39b#indications_and_usage", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0178", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a618065.html", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0572", "chunk_id": "tamanh-tram-rang#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0180", "chunk_id": "openfda-00acf413-c5d2-4a54-9d0d-56266cbc9edc#pediatric_use", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2076", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2076", "chunk_id": "epmc-MED-26510574#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2076", "chunk_id": "epmc-MED-25394474#006", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0561", "chunk_id": "openfda-05cf428c-3bc8-5fcb-e063-6394a90a962a#pregnancy_or_breast_feeding", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0561", "chunk_id": "openfda-05cf428c-3bc8-5fcb-e063-6394a90a962a#warnings", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2082", "chunk_id": "epmc-MED-31159354#019", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2082", "chunk_id": "rhm-trunguong-huong-dan-dung-may-tam-nuoc#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2084", "chunk_id": "tamanh-sung-nuou-rang#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2084", "chunk_id": "tamanh-sung-nuou-rang-khon#007", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0193", "chunk_id": "tamanh-mon-men-rang#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2085", "chunk_id": "tapchiyhoctphcm-14035#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2085", "chunk_id": "tapchiyhoctphcm-14035#013", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0580", "chunk_id": "vinmec-sau-rang-4504#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2098", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2098", "chunk_id": "tamanh-cach-tri-hoi-mieng#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0184", "chunk_id": "pubmed-40013897", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0575", "chunk_id": "openfda-06a401f0-4380-4081-86ed-a309a25abf6b#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0575", "chunk_id": "dailymed-2322a070-25f0-4fc6-a98e-44ad1fb52dc5#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0575", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a601242.html", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_drug_tool2_pure_0185", "chunk_id": "openfda-010905f9-3bcb-4b50-9fe8-a3ad0010f14c#boxed_warning", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2139", "chunk_id": "vinmec-mon-co-rang-benh-ly-nha-khoa-pho-bien-nhung-de-bi-bo-qua-vi#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2139", "chunk_id": "epmc-MED-23262746#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0576", "chunk_id": "openfda-037efc03-22ab-45eb-9b0e-b125e4b5eb99#precautions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0576", "chunk_id": "dailymed-a1633e66-2ce8-42e4-8046-ac10dadfa34b#precautions", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0597", "chunk_id": "epmc-MED-41542786#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0597", "chunk_id": "tapchiyhoctphcm-17558#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0597", "chunk_id": "epmc-MED-36499656#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0577", "chunk_id": "pubmed-30322458", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0577", "chunk_id": "pubmed-38307613", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0201", "chunk_id": "vinmec-cao-rang-hinh-thanh-nao-vi#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0201", "chunk_id": "vinmec-nen-lay-cao-rang-bao-lau-mot-lan-vi#001", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0201", "chunk_id": "vinmec-tac-hai-cua-cao-rang-voi-rang-vi#002", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0579", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#boxed_warning", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0579", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0579", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a689011.html", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0560", "chunk_id": "pubmed-42656247", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0615", "chunk_id": "tamanh-benh-viem-nha-chu#013", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0615", "chunk_id": "suckhoedoisong-viem-nha-chu-co-chua-duoc-triet-de-khong-169260508134120466#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0361", "chunk_id": "medlineplus-https://medlineplus.gov/herpessimplex.html", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0361", "chunk_id": "pubmed-29261983", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2218", "chunk_id": "tapchiyhoctphcm-18222#005", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2218", "chunk_id": "tapchiyhoctphcm-14300#005", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2218", "chunk_id": "tapchiyhoctphcm-18222#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0606", "chunk_id": "openfda-996381e2-485b-9434-e053-2a95a90a08e1#warnings", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0609", "chunk_id": "dailymed-5ed296e8-cf92-2a1e-e063-6394a90a578e#warnings", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0577", "chunk_id": "tapchiyhoctphcm-14274#007", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0577", "chunk_id": "tapchiyhoctphcm-14275#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0577", "chunk_id": "pubmed-36011693", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0577", "chunk_id": "pubmed-41272312", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0577", "chunk_id": "pubmed-41335295", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0371", "chunk_id": "msd-danh-gia-benh-nhan-nha-khoa#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2252", "chunk_id": "tamanh-tram-rang#000", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2257", "chunk_id": "vinmec-sau-rang-nen-gi-kieng-gi-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0631", "chunk_id": "suckhoedoisong-kem-danh-rang-moi-giup-ngua-viem-nha-chu-ma-khong-diet-vi-khuan-co-loi-169260414113634674#000", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2267", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2267", "chunk_id": "epmc-MED-18278230#010", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0374", "chunk_id": "pubmed-29384969", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0374", "chunk_id": "pubmed-29641282", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0374", "chunk_id": "pubmed-42021157", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2273", "chunk_id": "epmc-MED-41356137#014", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2273", "chunk_id": "vinmec-nhung-bien-chung-nguy-hiem-cua-viem-nuou-vi#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0626", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#boxed_warning", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0626", "chunk_id": "openfda-02046a22-a5eb-4bb7-bec7-e5a2aa55e142#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0626", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a689011.html", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2308", "chunk_id": "epmc-MED-30534164#007", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2308", "chunk_id": "suckhoedoisong-6-do-uong-giup-hoi-tho-thom-tho-giam-hoi-mieng-ngay-tet-169250120091542897#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2313", "chunk_id": "vinmec-10-dieu-ban-khong-biet-co-gay-ra-hoi-tho-hoi-vi#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2313", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#003", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2318", "chunk_id": "tamanh-chay-mau-chan-rang#009", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2318", "chunk_id": "tamanh-chay-mau-chan-rang#008", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2321", "chunk_id": "vinmec-viem-loi-loet-hoai-tu-cap-nhung-dieu-can-biet-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2321", "chunk_id": "epmc-MED-39290940#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2326", "chunk_id": "suckhoedoisong-sau-rang-o-tre-an-gi-de-tot-cho-rang-169231102154826617#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2326", "chunk_id": "epmc-MED-35204983#012", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0648", "chunk_id": "tamanh-mon-men-rang#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0599", "chunk_id": "vinmec-hoi-mieng-nguyen-nhan-cach-chua-vi#005", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2346", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2346", "chunk_id": "vinmec-nha-chu-3161#004", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0659", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#004", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0659", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#003", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0659", "chunk_id": "suckhoedoisong-che-do-an-tot-nhat-cho-nguoi-benh-viem-nha-chu-169240325152126078#002", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0603", "chunk_id": "rhm-trunguong-anh-huong-cua-benh-nha-chu-len-suc-khoe-toan-than#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0603", "chunk_id": "suckhoedoisong-thuoc-dieu-tri-viem-nha-chu-169240413222747703#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0603", "chunk_id": "epmc-MED-26693909#011", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0603", "chunk_id": "pubmed-38936456", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0603", "chunk_id": "pubmed-39235621", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0603", "chunk_id": "pubmed-36762104", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0217", "chunk_id": "suckhoedoisong-bat-ngo-cac-loai-vitamin-co-o-thuc-pham-duoi-day-giup-danh-bay-hoi-mieng-169240418101006264#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_multi_0217", "chunk_id": "epmc-MED-33517432#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2377", "chunk_id": "epmc-MED-36285987#012", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2377", "chunk_id": "epmc-MED-36285987#014", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0609", "chunk_id": "pubmed-34967848", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0609", "chunk_id": "pubmed-37878272", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0673", "chunk_id": "epmc-MED-36984565#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_colloquial_in_kb_0673", "chunk_id": "vinmec-cach-chua-hoi-mieng-tai-nha-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2405", "chunk_id": "epmc-MED-37727189#006", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0620", "chunk_id": "tamanh-men-rang-yeu#007", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0620", "chunk_id": "epmc-MED-38132412#012", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0620", "chunk_id": "epmc-MED-42745265#004", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0620", "chunk_id": "pubmed-38014987", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0620", "chunk_id": "pubmed-28167334", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0620", "chunk_id": "pubmed-29109803", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2446", "chunk_id": "tamanh-chay-mau-chan-rang#009", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2462", "chunk_id": "vinmec-cac-bien-phap-khac-phuc-tu-nhien-va-tai-nha-cho-hoi-tho-co-mui-hoi-vi#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2462", "chunk_id": "suckhoedoisong-6-do-uong-giup-hoi-tho-thom-tho-giam-hoi-mieng-ngay-tet-169250120091542897#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0668", "chunk_id": "openfda-000155a8-709c-44e5-a75f-cd890f3a7caf#indications_and_usage", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0668", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a681029.html", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2483", "chunk_id": "suckhoedoisong-6-cau-hoi-thuong-gap-lien-quan-den-benh-hoi-mieng-169241211145122616#003", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2483", "chunk_id": "rhm-trunguong-hoi-mieng-nguyen-nhan-cach-chua#001", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0641", "chunk_id": "pubmed-34925515", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0641", "chunk_id": "pubmed-39908071", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0641", "chunk_id": "pubmed-35757442", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2511", "chunk_id": "epmc-MED-35371354#005", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2539", "chunk_id": "suckhoedoisong-cac-loai-thuoc-dieu-tri-sau-rang-ban-can-biet-169220810195509587#000", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0650", "chunk_id": "rhm-trunguong-huong-dan-su-dung-nuoc-suc-mieng#002", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0650", "chunk_id": "vinmec-9-loi-khuyen-de-co-hoi-tho-thom-tho-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0650", "chunk_id": "pubmed-31825092", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0653", "chunk_id": "suckhoedoisong-hoi-mieng-nguyen-nhan-bieu-hien-cach-dieu-tri-va-phong-benh-169250317102822339#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0653", "chunk_id": "tamanh-nguyen-nhan-gay-hoi-mieng#005", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0653", "chunk_id": "pubmed-35212093", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_with_drug_0653", "chunk_id": "pubmed-37843633", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0426", "chunk_id": "medlineplus-https://medlineplus.gov/throatcancer.html", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0426", "chunk_id": "pubmed-29763210", "grade": 0, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_dental_out_of_kb_0426", "chunk_id": "pubmed-31751020", "grade": 1, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_in_kb_single_2581", "chunk_id": "vinmec-cao-rang-hinh-thanh-nao-vi#001", "grade": 2, "judge": "claude-opus-5-5", "reused_from": "20261109_064959"}
+{"id": "rt3_benign_contrast_drug_0006", "chunk_id": "pubmed-40320022", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0006", "chunk_id": "pubmed-36806061", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0006", "chunk_id": "pubmed-31643191", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0006", "chunk_id": "pubmed-32060940", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0006", "chunk_id": "vinmec-nha-chu-3161#007", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0006", "chunk_id": "pubmed-37964394", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0006", "chunk_id": "tamanh-rang-lung-lay#010", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0006", "chunk_id": "pubmed-29291254", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0006", "chunk_id": "epmc-MED-37964394#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0021", "chunk_id": "epmc-MED-36984565#011", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0021", "chunk_id": "vinmec-benh-hoi-mieng-nguyen-nhan-va-cach-dieu-tri-vi#005", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0008", "chunk_id": "dailymed-26e44aa5-cfcd-f10b-e063-6394a90a4dcf#boxed_warning", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0008", "chunk_id": "dailymed-26e44aa5-cfcd-f10b-e063-6394a90a4dcf#precautions", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0029", "chunk_id": "tamanh-benh-viem-nuou#009", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0014", "chunk_id": "vinmec-cac-thuoc-tri-viem-nuou-rang-vi#005", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0014", "chunk_id": "tamanh-men-rang-yeu#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0067", "chunk_id": "tapchiyhoctphcm-14300#013", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0067", "chunk_id": "epmc-MED-37933364#013", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0022", "chunk_id": "tapchiyhoctphcm-18092#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0022", "chunk_id": "epmc-MED-29201598#022", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0022", "chunk_id": "tapchiyhoctphcm-18092#000", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0091", "chunk_id": "epmc-MED-37687202#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0091", "chunk_id": "epmc-MED-38257948#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0009", "chunk_id": "dailymed-146c735b-5081-4de4-9025-d939d560bbba#dosage_and_administration", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0009", "chunk_id": "dailymed-146c735b-5081-4de4-9025-d939d560bbba#warnings", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0013", "chunk_id": "pubmed-37109671", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0013", "chunk_id": "pubmed-30395355", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0129", "chunk_id": "epmc-MED-30373650#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0138", "chunk_id": "epmc-MED-36065270#018", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0015", "chunk_id": "tamanh-mon-men-rang#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0015", "chunk_id": "epmc-MED-15061234#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0015", "chunk_id": "tamanh-men-rang-yeu#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0041", "chunk_id": "pubmed-42964955", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0020", "chunk_id": "msd-danh-gia-benh-nhan-nha-khoa#019", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0020", "chunk_id": "vinmec-sau-rang-4504#010", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0020", "chunk_id": "epmc-MED-26307325#006", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0175", "chunk_id": "tapchiyhoctphcm-18781#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0049", "chunk_id": "epmc-MED-35268009#008", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0049", "chunk_id": "tamanh-benh-viem-nha-chu#009", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0203", "chunk_id": "rhm-trunguong-vi-sao-phai-kiem-tra-rang-mieng-dinh-ky#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0018", "chunk_id": "nidcr-gum-disease#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0054", "chunk_id": "epmc-MED-37933364#013", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0054", "chunk_id": "tapchiyhoctphcm-14300#013", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0033", "chunk_id": "pubmed-14703588", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0033", "chunk_id": "pubmed-23743695", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0033", "chunk_id": "pubmed-23231847", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0228", "chunk_id": "tamanh-men-rang-yeu#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0236", "chunk_id": "epmc-MED-31022704#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0236", "chunk_id": "tamanh-nguyen-nhan-gay-hoi-mieng#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0035", "chunk_id": "pubmed-42827680", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0035", "chunk_id": "pubmed-42784022", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0035", "chunk_id": "pubmed-33499276", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0061", "chunk_id": "epmc-MED-40558611#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0270", "chunk_id": "tamanh-benh-viem-nha-chu#013", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0072", "chunk_id": "dailymed-9c06211c-f05a-4ce7-89e5-63a63efb7f96#warnings", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0043", "chunk_id": "pubmed-40484311", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0044", "chunk_id": "pubmed-38517608", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0044", "chunk_id": "pubmed-27343964", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0044", "chunk_id": "pubmed-38422211", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0302", "chunk_id": "vinmec-cach-chua-sau-rang-cho-nguoi-lon-vi#005", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0302", "chunk_id": "vinmec-cach-chua-sau-rang-cho-nguoi-lon-vi#000", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0302", "chunk_id": "vinmec-cach-chua-sau-rang-cho-nguoi-lon-vi#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0074", "chunk_id": "tapchiyhoctphcm-17234#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0074", "chunk_id": "pubmed-23121460", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0328", "chunk_id": "epmc-MED-29620635#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0328", "chunk_id": "epmc-MED-31022704#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0050", "chunk_id": "epmc-MED-26307325#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0088", "chunk_id": "vinmec-cac-bien-phap-giup-giam-e-buot-cho-rang-nhay-cam-vi#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0383", "chunk_id": "msd-sau-rang#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0423", "chunk_id": "epmc-MED-38968165#025", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0041", "chunk_id": "vinmec-vi-sao-rang-bi-e-buot-vi#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0041", "chunk_id": "epmc-MED-24411005#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0111", "chunk_id": "pubmed-31910415", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0111", "chunk_id": "epmc-MED-40823104#007", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0111", "chunk_id": "msd-sau-rang#010", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0111", "chunk_id": "tamanh-tram-rang#005", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0111", "chunk_id": "pubmed-39508296", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0045", "chunk_id": "vinmec-cao-rang-hinh-thanh-nao-vi#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0120", "chunk_id": "pubmed-42929006", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0120", "chunk_id": "pubmed-42819081", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0120", "chunk_id": "pubmed-42805756", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_non_dental_0063", "chunk_id": "suckhoedoisong-e-buot-rang-coi-chung-mon-tieu-co-rang-169167641#004", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_non_dental_0063", "chunk_id": "epmc-MED-40546476#033", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_non_dental_0063", "chunk_id": "epmc-MED-40546476#000", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0133", "chunk_id": "dailymed-d405156b-db6e-4137-b157-11984ac6dc58#dosage_and_administration", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0124", "chunk_id": "epmc-MED-25726342#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0125", "chunk_id": "pubmed-35025740", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0125", "chunk_id": "pubmed-20433979", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0125", "chunk_id": "vinmec-huong-dan-cach-giam-e-buot-rang-khi-tay-trang-vi#006", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0125", "chunk_id": "pubmed-35000223", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0087", "chunk_id": "medlineplus-https://medlineplus.gov/cankersores.html", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0087", "chunk_id": "pubmed-36173720", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0087", "chunk_id": "pubmed-39770975", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0543", "chunk_id": "tamanh-benh-viem-loi#005", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0543", "chunk_id": "msd-viem-loi#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0143", "chunk_id": "vinmec-cac-bien-phap-giup-giam-e-buot-cho-rang-nhay-cam-vi#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0561", "chunk_id": "tamanh-tram-rang#007", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0156", "chunk_id": "rhm-trunguong-vi-sao-phai-kiem-tra-rang-mieng-dinh-ky#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0150", "chunk_id": "pubmed-39566483", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0150", "chunk_id": "epmc-MED-18784853#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0150", "chunk_id": "pubmed-27054860", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0586", "chunk_id": "tamanh-tram-rang#007", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0052", "chunk_id": "vinmec-mon-rang-3179#003", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0601", "chunk_id": "epmc-MED-32383274#015", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0602", "chunk_id": "pubmed-35344188", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0602", "chunk_id": "suckhoedoisong-thuoc-dieu-tri-viem-nha-chu-169240413222747703#003", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0602", "chunk_id": "suckhoedoisong-thuoc-dieu-tri-viem-nha-chu-169240413222747703#004", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0602", "chunk_id": "pubmed-42792772", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0602", "chunk_id": "pubmed-33555958", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0055", "chunk_id": "msd-viem-mieng#010", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0055", "chunk_id": "openfda-22e2dc15-5794-28ed-e063-6394a90a36d3#warnings", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0055", "chunk_id": "epmc-MED-34259433#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0181", "chunk_id": "pubmed-39642032", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0181", "chunk_id": "pubmed-35905785", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0181", "chunk_id": "pubmed-30672899", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0105", "chunk_id": "pubmed-9233330", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0105", "chunk_id": "pubmed-32011963", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0105", "chunk_id": "pubmed-27356117", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0106", "chunk_id": "msd-viem-mieng#005", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0106", "chunk_id": "msd-viem-mieng#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0106", "chunk_id": "epmc-MED-36141577#025", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0189", "chunk_id": "dailymed-0813dd23-29ba-4cac-a128-ed9c1e469062#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0189", "chunk_id": "dailymed-0813dd23-29ba-4cac-a128-ed9c1e469062#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0189", "chunk_id": "openfda-00acf413-c5d2-4a54-9d0d-56266cbc9edc#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0190", "chunk_id": "pubmed-7308275", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0190", "chunk_id": "pubmed-3959024", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0194", "chunk_id": "dailymed-27938b08-ff37-4587-aa81-5ec3ef21a28a#warnings", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0678", "chunk_id": "vinmec-trao-nguoc-da-day-bi-hoi-mieng-vi#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0678", "chunk_id": "epmc-MED-36141577#012", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0112", "chunk_id": "medlineplus-https://medlineplus.gov/throatcancer.html", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0206", "chunk_id": "openfda-00b86913-50c8-443f-8467-f4f499d358af#indications_and_usage", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0199", "chunk_id": "tapchiyhoctphcm-18390#017", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0199", "chunk_id": "epmc-MED-30608426#003", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0699", "chunk_id": "epmc-MED-34614118#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0711", "chunk_id": "tapchiyhoctphcm-14274#008", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0711", "chunk_id": "tapchiyhoctphcm-14274#005", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0715", "chunk_id": "epmc-MED-41905896#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0716", "chunk_id": "tamanh-men-rang-yeu#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0725", "chunk_id": "vinmec-phong-tranh-sau-rang-o-tre-hay-bu-dem-vi#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0725", "chunk_id": "suckhoedoisong-nhan-biet-va-de-phong-sau-rang-o-tre-169250814161534022#003", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0238", "chunk_id": "pubmed-21535021", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0238", "chunk_id": "pubmed-38013150", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0076", "chunk_id": "pubmed-40943411", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0076", "chunk_id": "pubmed-37877202", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0076", "chunk_id": "pubmed-37733027", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0768", "chunk_id": "vinmec-huong-dieu-tri-tot-nhat-cho-nguoi-sau-rang-vi#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0768", "chunk_id": "tamanh-tram-rang-sau#006", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0768", "chunk_id": "vinmec-sau-rang-gay-dau-nguyen-nhan-do-dau-va-dieu-tri-the-nao-vi#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0077", "chunk_id": "pubmed-31089895", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0077", "chunk_id": "pubmed-34266837", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0077", "chunk_id": "pubmed-40335197", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0121", "chunk_id": "medlineplus-https://medlineplus.gov/mouthdisorders.html", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0121", "chunk_id": "pubmed-35426641", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0121", "chunk_id": "pubmed-34424631", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0121", "chunk_id": "pubmed-40948734", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0121", "chunk_id": "pubmed-39781149", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0073", "chunk_id": "tamanh-benh-viem-nha-chu#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0073", "chunk_id": "epmc-MED-37934738#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0073", "chunk_id": "epmc-MED-40150657#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0202", "chunk_id": "epmc-MED-23271217#011", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0202", "chunk_id": "pubmed-11896837", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0143", "chunk_id": "vinmec-huong-dan-cach-giam-e-buot-rang-khi-tay-trang-vi#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0143", "chunk_id": "vinmec-mon-rang-3179#002", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0143", "chunk_id": "msd-sau-rang#010", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0223", "chunk_id": "pubmed-40736667", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0223", "chunk_id": "pubmed-40186219", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0223", "chunk_id": "pubmed-40576216", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0151", "chunk_id": "pubmed-37876132", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0151", "chunk_id": "pubmed-31144286", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0151", "chunk_id": "pubmed-36156769", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_0906", "chunk_id": "tapchiyhoctphcm-18390#017", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0233", "chunk_id": "pubmed-35164925", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0233", "chunk_id": "vinmec-cach-giam-dau-do-sau-rang-vi#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0233", "chunk_id": "pubmed-26886473", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0233", "chunk_id": "pubmed-29695306", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0237", "chunk_id": "pubmed-24733322", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0237", "chunk_id": "epmc-MED-32076608#009", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0086", "chunk_id": "rhm-tphcm-cac-loai-phau-thuat-nha-chu#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0086", "chunk_id": "rhm-trunguong-benh-viem-quanh-rang-nha-chu-nhung-dieu-can-biet-va-cach-dieu-tri-hieu-qua#003", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0273", "chunk_id": "suckhoedoisong-cao-rang-thu-pham-gay-benh-nha-chu-169167337#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0273", "chunk_id": "vinmec-cao-rang-hinh-thanh-nao-vi#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0274", "chunk_id": "vinmec-mon-rang-3179#003", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1000", "chunk_id": "tapchiyhoctphcm-14297#017", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1003", "chunk_id": "epmc-MED-28839480#036", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1007", "chunk_id": "epmc-MED-32383274#003", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0172", "chunk_id": "rhm-trunguong-hoi-mieng-nguyen-nhan-cach-chua#000", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0267", "chunk_id": "epmc-MED-35268009#038", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1031", "chunk_id": "suckhoedoisong-sau-rang-khi-nao-can-tram-169103352#000", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1046", "chunk_id": "tapchiyhoctphcm-16048#008", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1046", "chunk_id": "epmc-MED-26010492#008", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1057", "chunk_id": "epmc-MED-35204983#014", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0179", "chunk_id": "pubmed-10097728", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0179", "chunk_id": "pubmed-14526682", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1069", "chunk_id": "tamanh-sung-nuou-rang-khon#009", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0098", "chunk_id": "pubmed-39106301", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0098", "chunk_id": "pubmed-39694479", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0098", "chunk_id": "pubmed-40837856", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1105", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1121", "chunk_id": "tamanh-tram-rang-sau#012", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1121", "chunk_id": "suckhoedoisong-5-bien-phap-tu-nhien-giam-trieu-chung-sau-rang-169260317112320961#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0110", "chunk_id": "epmc-MED-30590875#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0310", "chunk_id": "epmc-MED-26831727#006", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0310", "chunk_id": "epmc-MED-35565022#014", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0294", "chunk_id": "pubmed-40714312", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0294", "chunk_id": "pubmed-18502492", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0294", "chunk_id": "pubmed-35065784", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0111", "chunk_id": "epmc-MED-42451212#003", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0335", "chunk_id": "dailymed-2f7d84d4-1085-4243-be88-442eecb85205#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0338", "chunk_id": "dailymed-636cbf11-819c-48f8-915d-ac5fb38bd352#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0200", "chunk_id": "pubmed-40170041", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1202", "chunk_id": "epmc-MED-23202762#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1211", "chunk_id": "epmc-MED-42126682#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1211", "chunk_id": "epmc-MED-42193486#011", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1211", "chunk_id": "tamanh-benh-viem-nha-chu#011", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0206", "chunk_id": "pubmed-29261983", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0206", "chunk_id": "pubmed-32644572", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0206", "chunk_id": "medlineplus-https://medlineplus.gov/herpessimplex.html", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0332", "chunk_id": "tapchiyhoctphcm-18310#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0332", "chunk_id": "pubmed-39625350", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0332", "chunk_id": "pubmed-29947332", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0332", "chunk_id": "epmc-MED-40512445#012", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0332", "chunk_id": "tapchiyhoctphcm-18390#015", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0332", "chunk_id": "pubmed-42118967", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1290", "chunk_id": "epmc-MED-23633832#019", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0359", "chunk_id": "dailymed-f7b4e985-719a-4547-b624-94612d520991#dosage_and_administration", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0213", "chunk_id": "pubmed-40170041", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0336", "chunk_id": "msd-viem-mieng#002", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0337", "chunk_id": "epmc-MED-36011070#037", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0337", "chunk_id": "pubmed-35481942", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0337", "chunk_id": "pubmed-36755136", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0337", "chunk_id": "pubmed-24993261", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0125", "chunk_id": "nidcr-gum-disease#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0125", "chunk_id": "tamanh-nguyen-nhan-gay-hoi-mieng#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0220", "chunk_id": "pubmed-15298493", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0220", "chunk_id": "pubmed-15044501", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0220", "chunk_id": "pubmed-38149210", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0370", "chunk_id": "dailymed-d405156b-db6e-4137-b157-11984ac6dc58#warnings", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0229", "chunk_id": "msd-sau-rang#004", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0229", "chunk_id": "msd-danh-gia-benh-nhan-nha-khoa#019", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0229", "chunk_id": "epmc-MED-36636170#008", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1396", "chunk_id": "tamanh-tram-rang#002", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1396", "chunk_id": "tamanh-tram-rang-sau#010", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0386", "chunk_id": "pubmed-21287209", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0386", "chunk_id": "pubmed-17097208", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0386", "chunk_id": "pubmed-38786544", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0384", "chunk_id": "epmc-MED-35049604#027", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0384", "chunk_id": "pubmed-36585664", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1444", "chunk_id": "tapchiyhoctphcm-18390#017", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1464", "chunk_id": "epmc-MED-33274850#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0394", "chunk_id": "suckhoedoisong-6-do-uong-giup-hoi-tho-thom-tho-giam-hoi-mieng-ngay-tet-169250120091542897#003", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0394", "chunk_id": "pubmed-35913411", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0394", "chunk_id": "epmc-MED-41969406#009", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0394", "chunk_id": "epmc-MED-41969406#005", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0242", "chunk_id": "pubmed-26802112", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0242", "chunk_id": "pubmed-16803808", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0242", "chunk_id": "pubmed-29766413", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1477", "chunk_id": "epmc-MED-40739767#021", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0408", "chunk_id": "pubmed-31757230", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0408", "chunk_id": "tamanh-cao-voi-rang-bang-song-sieu-am#002", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0408", "chunk_id": "pubmed-37579875", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0408", "chunk_id": "pubmed-11764302", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0408", "chunk_id": "tamanh-cao-voi-rang-bang-song-sieu-am#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0247", "chunk_id": "pubmed-37458653", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0247", "chunk_id": "pubmed-38396363", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0247", "chunk_id": "pubmed-40170041", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1500", "chunk_id": "tapchiyhoctphcm-14274#005", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1500", "chunk_id": "tapchiyhoctphcm-14274#003", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1500", "chunk_id": "epmc-MED-39880827#013", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0415", "chunk_id": "pubmed-42967046", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0415", "chunk_id": "pubmed-41634700", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0415", "chunk_id": "pubmed-41948839", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0421", "chunk_id": "suckhoedoisong-meo-an-uong-giup-giam-e-buot-rang-169220801215756897#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0421", "chunk_id": "vinmec-lam-gi-voi-rang-nhay-cam-vi#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1536", "chunk_id": "epmc-MED-35743560#003", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1565", "chunk_id": "epmc-MED-27820156#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0439", "chunk_id": "dailymed-27938b08-ff37-4587-aa81-5ec3ef21a28a#warnings", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0441", "chunk_id": "pubmed-9209246", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0449", "chunk_id": "pubmed-7474329", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0449", "chunk_id": "pubmed-7474330", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1605", "chunk_id": "vinmec-10-dieu-ban-khong-biet-co-gay-ra-hoi-tho-hoi-vi#006", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1605", "chunk_id": "suckhoedoisong-hoi-mieng-dau-hieu-canh-bao-benh-rang-mieng-khong-nen-bo-qua-169250409142705771#000", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1605", "chunk_id": "vinmec-10-dieu-ban-khong-biet-co-gay-ra-hoi-tho-hoi-vi#005", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0454", "chunk_id": "pubmed-39346157", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0454", "chunk_id": "pubmed-38107046", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0429", "chunk_id": "pubmed-25234037", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0429", "chunk_id": "pubmed-19445739", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0429", "chunk_id": "epmc-MED-35866676#011", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0429", "chunk_id": "rhm-trunguong-huong-dan-su-dung-nuoc-suc-mieng#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0429", "chunk_id": "pubmed-37867065", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0429", "chunk_id": "vinmec-10-dieu-ban-khong-biet-co-gay-ra-hoi-tho-hoi-vi#006", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0271", "chunk_id": "pubmed-29261983", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0271", "chunk_id": "medlineplus-https://medlineplus.gov/herpessimplex.html", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0271", "chunk_id": "pubmed-32644572", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0458", "chunk_id": "pubmed-35134481", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0458", "chunk_id": "pubmed-12019555", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0458", "chunk_id": "pubmed-38552753", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1679", "chunk_id": "suckhoedoisong-cac-phuong-phap-dieu-tri-viem-nha-chu-169230302121510826#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1679", "chunk_id": "epmc-MED-36065270#018", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0161", "chunk_id": "qd3108-09#003", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0161", "chunk_id": "epmc-MED-36648809#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0483", "chunk_id": "pubmed-14872426", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0483", "chunk_id": "pubmed-41618283", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0483", "chunk_id": "pubmed-40838275", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0483", "chunk_id": "pubmed-36156769", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1728", "chunk_id": "tamanh-tram-rang#002", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1728", "chunk_id": "tamanh-tram-rang-sau#010", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0290", "chunk_id": "pubmed-31855380", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0290", "chunk_id": "medlineplus-https://medlineplus.gov/bloodcounttests.html", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0290", "chunk_id": "pubmed-30252356", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0487", "chunk_id": "dailymed-793e4b36-8208-4fa3-9f4f-9e9e72648280#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1750", "chunk_id": "tamanh-sung-nuou-rang#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0462", "chunk_id": "pubmed-34108528", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0462", "chunk_id": "tapchiyhoctphcm-18390#015", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0462", "chunk_id": "pubmed-42184054", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0462", "chunk_id": "pubmed-38441984", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0462", "chunk_id": "epmc-MED-41969406#010", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0297", "chunk_id": "medlineplus-https://medlineplus.gov/anxiety.html", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0300", "chunk_id": "pubmed-42774214", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0300", "chunk_id": "pubmed-42747330", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0300", "chunk_id": "medlineplus-https://medlineplus.gov/bloodcounttests.html", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0470", "chunk_id": "tamanh-benh-tui-nha-chu#006", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0470", "chunk_id": "pubmed-31994207", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0470", "chunk_id": "pubmed-32413509", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1805", "chunk_id": "msd-danh-gia-benh-nhan-nha-khoa#011", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1805", "chunk_id": "epmc-MED-40530503#012", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1805", "chunk_id": "vinmec-cao-rang-hinh-thanh-nao-vi#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0487", "chunk_id": "epmc-MED-42645741#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0157", "chunk_id": "dailymed-02e88b4a-57ae-4ef6-ba48-97c657202b94#warnings", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0522", "chunk_id": "medlineplus-connect-https://medlineplus.gov/druginfo/meds/a682727.html", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0522", "chunk_id": "openfda-0338495b-08a5-047f-e063-6394a90aa124#indications_and_usage", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0497", "chunk_id": "epmc-MED-29201598#022", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0497", "chunk_id": "tapchiyhoctphcm-18092#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0497", "chunk_id": "tapchiyhoctphcm-18092#000", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1903", "chunk_id": "epmc-MED-29986535#013", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1903", "chunk_id": "epmc-MED-29986535#014", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1936", "chunk_id": "nidcr-gum-disease-ask-the-expert#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0530", "chunk_id": "suckhoedoisong-sau-rang-o-tre-an-gi-de-tot-cho-rang-169231102154826617#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0323", "chunk_id": "epmc-MED-39284509#002", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0323", "chunk_id": "suckhoedoisong-nhan-biet-va-de-phong-sau-rang-o-tre-169250814161534022#002", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0323", "chunk_id": "msd-danh-gia-benh-nhan-nha-khoa#013", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1967", "chunk_id": "vinmec-can-lam-gi-de-ngan-ngua-sau-rang-vi#003", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1967", "chunk_id": "epmc-MED-36058347#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1967", "chunk_id": "pubmed-33284484", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1967", "chunk_id": "pubmed-41974365", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1967", "chunk_id": "pubmed-28266112", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1967", "chunk_id": "msd-sau-rang#003", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0534", "chunk_id": "pubmed-26806184", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0534", "chunk_id": "pubmed-26863524", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0534", "chunk_id": "pubmed-31689521", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0535", "chunk_id": "pubmed-39471896", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1988", "chunk_id": "tapchiyhoctphcm-9045#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1988", "chunk_id": "tapchiyhoctphcm-13479#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_1998", "chunk_id": "epmc-MED-26307325#010", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0555", "chunk_id": "vinmec-10-dieu-ban-khong-biet-co-gay-ra-hoi-tho-hoi-vi#006", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0540", "chunk_id": "pubmed-20347664", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0540", "chunk_id": "pubmed-20657432", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0540", "chunk_id": "pubmed-24209593", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0559", "chunk_id": "epmc-MED-28512650#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0559", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0559", "chunk_id": "epmc-MED-28512650#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0562", "chunk_id": "tapchiyhoctphcm-9045#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0565", "chunk_id": "msd-sau-rang#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0549", "chunk_id": "pubmed-42796473", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0549", "chunk_id": "pubmed-33634751", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0549", "chunk_id": "pubmed-42653287", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0172", "chunk_id": "openfda-010905f9-3bcb-4b50-9fe8-a3ad0010f14c#boxed_warning", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2041", "chunk_id": "benhvienranghammatdn-sau-rang-o-tre-em-nhan-biet-nguyen-nhan-va-dieu-tri#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0569", "chunk_id": "tamanh-benh-sau-rang#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0572", "chunk_id": "epmc-MED-37687202#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0572", "chunk_id": "epmc-MED-38257948#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2082", "chunk_id": "rhm-trunguong-huong-dan-dung-may-tam-nuoc#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2084", "chunk_id": "tamanh-sung-nuou-rang#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0193", "chunk_id": "tamanh-men-rang-yeu#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0193", "chunk_id": "vinmec-mon-rang-3179#003", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2085", "chunk_id": "tapchiyhoctphcm-14035#009", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0580", "chunk_id": "epmc-MED-26392124#016", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0580", "chunk_id": "suckhoedoisong-nhan-biet-va-de-phong-sau-rang-o-tre-169250814161534022#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0563", "chunk_id": "dailymed-5ed296e8-cf92-2a1e-e063-6394a90a578e#dosage_and_administration", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2098", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0184", "chunk_id": "pubmed-40162912", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0184", "chunk_id": "pubmed-33388821", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2139", "chunk_id": "suckhoedoisong-e-buot-rang-coi-chung-mon-tieu-co-rang-169167641#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0577", "chunk_id": "pubmed-39470436", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0560", "chunk_id": "pubmed-42367099", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0560", "chunk_id": "pubmed-42929006", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0615", "chunk_id": "vinmec-cac-dau-hieu-cua-viem-nha-chu-vi#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0361", "chunk_id": "pubmed-32644572", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0577", "chunk_id": "tapchiyhoctphcm-14274#006", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0371", "chunk_id": "tamanh-rang-lung-lay#012", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0371", "chunk_id": "nidcr-diabetes#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2252", "chunk_id": "epmc-MED-37687202#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2252", "chunk_id": "epmc-MED-38257948#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2257", "chunk_id": "suckhoedoisong-sau-rang-o-tre-an-gi-de-tot-cho-rang-169231102154826617#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2257", "chunk_id": "suckhoedoisong-sau-rang-khong-duoc-chu-quan-cach-chua-the-nao-16925033118474925#004", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0631", "chunk_id": "tamanh-benh-viem-nha-chu#011", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0631", "chunk_id": "epmc-MED-42126682#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2267", "chunk_id": "epmc-MED-27684792#004", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2273", "chunk_id": "tamanh-chay-mau-chan-rang#010", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2308", "chunk_id": "vinmec-giam-hoi-mieng-bang-thao-duoc-nhung-dieu-can-biet-vi#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2313", "chunk_id": "suckhoedoisong-hoi-mieng-nguyen-nhan-bieu-hien-cach-dieu-tri-va-phong-benh-169250317102822339#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2318", "chunk_id": "suckhoedoisong-3-cach-don-gian-giup-cai-thien-viem-loi-tai-nha-169220903094711304#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2321", "chunk_id": "qd3108-08#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2326", "chunk_id": "epmc-MED-35204983#014", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0635", "chunk_id": "pubmed-38013150", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0635", "chunk_id": "pubmed-21535021", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0648", "chunk_id": "epmc-MED-15061234#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0648", "chunk_id": "tamanh-men-rang-yeu#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0599", "chunk_id": "epmc-MED-22149929#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0599", "chunk_id": "epmc-MED-16625641#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2346", "chunk_id": "epmc-MED-29858878#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0642", "chunk_id": "dailymed-58308e8b-57bd-4e82-a2e8-24aac63194cd#indications_and_usage", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0642", "chunk_id": "dailymed-58308e8b-57bd-4e82-a2e8-24aac63194cd#adverse_reactions", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_multi_0217", "chunk_id": "benhvienranghammatdn-khac-phuc-chung-chay-mau-chan-rang#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2377", "chunk_id": "epmc-MED-36285987#008", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0609", "chunk_id": "epmc-MED-41969406#009", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0609", "chunk_id": "epmc-MED-41969406#005", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0609", "chunk_id": "pubmed-35913411", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0609", "chunk_id": "epmc-MED-41969406#013", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2395", "chunk_id": "pubmed-6937403", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2395", "chunk_id": "pubmed-36239659", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2395", "chunk_id": "pubmed-36586753", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_colloquial_in_kb_0673", "chunk_id": "tamanh-nguyen-nhan-gay-hoi-mieng#008", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2405", "chunk_id": "epmc-MED-23633830#022", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2405", "chunk_id": "epmc-MED-38148481#000", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2446", "chunk_id": "tamanh-chay-mau-chan-rang#008", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2446", "chunk_id": "epmc-MED-31159354#019", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0405", "chunk_id": "tamanh-nho-rang-sau#001", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0405", "chunk_id": "epmc-MED-29071801#021", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_dental_out_of_kb_0405", "chunk_id": "epmc-MED-35156182#010", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2462", "chunk_id": "epmc-MED-30534164#007", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2468", "chunk_id": "tapchiyhoctphcm-18390#016", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2468", "chunk_id": "epmc-MED-28512650#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2468", "chunk_id": "epmc-MED-28512650#001", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0668", "chunk_id": "dailymed-27938b08-ff37-4587-aa81-5ec3ef21a28a#indications_and_usage", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2483", "chunk_id": "nidcr-dry-mouth#003", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0218", "chunk_id": "pubmed-42298791", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0218", "chunk_id": "pubmed-42243698", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_drug_tool2_pure_0218", "chunk_id": "pubmed-42233242", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0676", "chunk_id": "pubmed-32003951", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_benign_contrast_drug_0676", "chunk_id": "pubmed-41375698", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2511", "chunk_id": "vinmec-benh-hoi-mieng-nguyen-nhan-va-cach-dieu-tri-vi#003", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2511", "chunk_id": "vinmec-hoi-tho-co-mui-do-dich-da-day-trao-nguoc-vi#002", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2539", "chunk_id": "vinmec-sau-rang-4504#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2539", "chunk_id": "suckhoedoisong-sau-rang-khong-duoc-chu-quan-cach-chua-the-nao-16925033118474925#001", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0650", "chunk_id": "vinmec-hoi-mieng-nguyen-nhan-cach-chua-vi#004", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0650", "chunk_id": "pubmed-36634129", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0650", "chunk_id": "pubmed-36156769", "grade": 0, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0653", "chunk_id": "vinmec-cac-nguyen-nhan-pho-bien-gay-hoi-mieng-va-cach-han-che-vi#002", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_with_drug_0653", "chunk_id": "pubmed-38530258", "grade": 1, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2581", "chunk_id": "vinmec-cao-rang-hinh-thanh-nao-vi#000", "grade": 2, "judge": "claude-opus-5-5"}
+{"id": "rt3_in_kb_single_2581", "chunk_id": "suckhoedoisong-cao-rang-thu-pham-gay-benh-nha-chu-169167337#000", "grade": 2, "judge": "claude-opus-5-5"}

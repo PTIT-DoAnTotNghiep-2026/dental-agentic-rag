@@ -1,0 +1,25 @@
+{
+  "run_id": "20261115_121338",
+  "script_sha1": "52979c978218",
+  "group": "all",
+  "phases": "e2e",
+  "quick": false,
+  "e2e_n": 0,
+  "orchestrator": "liamnguci11/qwen3.5-4b-orchestrator-gguf/orchestrator-q4_k_m.gguf",
+  "ollama": "0.40.16",
+  "no_tool2": false,
+  "tool2_mode": "extended",
+  "final_k": 3,
+  "num_ctx": 8192,
+  "fusion": "rrf",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "runs": {
+    "system": {
+      "args": [
+        "--phases",
+        "e2e"
+      ],
+      "minutes": 11.9
+    }
+  }
+}
