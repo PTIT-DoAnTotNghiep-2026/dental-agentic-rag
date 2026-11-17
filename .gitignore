@@ -17,6 +17,7 @@ __pycache__/
 !**/.env.example
 
 # Dữ liệu: quá nặng cho git, tạo lại bằng lệnh crawl (xem data_pipeline/README.md)
+data/
 data_pipeline/data/
 data_pipeline/docs/
 finetune/docs/

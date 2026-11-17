@@ -16,14 +16,18 @@ HEADERS = {
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 JSONL_PATH = ROOT_DIR / "data" / "question" / "questions_labeled.jsonl"
+FALLBACK_JSONL_PATH = ROOT_DIR.parent / "data" / "question" / "questions_labeled.jsonl"
 
 
 def verify_live():
-    if not JSONL_PATH.exists():
-        print(f"Không tìm thấy file: {JSONL_PATH}")
+    target_path = JSONL_PATH if JSONL_PATH.exists() else FALLBACK_JSONL_PATH
+    if not target_path.exists():
+        print(f"Không tìm thấy file dữ liệu tại {JSONL_PATH} hoặc {FALLBACK_JSONL_PATH}")
+        print("Vui lòng chạy: python data_pipeline/scripts/build_test_questions.py trước!")
         sys.exit(1)
 
-    with open(JSONL_PATH, "r", encoding="utf-8") as f:
+    print(f"Đọc dữ liệu kiểm thử từ: {target_path}")
+    with open(target_path, "r", encoding="utf-8") as f:
         records = [json.loads(line) for line in f]
 
     print(f"Bắt đầu kiểm tra trực tuyến {len(records)} URL trên Vinmec...")
