@@ -172,14 +172,15 @@ tính là trượt). Thang điểm mỗi cặp (câu hỏi, đoạn): 0 không l
 4. `score`: hit@1/3/5/10/20/30, MRR@10, nDCG@5 theo nhãn mới (strict: điểm 2; lenient: điểm >= 1), cùng chỉ số theo nhãn
    cũ trên cùng mẫu, theo ngôn ngữ và nhóm, khoảng tin cậy 95% của các hiệu (fine-tune - gốc, hệ thống - lai fine-tune),
    p-value của cùng các hiệu đó, và Cohen's kappa. Kết quả ở
-   `../data_pipeline/data/data_final/results_benchmark/retrieval_pooling/relevance_metrics.json`.
-   - Khoảng tin cậy (`ci_strict`): bootstrap ghép cặp, lấy mẫu lại theo câu hỏi.
+   [results/retrieval_pooling/relevance_metrics.json](results/retrieval_pooling/relevance_metrics.json), cùng nhãn
+   (`qrels.jsonl`) và danh sách xếp hạng không có nội dung đoạn văn (`relevance_runs.json`).
+   - Khoảng tin cậy (`ci_strict`): bootstrap ghép cặp, lấy mẫu lại theo bài (cùng đơn vị với p-value).
    - p-value (`p_strict`): kiểm định hoán vị ghép cặp hai phía, 10.000 lần. Các câu sinh từ cùng một bài được đảo dấu
      chung, vì chúng không độc lập. `p_strict_holm` là p sau hiệu chỉnh Holm trên các cặp phương pháp của cùng một chỉ số.
 
 ```powershell
 $DATA = "../data_pipeline/data/data_final/benchmark_retrieval_pooling"       # bộ câu, danh sách xếp hạng, nhãn
-$RESULTS = "../data_pipeline/data/data_final/results_benchmark/retrieval_pooling"   # kết quả
+$RESULTS = "results/retrieval_pooling"                                         # kết quả (có trên git)
 python scripts/benchmark_relevance.py next $DATA
 python scripts/benchmark_relevance.py human $DATA --n 200
 python scripts/benchmark_relevance.py score $DATA --out $RESULTS/relevance_metrics.json `

@@ -46,7 +46,7 @@ Cách chạy:
     python benchmark_relevance.py pool --orchestrator <tk>/qwen3.5-4b-orchestrator-merged \\
         --sft-data <tk>/dental-orchestrator-sft --ollama-model dental-orchestrator --out-dir relevance
     # máy bất kỳ, trong finetune/. Bộ câu và nhãn nằm ở <DATA> = ../data_pipeline/data/data_final/benchmark_retrieval_pooling,
-    # kết quả ở <RESULTS> = ../data_pipeline/data/data_final/results_benchmark/retrieval_pooling
+    # kết quả ở <RESULTS> = results/retrieval_pooling (có trên git)
     python scripts/benchmark_relevance.py next <DATA>
     # molab: xem notebooks/eval/benchmark_relevance_molab.ipynb (Ô 9-11); token của tài khoản giữ mô hình đặt trong biến môi
     # trường HF_TOKEN_<TÀI KHOẢN viết hoa, ký tự khác chữ và số đổi thành _>
