@@ -2,7 +2,8 @@
 Đưa code cần cho các notebook molab lên dataset riêng tư trên Hugging Face:
     - package của hệ thống system/dental_rag/ (luồng xử lý, Tool 1, Tool 2, LLM điều phối, CSDL hỏi đáp);
     - script đánh giá end-to-end (benchmark_system.py), so sánh cách gộp của Tool 1 (benchmark_fusion.py), benchmark
-      nhãn liên quan nhiều mức (benchmark_relevance.py);
+      nhãn liên quan nhiều mức (benchmark_relevance.py), đánh giá bằng chuyên gia (expert_eval_run.py,
+      expert_eval_forms.py);
     - lược đồ PostgreSQL (init.sql ở gốc repo, dùng cho notebooks/eval/chat_demo_molab.ipynb).
 Các notebook trong notebooks/eval/ tải những file này về và chạy. Cùng dataset này nhận kết quả đánh giá do notebook
 đẩy lên.
@@ -27,7 +28,8 @@ HERE = Path(__file__).resolve().parent
 PACKAGE = HERE.parents[1] / "system" / "dental_rag"
 # đường dẫn trong dataset -> file trong repo
 FILES = {f"code/{p.name}": p for p in (HERE / "benchmark_system.py", HERE / "benchmark_fusion.py",
-                                       HERE / "benchmark_relevance.py", HERE.parents[1] / "init.sql")}
+                                       HERE / "benchmark_relevance.py", HERE / "expert_eval_run.py",
+                                       HERE / "expert_eval_forms.py", HERE.parents[1] / "init.sql")}
 FILES |= {f"code/dental_rag/{p.name}": p for p in sorted(PACKAGE.glob("*.py"))}
 REPO_NAME = "dental-system-eval"
 
