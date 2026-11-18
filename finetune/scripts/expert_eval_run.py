@@ -141,13 +141,13 @@ class Store:
             for qid in order:
                 r = self.records.get(qid)
                 if r and "crashed" not in r:
-                    f.write(json.dumps({k: r[k] for k in keys} | {"groups": r.get("groups"), "form": r.get("form"),
+                    f.write(json.dumps({k: r[k] for k in keys} | {"groups": r.get("groups"),
                                                                    "split": r.get("split"), "source": r.get("source")},
                                        ensure_ascii=False) + "\n")
 
 
 def base_record(q: dict) -> dict:
-    return {"id": q["id"], "category": q.get("category"), "groups": q.get("groups", []), "form": q.get("form"),
+    return {"id": q["id"], "category": q.get("category"), "groups": q.get("groups", []),
             "split": q.get("split"), "source": q.get("source"), "question": q["question"]}
 
 

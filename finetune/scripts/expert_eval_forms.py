@@ -389,8 +389,7 @@ def cmd_make(args):
             code = f"Q{form_codes.pop()}"
             x, y = (sa, sc) if a_is_x else (sc, sa)
             key_items.append({"form_id": code, "question_id": r["id"], "assignment": part, "subset": subset,
-                              "category": r["category"], "X": x, "Y": y, "groups": r.get("groups"),
-                              "form": r.get("form")})
+                              "category": r["category"], "X": x, "Y": y, "groups": r.get("groups")})
             row = {"form_id": code, "question": r["question"], "X_text": texts[x][r["id"]]["reply_normalized"],
                    "Y_text": texts[y][r["id"]]["reply_normalized"]}
             for rater in (raters if part == "shared" else [part]):
@@ -466,7 +465,6 @@ def cmd_make(args):
         "by_subset": dict(Counter(k["subset"] for k in key_items)),
         "a_is_x": {s: sum(k["X"] == sa for k in key_items if k["subset"] == s) for s in ("in_kb", "dental_out_of_kb")},
         "in_kb_by_group": dict(Counter((k["groups"] or ["?"])[0] for k in key_items if k["subset"] == "in_kb")),
-        "by_form": dict(Counter(k["form"] for k in key_items)),
         "per_rater_questions": {r: len(v) for r, v in by_rater.items()},
         "per_rater_answers": {r: 2 * len(v) for r, v in by_rater.items()},
         "a_is_x_per_rater": {r: sum(code_of[it["form_id"]]["X"] == sa for it in by_rater[r]) for r in raters},
