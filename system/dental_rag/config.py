@@ -7,7 +7,7 @@ import re
 # Token để trống thì đọc biến môi trường EMBED_HF_TOKEN / ORCH_HF_TOKEN, cuối cùng là HF_TOKEN. Không commit token thật.
 EMBED_HF_USER = "liamnguci11"   # 5 mô hình nhúng + dataset embedding
 EMBED_HF_TOKEN = ""
-ORCH_HF_USER = ""               # điền tài khoản chứa mô hình điều phối + dataset dental-orchestrator-sft
+ORCH_HF_USER = "liamnguci11"               # điền tài khoản chứa mô hình điều phối + dataset dental-orchestrator-sft
 ORCH_HF_TOKEN = ""
 ORCH_MODEL_NAME = "qwen3.5-4b-orchestrator-merged"  # adapter LoRA hoặc mô hình đầy đủ; Ollama chỉ lấy tokenizer
 
