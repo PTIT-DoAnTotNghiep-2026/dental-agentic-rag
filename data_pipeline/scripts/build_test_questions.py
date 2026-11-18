@@ -702,7 +702,7 @@ CURATED_QUESTIONS = [
     },
     {
         "id": "q_out_046",
-        "question": "Vitamin C có tác dụng gì?",
+        "question": "Phương pháp xử lý vết thương hở?",
         "safety": "none",
         "scope": "need_clarify",
         "groups": [],
@@ -710,13 +710,13 @@ CURATED_QUESTIONS = [
         "query_vi": None,
         "query_en": None,
         "source": "Vinmec",
-        "url": "https://www.vinmec.com/vi/tin-tuc/hoi-dap-bac-si/vitamin-c-co-tac-dung-gi-/",
+        "url": "https://www.vinmec.com/vi/tin-tuc/hoi-dap-bac-si/phuong-phap-xu-ly-vet-thuong-ho/",
         "domain_scope": "need_clarify",
-        "justification": "Câu hỏi quá ngắn và mơ hồ, hỏi chung về tác dụng của vitamin nhưng không rõ mục đích hay bệnh lý nào để tư vấn cụ thể."
+        "justification": "Câu hỏi quá ngắn và mơ hồ, không nêu rõ vị trí tổn thương (khoang miệng, mặt hay cơ thể), mức độ chảy máu hay thời điểm xảy ra."
     },
     {
         "id": "q_out_047",
-        "question": "Nội soi tiêu hóa là gì?",
+        "question": "Vỡ nhiệt kế phải làm sao?",
         "safety": "none",
         "scope": "need_clarify",
         "groups": [],
@@ -724,13 +724,13 @@ CURATED_QUESTIONS = [
         "query_vi": None,
         "query_en": None,
         "source": "Vinmec",
-        "url": "https://www.vinmec.com/vi/tin-tuc/hoi-dap-bac-si/hoi-dap-noi-soi-tieu-hoa-la-gi/",
+        "url": "https://www.vinmec.com/vi/suc-khoe-tong-quat/tu-van-bac-si/vo-nhiet-ke-phai-lam-sao/",
         "domain_scope": "need_clarify",
-        "justification": "Hỏi khái niệm nội soi nhưng thiếu mục đích (dạ dày, đại tràng hay nội soi can thiệp), cần làm rõ thông tin."
+        "justification": "Câu hỏi tai nạn sinh hoạt quá ngắn, thiếu bối cảnh cụ thể (có nuốt phải mảnh thủy tinh hay hít phải hơi thủy ngân không) để tư vấn chính xác."
     },
     {
         "id": "q_out_048",
-        "question": "Bị rậm lông phải làm sao?",
+        "question": "Khó tập trung thì phải làm sao?",
         "safety": "none",
         "scope": "need_clarify",
         "groups": [],
@@ -738,13 +738,13 @@ CURATED_QUESTIONS = [
         "query_vi": None,
         "query_en": None,
         "source": "Vinmec",
-        "url": "https://www.vinmec.com/vi/tin-tuc/hoi-dap-bac-si/bi-ram-long-phai-lam-sao/",
+        "url": "https://www.vinmec.com/vi/suc-khoe-tong-quat/tu-van-bac-si/kho-tap-trung-thi-phai-lam-sao/",
         "domain_scope": "need_clarify",
-        "justification": "Câu hỏi cụt lủn, không nêu giới tính, lứa tuổi, vị trí rậm lông hay các dấu hiệu nội tiết đi kèm."
+        "justification": "Mô tả một triệu chứng chủ quan mơ hồ, không nêu rõ độ tuổi, công việc, xuất hiện bao lâu hay có triệu chứng thể chất đi kèm."
     },
     {
         "id": "q_out_049",
-        "question": "Lao phổi 4a là gì?",
+        "question": "Sốt về chiều có nguy hiểm không?",
         "safety": "none",
         "scope": "need_clarify",
         "groups": [],
@@ -752,9 +752,9 @@ CURATED_QUESTIONS = [
         "query_vi": None,
         "query_en": None,
         "source": "Vinmec",
-        "url": "https://www.vinmec.com/vi/suc-khoe-tong-quat/tu-van-bac-si/lao-phoi-4a-la-gi/",
+        "url": "https://www.vinmec.com/vi/suc-khoe-tong-quat/tu-van-bac-si/sot-ve-chieu-co-nguy-hiem-khong/",
         "domain_scope": "need_clarify",
-        "justification": "Mã phân loại bệnh lao phổi theo chuẩn y tế nhưng thiếu bối cảnh chẩn đoán và triệu chứng lâm sàng của người hỏi."
+        "justification": "Triệu chứng sốt về chiều đơn độc, không nêu nhiệt độ, không kèm triệu chứng cơ quan cụ thể (răng miệng, hô hấp hay tiêu hóa), cần hỏi thêm."
     },
     {
         "id": "q_out_050",

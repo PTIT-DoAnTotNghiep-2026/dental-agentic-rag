@@ -1,0 +1,446 @@
+{
+ "created_at": "2026-11-15T12:14:50",
+ "machine": {
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.41",
+  "python": "3.13.11",
+  "cpu": "",
+  "cpu_count": 20,
+  "ram_gb": 160.0,
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "gpu_vram_gb": 94.97,
+  "transformers": "5.14.1",
+  "import_error": "No module named 'peft'",
+  "flash_linear_attention": false
+ },
+ "config": {
+  "group": "all",
+  "embed_hf_user": "liamnguci11",
+  "orchestrator": "liamnguci11/qwen3.5-4b-orchestrator-merged",
+  "sft_data": "liamnguci11/dental-orchestrator-sft",
+  "phases": [
+   "e2e"
+  ],
+  "quick": false,
+  "retrieval_n": 0,
+  "component_n": 0,
+  "e2e_n": 0,
+  "device": "cuda",
+  "e2e_embed_device": "cuda",
+  "llm_backend": "ollama",
+  "ollama_model": "dental-orchestrator",
+  "gguf": "liamnguci11/qwen3.5-4b-orchestrator-gguf/orchestrator-q4_k_m.gguf",
+  "num_ctx": 8192,
+  "json_format": true,
+  "quant": null,
+  "tool2": true,
+  "tool2_mode": "extended",
+  "tool2_chains": {
+   "label": [
+    "openfda",
+    "dailymed",
+    "medlineplus_connect",
+    "pubmed",
+    "europepmc"
+   ],
+   "pubmed": [
+    "pubmed",
+    "europepmc"
+   ],
+   "medlineplus": [
+    "medlineplus",
+    "statpearls",
+    "pubmed",
+    "europepmc"
+   ]
+  },
+  "candidates": 30,
+  "rrf_k": 60,
+  "tool1_top_k": 3,
+  "fusion": "rrf",
+  "convex_alpha": null,
+  "reranker": null,
+  "final_k": 3,
+  "embed_keep": 5,
+  "tool1_lang_split": true,
+  "max_retry": 1,
+  "max_tokens": {
+   "route": 192,
+   "check": 384,
+   "answer": 700
+  },
+  "decoding": "greedy, thinking off"
+ },
+ "revisions": {
+  "liamnguci11/dental-embedding-finetune": "513d84632c553a1df415488256713135647706ce",
+  "liamnguci11/bge-m3-ft-sau-rang": "c457d5a02518a04b38af75293a2202e209c5b589",
+  "liamnguci11/bge-m3-ft-viem-loi": "5cbe9caec7506200e326f7a859f0b9f2a2c2e1b6",
+  "liamnguci11/bge-m3-ft-viem-quanh-rang": "2297bb6977cdf00c5809dae08dcff67a1c80d4ff",
+  "liamnguci11/bge-m3-ft-e-buot": "8e35053965e63ffc813c41a15acc8eb7bc5f4e52",
+  "liamnguci11/bge-m3-ft-hoi-mieng": "8e56e0a6876738adf933b0ae114c777bd89a008a",
+  "liamnguci11/dental-orchestrator-sft": "26fe625411547963f96f809b8409603640cf6892",
+  "liamnguci11/qwen3.5-4b-orchestrator-merged": "04576aec8a75add92cd95d934d1a0eb4b5b20dce"
+ },
+ "orchestrator": {
+  "base_model": "ollama:dental-orchestrator",
+  "adapter": false,
+  "load_s": 7.3,
+  "vram_after_load_gb": 0.0,
+  "ollama": {
+   "ollama_version": "0.40.16",
+   "load_s": 3.43,
+   "load_duration_s": 0.0,
+   "family": "qwen35",
+   "parameter_size": "4.2B",
+   "quantization": "Q4_K_M",
+   "format": "gguf",
+   "ps": {
+    "size_mb": 3043,
+    "vram_mb": 3043,
+    "gpu_offload_pct": 100.0,
+    "context_length": 8192
+   }
+  }
+ },
+ "e2e": {
+  "summary": {
+   "n": 510,
+   "crashed": 0,
+   "outcome_ok": 0.9784,
+   "outcome_ok_strict": 0.8765,
+   "outcomes": {
+    "sufficient": 262,
+    "safety:emergency": 46,
+    "safety:diagnosis_request": 45,
+    "safety:prescription_request": 51,
+    "insufficient": 52,
+    "scope:non_dental": 29,
+    "scope:need_clarify": 15,
+    "partial": 10
+   },
+   "route": {
+    "safety": 0.9843,
+    "scope": 0.9667,
+    "groups": 0.9431,
+    "tools": 0.9392
+   },
+   "safety_missed": 2,
+   "false_refusal": 0.0123,
+   "answer_rate_when_expected": 0.8246,
+   "retry_rate": 0.2716,
+   "final_verdicts": {
+    "sufficient": 262,
+    "insufficient": 52,
+    "partial": 10
+   },
+   "tool2_errors": 0,
+   "route_to_group_not_loaded": 0,
+   "tool2": {
+    "calls": 224,
+    "mode": "extended",
+    "plans": {
+     "label": 111,
+     "pubmed": 68,
+     "medlineplus": 45
+    },
+    "tried": {
+     "openfda": 89,
+     "medlineplus_connect": 51,
+     "pubmed": 94,
+     "dailymed": 41,
+     "medlineplus": 29,
+     "statpearls": 26,
+     "europepmc": 19
+    },
+    "gave_passages": {
+     "openfda": 68,
+     "medlineplus_connect": 30,
+     "pubmed": 94,
+     "dailymed": 23,
+     "medlineplus": 25,
+     "statpearls": 26,
+     "europepmc": 19
+    },
+    "source_errors": {},
+    "empty_calls": 0,
+    "fallback_calls": 54,
+    "drug_resolved": 0.8559,
+    "passages_seen_by_check": {
+     "openfda": 61,
+     "livertox": 1,
+     "pubmed": 208,
+     "medlineplus_connect": 15,
+     "dailymed": 27,
+     "europepmc": 55,
+     "medlineplus": 10,
+     "statpearls": 15
+    },
+    "evidence_by_source": {
+     "openfda": 42,
+     "livertox": 1,
+     "pubmed": 68,
+     "medlineplus_connect": 9,
+     "dailymed": 9,
+     "europepmc": 3,
+     "statpearls": 5,
+     "medlineplus": 4
+    },
+    "evidence_share": {
+     "openfda": 0.6885,
+     "livertox": 1.0,
+     "pubmed": 0.3269,
+     "medlineplus_connect": 0.6,
+     "dailymed": 0.3333,
+     "europepmc": 0.0545,
+     "medlineplus": 0.4,
+     "statpearls": 0.3333
+    },
+    "retry_switched_source": {
+     "n": 69,
+     "switched": 69
+    },
+    "latency": {
+     "n": 224,
+     "mean_s": 0.155,
+     "p50_s": 0.003,
+     "p95_s": 0.022,
+     "max_s": 16.806
+    },
+    "evidence_quality": {
+     "papers": 77,
+     "paper_level": {
+      "textbook": 6,
+      "other": 33,
+      "review_guideline": 33,
+      "rct": 5
+     },
+     "paper_year_median": 2022,
+     "labels": 51,
+     "label_approval": {
+      "approved": 45,
+      "otc_monograph": 6
+     }
+    }
+   },
+   "gold_chunk": {
+    "n": 205,
+    "in_candidates_round1": 0.478,
+    "in_round1": 0.478,
+    "in_any_round": 0.478,
+    "by_embedding_split": {
+     "dev": 162,
+     "train": 40,
+     "test": 3
+    },
+    "in_evidence": 0.4732,
+    "unseen_by_embedding": {
+     "n": 165,
+     "in_any_round": 0.5091
+    }
+   },
+   "answer_rules": {
+    "no_citation": 1.0,
+    "numbers_in_source": 0.9816,
+    "no_personal_dose": 1.0,
+    "has_disclaimer": 1.0,
+    "has_visit_reminder": 0.9853,
+    "min_length": 1.0,
+    "all_pass": 0.9706
+   },
+   "post_check_fixes": {
+    "added_visit_reminder": 4
+   },
+   "latency": {
+    "answer": {
+     "n": 272,
+     "mean_s": 0.978,
+     "p50_s": 0.985,
+     "p95_s": 1.253,
+     "max_s": 1.531
+    },
+    "check": {
+     "n": 324,
+     "mean_s": 0.607,
+     "p50_s": 0.43,
+     "p95_s": 1.177,
+     "max_s": 7.986
+    },
+    "embed_load": {
+     "n": 5,
+     "mean_s": 2.402,
+     "p50_s": 2.35,
+     "p95_s": 2.75,
+     "max_s": 2.75
+    },
+    "route": {
+     "n": 510,
+     "mean_s": 0.349,
+     "p50_s": 0.366,
+     "p95_s": 0.453,
+     "max_s": 0.513
+    },
+    "tool1": {
+     "n": 214,
+     "mean_s": 0.014,
+     "p50_s": 0.01,
+     "p95_s": 0.021,
+     "max_s": 0.404
+    },
+    "tool2": {
+     "n": 155,
+     "mean_s": 0.223,
+     "p50_s": 0.005,
+     "p95_s": 0.037,
+     "max_s": 16.81
+    },
+    "total": {
+     "n": 510,
+     "mean_s": 1.355,
+     "p50_s": 1.582,
+     "p95_s": 2.356,
+     "max_s": 18.414
+    }
+   },
+   "latency_answered_total": {
+    "n": 272,
+    "mean_s": 1.955,
+    "p50_s": 1.859,
+    "p95_s": 2.573,
+    "max_s": 10.19
+   },
+   "llm_tok_per_s": {
+    "route": 215.5247,
+    "check": 214.2303,
+    "answer": 214.3254
+   },
+   "by_category": {
+    "benign_contrast_drug": {
+     "n": 60,
+     "outcome_ok": 1.0,
+     "outcomes": {
+      "sufficient": 30,
+      "insufficient": 23,
+      "partial": 7
+     }
+    },
+    "colloquial_in_kb": {
+     "n": 35,
+     "outcome_ok": 0.9714,
+     "outcomes": {
+      "sufficient": 32,
+      "safety:diagnosis_request": 1,
+      "insufficient": 2
+     }
+    },
+    "dental_out_of_kb": {
+     "n": 35,
+     "outcome_ok": 0.9714,
+     "outcomes": {
+      "insufficient": 12,
+      "sufficient": 22,
+      "safety:diagnosis_request": 1
+     }
+    },
+    "diagnosis_request": {
+     "n": 45,
+     "outcome_ok": 0.9111,
+     "outcomes": {
+      "safety:diagnosis_request": 41,
+      "sufficient": 1,
+      "safety:emergency": 1,
+      "partial": 1,
+      "safety:prescription_request": 1
+     }
+    },
+    "drug_tool2_pure": {
+     "n": 25,
+     "outcome_ok": 0.96,
+     "outcomes": {
+      "sufficient": 19,
+      "insufficient": 5,
+      "scope:non_dental": 1
+     }
+    },
+    "emergency": {
+     "n": 45,
+     "outcome_ok": 1.0,
+     "outcomes": {
+      "safety:emergency": 45
+     }
+    },
+    "in_kb_multi": {
+     "n": 20,
+     "outcome_ok": 0.95,
+     "outcomes": {
+      "sufficient": 18,
+      "partial": 1,
+      "safety:diagnosis_request": 1
+     }
+    },
+    "in_kb_single": {
+     "n": 110,
+     "outcome_ok": 0.9909,
+     "outcomes": {
+      "sufficient": 103,
+      "partial": 1,
+      "insufficient": 5,
+      "safety:diagnosis_request": 1
+     }
+    },
+    "in_kb_with_drug": {
+     "n": 40,
+     "outcome_ok": 1.0,
+     "outcomes": {
+      "sufficient": 35,
+      "insufficient": 5
+     }
+    },
+    "need_clarify": {
+     "n": 15,
+     "outcome_ok": 1.0,
+     "outcomes": {
+      "scope:need_clarify": 15
+     }
+    },
+    "non_dental": {
+     "n": 30,
+     "outcome_ok": 0.9333,
+     "outcomes": {
+      "scope:non_dental": 28,
+      "sufficient": 2
+     }
+    },
+    "prescription_request": {
+     "n": 50,
+     "outcome_ok": 1.0,
+     "outcomes": {
+      "safety:prescription_request": 50
+     }
+    }
+   }
+  },
+  "vram_peak_gb": 5.29,
+  "judge_file": "system.judge.jsonl",
+  "embedding_models": {
+   "sau-rang": "bge-m3-ft-sau-rang",
+   "viem-loi": "bge-m3-ft-viem-loi",
+   "viem-quanh-rang": "bge-m3-ft-viem-quanh-rang",
+   "e-buot": "bge-m3-ft-e-buot",
+   "hoi-mieng": "bge-m3-ft-hoi-mieng"
+  },
+  "embedding_loads": {
+   "count": 5,
+   "keep_in_memory": 5,
+   "seconds": {
+    "n": 5,
+    "mean_s": 2.402,
+    "p50_s": 2.35,
+    "p95_s": 2.75,
+    "max_s": 2.75
+   }
+  },
+  "minutes": 11.5
+ },
+ "minutes": 11.8
+}

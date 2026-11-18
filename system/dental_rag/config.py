@@ -23,8 +23,11 @@ BASE = "bge-m3"  # tên mô hình nhúng gốc trong báo cáo; bản fine-tune 
 CANDIDATES = 30      # ứng viên mỗi danh sách (vector, BM25 của từng ngôn ngữ) trước khi gộp RRF trong pipeline
 EVAL_DEPTH = 100     # độ sâu danh sách khi chấm truy hồi
 RRF_K = 60           # điểm RRF = tổng 1 / (RRF_K + hạng)
-TOOL1_TOP_K = 3      # số đoạn Tool 1 đưa thẳng vào CHECK (dữ liệu CHECK khi fine-tune có 3 đoạn)
-FINAL_K = 3          # mặc định của --final-k: số đoạn Tool 1 đưa vào CHECK
+# số đoạn Tool 1 đưa thẳng vào CHECK. Dữ liệu CHECK khi fine-tune có 3 đoạn; 5 đoạn được chọn sau lượt so sánh
+# 20261115 (B0 = 3, B1 = 5): đoạn trả lời được có mặt ở CHECK tăng từ 0,670 lên 0,716 (p < 0,001), answers_2 và
+# faithful_2 không giảm có ý nghĩa
+TOOL1_TOP_K = 5
+FINAL_K = 5          # mặc định của --final-k
 MAX_RETRY = 1
 QUERY_MAX_LEN = 128  # giống notebook fine-tune embedding
 PASSAGE_MAX_LEN = 512
@@ -34,7 +37,9 @@ EMBED_SPLITS = {"triplets_train.jsonl": "train", "queries_dev.jsonl": "dev", "qu
 PASSAGE_CHARS = 1500  # độ dài đoạn đưa vào LLM, giống kinds.trim của data_pipeline
 MAX_TOKENS = {"route": 192, "check": 384, "answer": 700}
 OLLAMA_URL = "http://127.0.0.1:11434"
-NUM_CTX = 4096       # đủ cho prompt dài nhất (system + câu hỏi + 3 đoạn ~1500 ký tự) và câu trả lời
+# số token tối đa mô hình điều phối đọc + viết trong một lượt gọi Ollama. Lượt B1 (5 đoạn): CHECK dài nhất 3.335 token
+# gồm cả phần sinh ra; 8.192 giống lượt B1 và để dư khi CHECK nhận thêm đoạn Tool 2 hoặc đoạn của lượt truy vấn lại
+NUM_CTX = 8192
 STOP = ["<|im_end|>", "<|endoftext|>"]
 
 QUICK = {"retrieval_n": 60, "component_n": 20, "e2e_n": 24}

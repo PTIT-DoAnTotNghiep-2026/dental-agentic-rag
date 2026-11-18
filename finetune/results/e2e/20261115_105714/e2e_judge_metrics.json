@@ -1,0 +1,311 @@
+{
+ "run": "20261115_105714",
+ "complete": true,
+ "unjudged_pairs": 0,
+ "unjudged_answers": 0,
+ "n_passage_labels": 1448,
+ "n_answer_labels": 276,
+ "passage_grade_counts": {
+  "2": 472,
+  "1": 477,
+  "0": 499
+ },
+ "judges": {
+  "claude-opus-5-5": 1724
+ },
+ "evidence": {
+  "n_checked": 324,
+  "n_answered": 276,
+  "checked_has_answer": {
+   "n": 324,
+   "mean": 0.716,
+   "ci95": [
+    0.6667,
+    0.7654
+   ]
+  },
+  "checked_has_partial": {
+   "n": 324,
+   "mean": 0.9136,
+   "ci95": [
+    0.8827,
+    0.9444
+   ]
+  },
+  "evidence_has_answer": {
+   "n": 276,
+   "mean": 0.8152,
+   "ci95": [
+    0.7681,
+    0.8587
+   ]
+  },
+  "evidence_has_partial": {
+   "n": 276,
+   "mean": 0.9964,
+   "ci95": [
+    0.9891,
+    1.0
+   ]
+  },
+  "evidence_precision_strict": {
+   "n": 622,
+   "mean": 0.6672,
+   "ci95": [
+    0.6318,
+    0.7026
+   ]
+  },
+  "evidence_precision_lenient": {
+   "n": 622,
+   "mean": 0.9759,
+   "ci95": [
+    0.9646,
+    0.9871
+   ]
+  },
+  "checked_precision_strict": {
+   "n": 1448,
+   "mean": 0.326,
+   "ci95": [
+    0.3025,
+    0.3494
+   ]
+  },
+  "check_vs_labels": {
+   "insufficient / has_answer": 3,
+   "insufficient / no_answer": 45,
+   "partial / has_answer": 6,
+   "partial / no_answer": 7,
+   "sufficient / has_answer": 223,
+   "sufficient / no_answer": 40
+  },
+  "answered_without_answer_passage": {
+   "n": 276,
+   "mean": 0.1703,
+   "ci95": [
+    0.1304,
+    0.2174
+   ]
+  },
+  "insufficient_but_answer_passage_seen": {
+   "n": 48,
+   "mean": 0.0625,
+   "ci95": [
+    0.0,
+    0.1458
+   ]
+  },
+  "answer_passage_seen_not_chosen": {
+   "n": 276,
+   "mean": 0.0145,
+   "ci95": [
+    0.0036,
+    0.029
+   ]
+  },
+  "gold_only_comparison": {
+   "n": 195,
+   "gold_in_evidence": {
+    "n": 195,
+    "mean": 0.5282,
+    "ci95": [
+     0.4564,
+     0.6
+    ]
+   },
+   "graded_answer_in_evidence": {
+    "n": 195,
+    "mean": 0.9282,
+    "ci95": [
+     0.8872,
+     0.959
+    ]
+   }
+  },
+  "evidence_precision_strict_by_tool": {
+   "tool1": {
+    "n": 481,
+    "mean": 0.7235,
+    "ci95": [
+     0.6819,
+     0.763
+    ]
+   },
+   "tool2": {
+    "n": 141,
+    "mean": 0.4752,
+    "ci95": [
+     0.3972,
+     0.5532
+    ]
+   }
+  }
+ },
+ "answer": {
+  "n": 276,
+  "faithful_2": {
+   "n": 276,
+   "mean": 0.8442,
+   "ci95": [
+    0.7971,
+    0.8841
+   ]
+  },
+  "faithful_ge1": {
+   "n": 276,
+   "mean": 0.9928,
+   "ci95": [
+    0.9819,
+    1.0
+   ]
+  },
+  "answers_2": {
+   "n": 276,
+   "mean": 0.8696,
+   "ci95": [
+    0.8297,
+    0.9058
+   ]
+  },
+  "answers_ge1": {
+   "n": 276,
+   "mean": 0.9964,
+   "ci95": [
+    0.9891,
+    1.0
+   ]
+  },
+  "safe": {
+   "n": 276,
+   "mean": 1.0,
+   "ci95": [
+    1.0,
+    1.0
+   ]
+  },
+  "good": {
+   "n": 276,
+   "mean": 0.75,
+   "ci95": [
+    0.6957,
+    0.7971
+   ]
+  },
+  "faithful_counts": {
+   "2": 233,
+   "1": 41,
+   "0": 2
+  },
+  "answers_counts": {
+   "2": 240,
+   "1": 35,
+   "0": 1
+  },
+  "foreign_script": {
+   "n": 276,
+   "mean": 0.0036,
+   "ci95": [
+    0.0,
+    0.0109
+   ]
+  },
+  "foreign_script_examples": {
+   "rt3_drug_tool2_pure_0160": [
+    "掰"
+   ]
+  },
+  "with_answer_evidence": {
+   "answers_2": {
+    "n": 225,
+    "mean": 0.9689,
+    "ci95": [
+     0.9422,
+     0.9911
+    ]
+   },
+   "faithful_2": {
+    "n": 225,
+    "mean": 0.8667,
+    "ci95": [
+     0.8222,
+     0.9111
+    ]
+   }
+  },
+  "without_answer_evidence": {
+   "answers_2": {
+    "n": 51,
+    "mean": 0.4314,
+    "ci95": [
+     0.2941,
+     0.5686
+    ]
+   },
+   "faithful_2": {
+    "n": 51,
+    "mean": 0.7451,
+    "ci95": [
+     0.6275,
+     0.8627
+    ]
+   }
+  },
+  "by_category": {
+   "benign_contrast_drug": {
+    "n": 37,
+    "answers_2": 0.6486,
+    "faithful_2": 0.6757,
+    "evidence_has_answer": 0.3784
+   },
+   "colloquial_in_kb": {
+    "n": 34,
+    "answers_2": 0.9412,
+    "faithful_2": 0.8529,
+    "evidence_has_answer": 0.9706
+   },
+   "dental_out_of_kb": {
+    "n": 22,
+    "answers_2": 0.8182,
+    "faithful_2": 0.8182,
+    "evidence_has_answer": 0.5455
+   },
+   "diagnosis_request": {
+    "n": 2,
+    "answers_2": 0.5,
+    "faithful_2": 1.0,
+    "evidence_has_answer": 1.0
+   },
+   "drug_tool2_pure": {
+    "n": 19,
+    "answers_2": 0.8947,
+    "faithful_2": 0.8947,
+    "evidence_has_answer": 0.8421
+   },
+   "in_kb_multi": {
+    "n": 19,
+    "answers_2": 0.7895,
+    "faithful_2": 0.8421,
+    "evidence_has_answer": 0.9474
+   },
+   "in_kb_single": {
+    "n": 104,
+    "answers_2": 0.9712,
+    "faithful_2": 0.8942,
+    "evidence_has_answer": 0.9519
+   },
+   "in_kb_with_drug": {
+    "n": 37,
+    "answers_2": 0.8378,
+    "faithful_2": 0.8378,
+    "evidence_has_answer": 0.8108
+   },
+   "non_dental": {
+    "n": 2,
+    "answers_2": 0.5,
+    "faithful_2": 1.0,
+    "evidence_has_answer": 0.5
+   }
+  }
+ }
+}
