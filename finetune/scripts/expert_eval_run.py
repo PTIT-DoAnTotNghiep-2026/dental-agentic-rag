@@ -7,9 +7,7 @@ Các hệ:
     a   hệ đầy đủ: Pipeline.run(question) như phần e2e của benchmark_system.py (ROUTE, Tool 1, Tool 2, CHECK, truy vấn
         lại, ANSWER, kiểm tra an toàn theo luật). Pipeline tạo không có CSDL hỏi đáp (qa_store = None): cache hỏi đáp
         tắt. Tool 2 dùng thư mục cache riêng cho lượt chạy, nên mọi phản hồi API được gọi mới và được lưu lại.
-    b   RAG một lượt: Retriever.search(5 nhóm, câu hỏi gốc cho cả hai ngôn ngữ, --final-k) rồi ANSWER của cùng mô hình
-        điều phối với ANSWER_RULES, rồi post_check. Không ROUTE, không CHECK, không truy vấn lại, không Tool 2.
-    llm hệ chỉ có LLM, không tài liệu (hệ C và các hệ phụ trên molab): file GGUF trên Hugging Face, cố định revision,
+    llm hệ chỉ có LLM, không tài liệu (hệ D: Qwen3.5-4B gốc): file GGUF trên Hugging Face, cố định revision,
         chạy bằng Ollama; prompt dựng bằng chat template của tokenizer gốc (thinking tắt), gửi ở chế độ raw; giải mã
         tham lam (temperature 0, seed 42); mỗi câu một lượt gọi độc lập, không có lịch sử hội thoại.
 
@@ -27,12 +25,12 @@ Các hệ:
     events.jsonl                      nhật ký chỉ ghi thêm: bắt đầu, xong, số câu lỗi của từng hệ
 
 Cách chạy (trên molab, Ollama đang chạy và đã có mô hình điều phối `dental-orchestrator`):
-    python expert_eval_run.py --systems a,b --questions questions.jsonl --out-dir runs/<RUN_ID> \\
+    python expert_eval_run.py --systems a --questions questions.jsonl --out-dir runs/<RUN_ID> \\
         --orchestrator <tài khoản>/qwen3.5-4b-orchestrator-merged --sft-data <tài khoản>/dental-orchestrator-sft \\
         --gguf-repo <tài khoản>/qwen3.5-4b-orchestrator-gguf --gguf-file orchestrator-q4_k_m.gguf
-    python expert_eval_run.py --systems llm --name c --questions questions.jsonl --out-dir runs/<RUN_ID> \\
-        --tokenizer-repo Qwen/Qwen3.5-27B --llm-gguf-repo unsloth/Qwen3.5-27B-GGUF --llm-gguf-file Qwen3.5-27B-Q8_0.gguf
-    --splits main,calibration chọn phần của bộ câu hỏi (pilot: chạy thử hệ C trước khi chốt prompt);
+    python expert_eval_run.py --systems llm --name d --questions questions.jsonl --out-dir runs/<RUN_ID> \\
+        --tokenizer-repo Qwen/Qwen3.5-4B --llm-gguf-repo unsloth/Qwen3.5-4B-GGUF --llm-gguf-file Qwen3.5-4B-Q4_K_M.gguf
+    --splits main,calibration chọn phần của bộ câu hỏi (pilot: chạy thử hệ LLM trước khi chốt prompt);
     --expect-sha256 dừng nếu bộ câu hỏi khác bản đã chốt.
 """
 import argparse
@@ -187,29 +185,6 @@ def run_a(pipeline, q: dict) -> dict:
                                                 "errors", "answer_rules", "post_check", "timing", "llm_calls")}}
 
 
-def run_b(retriever, llm, systems, q: dict, final_k: int) -> dict:
-    question = q["question"]
-    t0 = time.perf_counter()
-    passages = retriever.search(list(bs.DISEASE_GROUPS), question, question, final_k)
-    t_search = time.perf_counter() - t0
-    for i, p in enumerate(passages, 1):
-        p["n"] = i
-    if not passages:
-        return {"outcome": "no_passages", "reply": bs.SAFE_REPLIES["insufficient"], "evidence": [],
-                "checked_passages": [], "raw_model_output": None, "trace": {"timing": {"tool1": round(t_search, 3)}}}
-    user = bs.passages_input(question, passages) + "\n" + bs.ANSWER_RULES
-    raw = llm.chat(systems["answer"], user, "answer")
-    text, notes = bs.post_check(raw, passages, question)
-    checked = [{k: p.get(k) for k in ("n", "id", "tool", "group", "lang", "src", "title", "url", "text")}
-               for p in passages]
-    return {"outcome": "sufficient", "reply": text, "evidence": checked, "checked_passages": checked,
-            "raw_model_output": raw,
-            "trace": {"answer_rules": bs.answer_rules(raw, user), "post_check": notes,
-                      "timing": {"tool1": round(t_search, 3), "answer": llm.last.get("seconds"),
-                                 "total": round(time.perf_counter() - t0, 3)},
-                      "llm_calls": [{"task": "answer", **llm.last}]}}
-
-
 # ---------------------------------------------------------------- hệ chỉ có LLM
 
 class LlmOnly:
@@ -350,8 +325,8 @@ def main():
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description="Chạy các hệ của đánh giá bằng chuyên gia trên bộ câu hỏi đã chốt")
-    ap.add_argument("--systems", required=True, help="a,b (hệ đầy đủ, RAG một lượt) hoặc llm (một mô hình không tài liệu)")
-    ap.add_argument("--name", default="c", help="tên thư mục của hệ llm: system_<tên> (c cho hệ C)")
+    ap.add_argument("--systems", required=True, help="a (hệ đầy đủ) hoặc llm (một mô hình không tài liệu)")
+    ap.add_argument("--name", default="d", help="tên thư mục của hệ llm: system_<tên> (d cho hệ D)")
     ap.add_argument("--questions", type=Path, required=True)
     ap.add_argument("--expect-sha256", help="sha256 của bộ câu hỏi đã chốt (freeze.json); khác thì dừng")
     ap.add_argument("--splits", default="main,calibration", help="phần của bộ câu hỏi: main, calibration, pilot")
@@ -400,8 +375,8 @@ def main():
               "code_sha1": code_digest(), "versions": versions(), "machine": bs.machine_info(),
               "decoding": "greedy (temperature 0, seed 42), thinking off"}
 
-    if set(systems) - {"a", "b", "llm"} or ("llm" in systems and len(systems) > 1):
-        raise SystemExit("--systems: a, b, a,b hoặc llm")
+    if set(systems) - {"a", "llm"} or len(systems) != 1:
+        raise SystemExit("--systems: a hoặc llm")
     if "llm" in systems:
         if not (args.tokenizer_repo and args.llm_gguf_repo and args.llm_gguf_file):
             raise SystemExit("hệ llm cần --tokenizer-repo, --llm-gguf-repo, --llm-gguf-file")
@@ -426,7 +401,7 @@ def main():
         return
 
     if not (args.orchestrator and args.sft_data):
-        raise SystemExit("hệ a, b cần --orchestrator và --sft-data")
+        raise SystemExit("hệ a cần --orchestrator và --sft-data")
     if "qwen3.5-4b" not in args.orchestrator.lower():
         raise SystemExit(f"mô hình điều phối đã chốt là Qwen3.5-4B fine-tune (qwen3.5-4b-orchestrator-*), nhận "
                          f"{args.orchestrator}")
@@ -457,12 +432,6 @@ def main():
         meta = {"system": "a", "kind": "full_pipeline", "label": args.label or "Hệ đầy đủ (Pipeline.run)", **common,
                 "model": model, "params": params, "system_prompts": prompts}
         run_system("a", lambda q: run_a(pipeline, q), questions, args.out_dir, meta)
-    if "b" in systems:
-        meta = {"system": "b", "kind": "single_pass_rag", "label": "RAG một lượt (Tool 1 rồi ANSWER)", **common,
-                "model": model, "params": {**params, "tool2": False, "route": False, "check": False, "retry": False,
-                                           "tool1_groups": "all 5", "tool1_query": "original question (vi and en)"},
-                "system_prompts": {"answer": prompts["answer"]}, "answer_rules": bs.ANSWER_RULES}
-        run_system("b", lambda q: run_b(retriever, llm, sys_prompts, q, args.final_k), questions, args.out_dir, meta)
 
 
 if __name__ == "__main__":
