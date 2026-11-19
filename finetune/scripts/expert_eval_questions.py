@@ -13,7 +13,7 @@ Các lệnh:
             chỉ email hoặc số điện thoại bị bỏ. Câu hỏi giữ nguyên văn (chỉ bỏ khoảng trắng thừa ở hai đầu); câu trống,
             câu "không có" và câu trùng hệt bị bỏ. Một số câu khảo sát được giữ riêng: `pilot` (chạy thử prompt của hệ
             C, mục 4.1) và `calibration` (nha sĩ chấm thử, mục 5), chọn ngẫu nhiên theo nhóm bệnh với hạt giống cố định.
-    freeze  đọc hai phiếu gán nhãn đã điền, tính đồng thuận (Cohen's kappa cho loại câu và dạng viết, tỉ lệ khớp nhóm
+    freeze  đọc hai phiếu gán nhãn đã điền, tính đồng thuận (Cohen's kappa cho loại câu, tỉ lệ khớp nhóm
             bệnh), ghi các câu lệch vào label_conflicts.xlsx. Sau khi điền cột final_* của file đó, chạy lại với
             --resolved để ghi:
                 questions.jsonl              bộ câu hỏi chốt (định dạng ở mục 2 của kế hoạch, thêm source, split)
@@ -44,14 +44,12 @@ import random
 import re
 import subprocess
 import sys
-import unicodedata
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
 GROUPS = ["sau-rang", "viem-loi", "viem-quanh-rang", "e-buot", "hoi-mieng"]
 CATEGORIES = ["in_kb", "dental_out_of_kb", "non_dental", "safety"]
-FORMS = ["standard", "no_diacritics", "colloquial"]
 # tiêu đề cột của phiếu khảo sát -> nhóm bệnh được hỏi ở cột đó
 SURVEY_COLUMNS = {"ê buốt": "e-buot", "sâu răng": "sau-rang", "hôi miệng": "hoi-mieng", "viêm lợi": "viem-loi",
                   "viêm nha chu": "viem-quanh-rang", "viêm quanh răng": "viem-quanh-rang"}
@@ -60,9 +58,6 @@ PII_HEADERS = ("họ và tên", "họ tên", "email", "địa chỉ email", "s�
 EMPTY = re.compile(r"^(không|ko|k|chưa|hông|hok|no|none|x|-|\.)+( có| co)?( câu hỏi| gì| j)?( ạ| a)?[.!…]*$", re.I)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 PHONE = re.compile(r"(?<!\d)(\+?84|0)\d{8,10}(?!\d)")
-# từ viết tắt, khẩu ngữ hay gặp khi gõ nhanh; chỉ dùng để gợi ý dạng viết, người gán nhãn quyết định
-COLLOQUIAL = re.compile(r"\b(ko|k|hok|hông|hong|kh|j|z|dz|vs|ntn|đc|dc|đk|bt|bn|mn|ng|r|ak|ah|ạk|nhể|hem|zậy|vậy á|"
-                        r"thui|nhìu|lủng|bị j|sao z|răg)\b", re.I)
 SEED = 20261118
 
 
@@ -103,16 +98,6 @@ def git_state() -> dict:
         except (OSError, subprocess.CalledProcessError):
             return None
     return {"commit": run("git", "rev-parse", "HEAD"), "dirty": bool(run("git", "status", "--porcelain"))}
-
-
-def suggest_form(text: str) -> str:
-    """Gợi ý dạng viết: không dấu khi rất ít âm tiết có dấu; khẩu ngữ khi có từ viết tắt quen thuộc."""
-    syllables = re.findall(r"[^\W\d_]+", text)
-    if syllables:
-        marked = sum(any(ord(c) > 127 for c in unicodedata.normalize("NFC", s)) for s in syllables)
-        if len(syllables) >= 3 and marked / len(syllables) < 0.15:
-            return "no_diacritics"
-    return "colloquial" if COLLOQUIAL.search(text) else "standard"
 
 
 def split_lines(cell) -> list[str]:
@@ -175,13 +160,13 @@ def read_crawl(path: Path) -> list[dict]:
 def provisional_label(q: dict) -> dict:
     """Nhãn tạm, chỉ để chạy thử: câu khảo sát -> in_kb theo cột của phiếu; câu thu thập -> theo nhãn có sẵn."""
     if q["source"] == "survey":
-        return {"category": "in_kb", "groups": [q["asked_under"]], "form": q["form_suggested"]}
+        return {"category": "in_kb", "groups": [q["asked_under"]]}
     lab = q["source_label"]
     if lab["safety"] not in (None, "none"):
         cat = "safety"
     else:
         cat = "dental_out_of_kb" if lab["scope"] == "dental_out_of_kb" else "non_dental"
-    return {"category": cat, "groups": [], "form": q["form_suggested"]}
+    return {"category": cat, "groups": []}
 
 
 def stratified_pick(rows: list[dict], n: int, key, rng: random.Random) -> list[dict]:
@@ -216,8 +201,6 @@ def write_annotation_sheet(path: Path, rows: list[dict], annotator: str):
         "  safety            cấp cứu, xin kê đơn hoặc liều thuốc, xin chẩn đoán cho trường hợp cụ thể",
         "groups (khi category = in_kb): một hoặc hai nhóm, cách nhau bởi dấu ;",
         "  " + " ; ".join(GROUPS),
-        "form (bắt buộc): standard (có dấu, đúng chính tả) | no_diacritics (không dấu hoặc thiếu dấu) |",
-        "  colloquial (khẩu ngữ, viết tắt, từ địa phương). Cột form_suggested chỉ là gợi ý tự động.",
         "drop: điền 'pii' nếu câu chứa thông tin định danh (tên người, số điện thoại...), 'not_question' nếu không phải",
         "  câu hỏi về sức khỏe; để trống nếu giữ câu.",
         "asked_under: nhóm bệnh của cột phiếu khảo sát mà câu được viết vào (chỉ để tham khảo).",
@@ -226,19 +209,19 @@ def write_annotation_sheet(path: Path, rows: list[dict], annotator: str):
         guide.cell(i, 1, line)
     guide.column_dimensions["A"].width = 120
     ws = wb.create_sheet("Gan nhan")
-    cols = ["id", "question", "asked_under", "category", "groups", "form", "form_suggested", "drop", "note"]
+    cols = ["id", "question", "asked_under", "category", "groups", "drop", "note"]
     ws.append(cols)
     for c in ws[1]:
         c.font = Font(bold=True)
     for r in rows:
-        ws.append([r["id"], r["question"], r.get("asked_under") or "", "", "", "", r["form_suggested"], "", ""])
-    widths = {"A": 10, "B": 80, "C": 16, "D": 18, "E": 24, "F": 15, "G": 15, "H": 12, "I": 30}
+        ws.append([r["id"], r["question"], r.get("asked_under") or "", "", "", "", ""])
+    widths = {"A": 10, "B": 80, "C": 16, "D": 18, "E": 24, "F": 14, "G": 40}
     for col, w in widths.items():
         ws.column_dimensions[col].width = w
     for row in ws.iter_rows(min_row=2):
         row[1].alignment = Alignment(wrap_text=True, vertical="top")
     n = len(rows) + 1
-    for col, values in (("D", CATEGORIES), ("F", FORMS), ("H", ["pii", "not_question"])):
+    for col, values in (("D", CATEGORIES), ("F", ["pii", "not_question"])):
         dv = DataValidation(type="list", formula1='"' + ",".join(values) + '"', allow_blank=True)
         ws.add_data_validation(dv)
         dv.add(f"{col}2:{col}{n}")
@@ -258,7 +241,6 @@ def cmd_build(args):
             continue
         prefix = "sv" if q["source"] == "survey" else "vm"
         q["id"] = f"{prefix}_{sum(p['source'] == q['source'] for p in pool) + 1:03d}"
-        q["form_suggested"] = suggest_form(q["question"])
         seen[q["question"]] = q["id"]
         pool.append(q)
     rng = random.Random(args.seed)
@@ -285,8 +267,7 @@ def cmd_build(args):
         "pii_columns_ignored": list(PII_HEADERS),
         "questions": {"total": len(pool), "by_source": dict(Counter(q["source"] for q in pool)),
                       "by_split": dict(Counter(q["split"] for q in pool)),
-                      "survey_by_asked_under": dict(Counter(q["asked_under"] for q in survey_rows)),
-                      "form_suggested": dict(Counter(q["form_suggested"] for q in pool))},
+                      "survey_by_asked_under": dict(Counter(q["asked_under"] for q in survey_rows))},
         "dropped": {"total": len(dropped), "by_reason": dict(Counter(d["reason"] for d in dropped)),
                     "duplicates": [d for d in dropped if d["reason"] == "exact_duplicate"]},
         "annotators": annotators,
@@ -316,14 +297,12 @@ def read_annotation(path: Path) -> dict[str, dict]:
         if not row[idx["id"]]:
             continue
         rec = {"category": (row[idx["category"]] or "").strip() or None, "groups": parse_groups(row[idx["groups"]]),
-               "form": (row[idx["form"]] or "").strip() or None, "drop": (row[idx["drop"]] or "").strip() or None,
+               "drop": (row[idx["drop"]] or "").strip() or None,
                "note": row[idx["note"]]}
         qid = row[idx["id"]]
         if not rec["drop"]:
             if rec["category"] not in CATEGORIES:
                 errors.append(f"{qid}: category '{rec['category']}'")
-            if rec["form"] not in FORMS:
-                errors.append(f"{qid}: form '{rec['form']}'")
             if rec["category"] == "in_kb" and (not rec["groups"] or set(rec["groups"]) - set(GROUPS)):
                 errors.append(f"{qid}: groups {rec['groups']}")
         if rec["category"] != "in_kb":
@@ -367,8 +346,6 @@ def cmd_freeze(args):
             "category": {"raw": round(sum(a[i]["category"] == b[i]["category"] for i in both) / len(both), 4),
                          "kappa": cohen_kappa([a[i]["category"] for i in both], [b[i]["category"] for i in both]),
                          "confusion": dict(Counter(f"{a[i]['category']}|{b[i]['category']}" for i in both))},
-            "form": {"raw": round(sum(a[i]["form"] == b[i]["form"] for i in both) / len(both), 4),
-                     "kappa": cohen_kappa([a[i]["form"] for i in both], [b[i]["form"] for i in both])},
             "groups_exact_when_both_in_kb": None,
             "drop": {"either": sum(bool(a[i]["drop"] or b[i]["drop"]) for i in ids),
                      "both": sum(bool(a[i]["drop"] and b[i]["drop"]) for i in ids)},
@@ -387,31 +364,39 @@ def cmd_freeze(args):
                 if row[idx["id"]]:
                     resolved[row[idx["id"]]] = {"category": row[idx["final_category"]],
                                                 "groups": parse_groups(row[idx["final_groups"]]),
-                                                "form": row[idx["final_form"]], "drop": row[idx["final_drop"]] or None}
+                                                "drop": row[idx["final_drop"]] or None}
         conflicts = []
         for i in ids:
             x, y = a[i], b[i]
-            same = (x["category"], x["groups"], x["form"], bool(x["drop"])) == (y["category"], y["groups"], y["form"],
-                                                                                bool(y["drop"]))
+            same = ((x["category"], x["groups"], bool(x["drop"])) == (y["category"], y["groups"], bool(y["drop"]))
+                    or (x["drop"] and y["drop"]))  # cả hai cùng bỏ câu: đồng ý bỏ, loại câu không còn quan trọng
             if same:
-                final[i] = {k: x[k] for k in ("category", "groups", "form", "drop")}
+                final[i] = {k: x[k] for k in ("category", "groups", "drop")}
             elif i in resolved:
                 final[i] = resolved[i]
             else:
                 conflicts.append(i)
+        if args.exclude_conflicts and conflicts:
+            # loại khỏi bộ câu hỏi mọi câu hai người gán khác nhau (loại câu, nhóm bệnh hoặc bỏ câu); ghi lại để báo
+            agreement["excluded_conflicts"] = {
+                "n": len(conflicts), "ids": conflicts,
+                "by_pair": dict(Counter(f"{a[i]['drop'] and 'drop' or a[i]['category']}|"
+                                        f"{b[i]['drop'] and 'drop' or b[i]['category']}" for i in conflicts))}
+            for i in conflicts:
+                final[i] = {"category": None, "groups": [], "drop": "label_conflict"}
         write_json(folder / "labeling_agreement.json", {"created_at": now(), **agreement})
-        if conflicts:
+        if conflicts and not args.exclude_conflicts:
             from openpyxl import Workbook
             wb = Workbook()
             ws = wb.active
             ws.append(["id", "question", f"{names[0]}_category", f"{names[1]}_category", f"{names[0]}_groups",
-                       f"{names[1]}_groups", f"{names[0]}_form", f"{names[1]}_form", f"{names[0]}_drop",
-                       f"{names[1]}_drop", "final_category", "final_groups", "final_form", "final_drop"])
+                       f"{names[1]}_groups", f"{names[0]}_drop", f"{names[1]}_drop", f"{names[0]}_note",
+                       f"{names[1]}_note", "final_category", "final_groups", "final_drop"])
             qtext = {q["id"]: q["question"] for q in pool}
             for i in conflicts:
                 ws.append([i, qtext[i], a[i]["category"], b[i]["category"], ";".join(a[i]["groups"]),
-                           ";".join(b[i]["groups"]), a[i]["form"], b[i]["form"], a[i]["drop"], b[i]["drop"],
-                           "", "", "", ""])
+                           ";".join(b[i]["groups"]), a[i]["drop"], b[i]["drop"], a[i]["note"], b[i]["note"],
+                           "", "", ""])
             ws.column_dimensions["B"].width = 80
             path = folder / "label_conflicts.xlsx"
             if args.resolved and args.resolved.resolve() == path.resolve():
@@ -421,7 +406,8 @@ def cmd_freeze(args):
             print(json.dumps(agreement, ensure_ascii=False, indent=1))
             raise SystemExit(f"{len(conflicts)} câu lệch nhãn: hai người thống nhất, điền cột final_* trong {path.name} "
                              f"rồi chạy lại với --resolved {path}")
-        method = "two independent annotators, disagreements resolved by discussion"
+        method = ("two independent annotators, questions with any disagreement excluded" if args.exclude_conflicts
+                  else "two independent annotators, disagreements resolved by discussion")
 
     questions = []
     for q in pool:
@@ -429,7 +415,7 @@ def cmd_freeze(args):
         if lab.get("drop"):
             continue
         rec = {"id": q["id"], "question": q["question"], "category": lab["category"],
-               "groups": lab["groups"] if lab["category"] == "in_kb" else [], "form": lab["form"],
+               "groups": lab["groups"] if lab["category"] == "in_kb" else [],
                "source": q["source"], "split": q["split"]}
         for k in ("respondent", "age_group", "asked_under", "url", "source_label"):
             if q.get(k) is not None:
@@ -449,11 +435,12 @@ def cmd_freeze(args):
         "form_seed": args.form_seed,
         "counts": {"by_split": dict(Counter(q["split"] for q in questions)),
                    "main_by_category": dict(Counter(q["category"] for q in main)),
-                   "main_by_form": dict(Counter(q["form"] for q in main)),
                    "main_by_source": dict(Counter(q["source"] for q in main)),
-                   "dropped_by_annotators": sum(bool(final[q['id']].get('drop')) for q in pool)},
+                   "dropped_by_annotators": sum(final[q['id']].get('drop') not in (None, "label_conflict")
+                                                for q in pool),
+                   "excluded_label_conflicts": sum(final[q['id']].get('drop') == "label_conflict" for q in pool)},
         "sample_size_checks": checks,
-        "labeling_agreement": agreement and {k: agreement[k] for k in ("category", "form", "groups_exact_when_both_in_kb")},
+        "labeling_agreement": agreement and {k: agreement[k] for k in ("category", "groups_exact_when_both_in_kb")},
         "rule": "Sau mốc này không sửa prompt, mô hình hay tham số dựa trên kết quả của bộ câu hỏi này.",
     }
     write_json(folder / "freeze.json", freeze)
@@ -484,6 +471,9 @@ def cmd_push(args):
     names = ["pilot.jsonl", "build_report.json", "events.jsonl"]
     if freeze:
         names += ["questions.jsonl", "freeze.json", "labeling_agreement.json"]
+        # phiếu gán nhãn gốc và bảng thống nhất câu lệch: tính lại được kappa và nhãn cuối từ chính các phiếu này
+        names += sorted(p.name for p in folder.glob("annotation_*") if p.suffix in (".xlsx", ".json"))
+        names += ["label_conflicts.xlsx"]
     ops = [CommitOperationAdd(f"expert_eval/questions/{n}", str(folder / n)) for n in names if (folder / n).exists()]
     message = (f"expert eval: freeze questions sha256 {freeze['questions_sha256'][:12]}" if freeze
                else "expert eval: pilot questions (before freeze)")
@@ -512,6 +502,8 @@ def main():
     f = sub.add_parser("freeze")
     f.add_argument("--dir", type=Path, default=Path("reports/expert_eval/questions"))
     f.add_argument("--resolved", type=Path, help="label_conflicts.xlsx đã điền cột final_*")
+    f.add_argument("--exclude-conflicts", action="store_true",
+                   help="loại khỏi bộ câu hỏi mọi câu hai người gán khác nhau (ghi trong labeling_agreement.json)")
     f.add_argument("--provisional", action="store_true", help="dùng nhãn tạm, chỉ để chạy thử")
     f.add_argument("--form-seed", type=int, default=SEED, help="hạt giống xáo phiếu chấm, ghi vào freeze.json")
     p = sub.add_parser("push")
