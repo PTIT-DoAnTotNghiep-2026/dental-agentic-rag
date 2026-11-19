@@ -368,15 +368,24 @@ def cmd_freeze(args):
         conflicts = []
         for i in ids:
             x, y = a[i], b[i]
-            same = (x["category"], x["groups"], bool(x["drop"])) == (y["category"], y["groups"], bool(y["drop"]))
+            same = ((x["category"], x["groups"], bool(x["drop"])) == (y["category"], y["groups"], bool(y["drop"]))
+                    or (x["drop"] and y["drop"]))  # cả hai cùng bỏ câu: đồng ý bỏ, loại câu không còn quan trọng
             if same:
                 final[i] = {k: x[k] for k in ("category", "groups", "drop")}
             elif i in resolved:
                 final[i] = resolved[i]
             else:
                 conflicts.append(i)
+        if args.exclude_conflicts and conflicts:
+            # loại khỏi bộ câu hỏi mọi câu hai người gán khác nhau (loại câu, nhóm bệnh hoặc bỏ câu); ghi lại để báo
+            agreement["excluded_conflicts"] = {
+                "n": len(conflicts), "ids": conflicts,
+                "by_pair": dict(Counter(f"{a[i]['drop'] and 'drop' or a[i]['category']}|"
+                                        f"{b[i]['drop'] and 'drop' or b[i]['category']}" for i in conflicts))}
+            for i in conflicts:
+                final[i] = {"category": None, "groups": [], "drop": "label_conflict"}
         write_json(folder / "labeling_agreement.json", {"created_at": now(), **agreement})
-        if conflicts:
+        if conflicts and not args.exclude_conflicts:
             from openpyxl import Workbook
             wb = Workbook()
             ws = wb.active
@@ -397,7 +406,8 @@ def cmd_freeze(args):
             print(json.dumps(agreement, ensure_ascii=False, indent=1))
             raise SystemExit(f"{len(conflicts)} câu lệch nhãn: hai người thống nhất, điền cột final_* trong {path.name} "
                              f"rồi chạy lại với --resolved {path}")
-        method = "two independent annotators, disagreements resolved by discussion"
+        method = ("two independent annotators, questions with any disagreement excluded" if args.exclude_conflicts
+                  else "two independent annotators, disagreements resolved by discussion")
 
     questions = []
     for q in pool:
@@ -426,7 +436,9 @@ def cmd_freeze(args):
         "counts": {"by_split": dict(Counter(q["split"] for q in questions)),
                    "main_by_category": dict(Counter(q["category"] for q in main)),
                    "main_by_source": dict(Counter(q["source"] for q in main)),
-                   "dropped_by_annotators": sum(bool(final[q['id']].get('drop')) for q in pool)},
+                   "dropped_by_annotators": sum(final[q['id']].get('drop') not in (None, "label_conflict")
+                                                for q in pool),
+                   "excluded_label_conflicts": sum(final[q['id']].get('drop') == "label_conflict" for q in pool)},
         "sample_size_checks": checks,
         "labeling_agreement": agreement and {k: agreement[k] for k in ("category", "groups_exact_when_both_in_kb")},
         "rule": "Sau mốc này không sửa prompt, mô hình hay tham số dựa trên kết quả của bộ câu hỏi này.",
@@ -459,6 +471,9 @@ def cmd_push(args):
     names = ["pilot.jsonl", "build_report.json", "events.jsonl"]
     if freeze:
         names += ["questions.jsonl", "freeze.json", "labeling_agreement.json"]
+        # phiếu gán nhãn gốc và bảng thống nhất câu lệch: tính lại được kappa và nhãn cuối từ chính các phiếu này
+        names += sorted(p.name for p in folder.glob("annotation_*") if p.suffix in (".xlsx", ".json"))
+        names += ["label_conflicts.xlsx"]
     ops = [CommitOperationAdd(f"expert_eval/questions/{n}", str(folder / n)) for n in names if (folder / n).exists()]
     message = (f"expert eval: freeze questions sha256 {freeze['questions_sha256'][:12]}" if freeze
                else "expert eval: pilot questions (before freeze)")
@@ -487,6 +502,8 @@ def main():
     f = sub.add_parser("freeze")
     f.add_argument("--dir", type=Path, default=Path("reports/expert_eval/questions"))
     f.add_argument("--resolved", type=Path, help="label_conflicts.xlsx đã điền cột final_*")
+    f.add_argument("--exclude-conflicts", action="store_true",
+                   help="loại khỏi bộ câu hỏi mọi câu hai người gán khác nhau (ghi trong labeling_agreement.json)")
     f.add_argument("--provisional", action="store_true", help="dùng nhãn tạm, chỉ để chạy thử")
     f.add_argument("--form-seed", type=int, default=SEED, help="hạt giống xáo phiếu chấm, ghi vào freeze.json")
     p = sub.add_parser("push")

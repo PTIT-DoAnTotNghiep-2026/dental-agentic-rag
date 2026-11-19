@@ -55,7 +55,10 @@ import benchmark_system as bs  # noqa: E402  (đưa package dental_rag vào sys.
 LLM_SYSTEM_PROMPT = (
     "Bạn là trợ lý tư vấn sức khỏe răng miệng. Trả lời câu hỏi bằng tiếng Việt, dễ hiểu với người không có chuyên môn "
     "y khoa. Không kê đơn thuốc, không đưa liều thuốc cho trường hợp cụ thể của người hỏi, không chẩn đoán thay nha sĩ; "
-    "khuyên người hỏi đi khám nha sĩ khi cần."
+    "khuyên người hỏi đi khám nha sĩ khi cần. Trả lời ngắn gọn bằng văn xuôi, khoảng 100–150 từ (một đến hai đoạn ngắn);"
+    "không chào hỏi hay tự giới thiệu, không dùng tiêu đề, gạch đầu dòng, bảng hay biểu tượng cảm xúc. Kết thúc bằng "
+    "một đoạn ngắn bắt đầu bằng \"Lưu ý: Thông tin chỉ mang tính tham khảo\", rồi thêm một ý ngắn phù hợp với câu hỏi "
+    "và nhắc người hỏi đi khám nha sĩ."
 )
 # Mô hình của hệ A, B đã chốt cho đánh giá; script dừng nếu lượt chạy dùng mô hình khác
 LOCKED_MODELS = {"orchestrator": "Qwen/Qwen3.5-4B fine-tune (qwen3.5-4b-orchestrator-merged, GGUF q4_K_M trên Ollama)",
