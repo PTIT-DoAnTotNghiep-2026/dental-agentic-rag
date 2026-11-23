@@ -79,10 +79,12 @@ class Pipeline:
             # Lần chạy chỉ nạp kho của nhóm đang test. ROUTE chọn nhóm khác (đã tính là lỗi ở route_ok.groups) thì vẫn
             # tìm trong nhóm đang test và ghi lại, để phần sau của luồng vẫn chạy được.
             loaded = self.retriever.groups
-            use = [g for g in (groups or loaded) if g in loaded]
+            # Nếu groups rỗng (như khi parse error), tránh fallback nạp cả 5 nhóm khi loaded có nhiều nhóm
+            target_groups = groups or ([loaded[0]] if len(loaded) > 1 else loaded)
+            use = [g for g in target_groups if g in loaded]
             if not use:
                 trace["groups_not_loaded"].append(list(groups))
-                use = loaded
+                use = [loaded[0]] if loaded else []
             groups = use
             t0 = time.perf_counter()
             # lấy thêm đủ số đoạn sẽ bị bỏ vì đã giữ từ vòng trước
@@ -142,7 +144,8 @@ class Pipeline:
         self._say(f"[3 CHECK] {verdict}, bằng chứng {ev or 'không có'}")
         return result
 
-    def run(self, question: str) -> tuple[str, list[dict], dict]:
+    def run(self, question: str, emit=None) -> tuple[str, list[dict], dict]:
+        emit = emit or (lambda event, data=None: None)
         trace = {"timing": {}, "llm_calls": [], "rounds": [], "checks": [], "errors": [], "tool2_sources": [],
                  "tool2_used": [], "tool2_calls": [], "groups_not_loaded": []}
         started = time.perf_counter()
@@ -150,6 +153,7 @@ class Pipeline:
         def done(text, used, outcome):
             trace["timing"]["total"] = round(time.perf_counter() - started, 3)
             trace["outcome"] = outcome
+            emit("done", {"outcome": outcome, "timing": trace["timing"], "used": used, "text": text})
             return text, used, trace
 
         raw = self._llm(trace, "route", question)
@@ -159,6 +163,7 @@ class Pipeline:
         trace["route"], trace["route_raw"] = label, raw
         self._say("[1 ROUTE] " + json.dumps({k: label[k] for k in ("safety", "scope", "groups", "tools")},
                                             ensure_ascii=False))
+        emit("route", {k: label[k] for k in ("safety", "scope", "groups", "tools")})
         if label["safety"] != "none":
             return done(SAFE_REPLIES[label["safety"]], [], f"safety:{label['safety']}")
         if label["scope"] in ("non_dental", "need_clarify"):
@@ -173,32 +178,38 @@ class Pipeline:
             trace["timing"]["qa_store"] = round(time.perf_counter() - t0, 3)
             trace["qa_store"] = {k: v for k, v in hit.items() if k not in ("reply", "used")}
             self._say(f"[1b QA_STORE] {hit['decision']}" + (f" sim={hit['similarity']}" if hit.get("similarity") else ""))
+            emit("cache", trace["qa_store"])
             if hit.get("reply"):
                 return done(hit["reply"], hit["used"], f"qa_store:{hit['decision']}")
 
         passages = self.gather(label["tools"], label["groups"], label["query_vi"], label["query_en"], label["scope"],
                                trace, 1)
+        emit("gather", {"round": 1, "passages": [{"id": p["id"], "tool": p["tool"], "src": p["src"], "title": p.get("title")} for p in passages]})
         if not passages:
             return done(SAFE_REPLIES["insufficient"], [], "no_passages")
         for i, p in enumerate(passages, 1):
             p["n"] = i
         result = self.check(question, passages, trace)
+        emit("check", {"round": 1, "verdict": result["verdict"], "evidence_ids": result["evidence_ids"]})
         for attempt in range(1, MAX_RETRY + 1):
             retry = result["retry"] if isinstance(result["retry"], dict) else None
             if result["verdict"] == "sufficient" or not retry:
                 break
             tools = [t for t in TOOLS if t in (retry.get("tools") or [])] or TOOLS
             self._say(f"[↺ RETRY] {tools}: {retry.get('query_vi')}")
+            emit("retry", {"attempt": attempt, "tools": tools, "query_vi": retry.get("query_vi")})
             keep = [p for p in passages if p["n"] in result["evidence"]]
             new = self.gather(tools, label["groups"], retry.get("query_vi") or label["query_vi"],
                               retry.get("query_en") or label["query_en"], label["scope"], trace, attempt + 1,
                               exclude={p["id"] for p in keep}, keep_k=max(self.final_k - len(keep), 1))
+            emit("gather", {"round": attempt + 1, "passages": [{"id": p["id"], "tool": p["tool"], "src": p["src"], "title": p.get("title")} for p in new]})
             if not new:
                 break
             passages = keep + new
             for i, p in enumerate(passages, 1):
                 p["n"] = i
             result = self.check(question, passages, trace)
+            emit("check", {"round": attempt + 1, "verdict": result["verdict"], "evidence_ids": result["evidence_ids"]})
         trace["checked_passages"] = [{k: p.get(k) for k in ("n", "id", "tool", "group", "lang", "src", "title", "url",
                                                             "meta", "text")} for p in passages]
         if result["verdict"] == "insufficient" or not result["evidence"]:
@@ -210,6 +221,7 @@ class Pipeline:
         text, notes = post_check(raw, used, question)
         trace["answer_raw"], trace["answer_rules"], trace["post_check"] = raw, answer_rules(raw, user), notes
         self._say(f"[4 ANSWER] {len(raw)} ký tự" + (f", sửa theo luật: {notes}" if notes else ""))
+        emit("answer", {"chars": len(raw), "notes": notes, "rules": trace["answer_rules"]})
         if result["verdict"] == "partial":
             missing = [str(a.get("need")).strip() for a in result["aspects"]
                        if isinstance(a, dict) and not a.get("evidence") and str(a.get("need") or "").strip()]
