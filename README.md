@@ -27,6 +27,7 @@ của nhóm đó.
 | [data_pipeline/](data_pipeline/README.md) | Thu thập dữ liệu theo nguồn (QĐ 3108, MSD, NIDCR, MedlinePlus, Europe PMC) cho từng nhóm bệnh, làm sạch, gắn nhãn nhóm, chia đoạn |
 | [system/](system/README.md) | Code của hệ thống hỏi đáp: luồng ROUTE → Tool 1 / Tool 2 → CHECK → ANSWER, tìm kiếm lai, API y khoa mở, CSDL hỏi đáp trên PostgreSQL |
 | [finetune/](finetune/README.md) | Huấn luyện và đánh giá: đưa dữ liệu fine-tune lên Hugging Face, lưu kết quả từng lần chạy, benchmark LLM điều phối |
+| [web_app/](web_app/README.md) | Ứng dụng Web trực quan (FastAPI + React 19 + Tailwind): hiển thị luồng suy luận thời gian thực qua Server-Sent Events (SSE) |
 
 Mỗi phần nằm trong một thư mục riêng, có README và `requirements.txt`. `data_pipeline` và `finetune` có môi trường ảo
 riêng; `system` dùng chung môi trường với nơi chạy nó (script trong `finetune/scripts/`, notebook molab).
