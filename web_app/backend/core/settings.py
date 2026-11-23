@@ -1,11 +1,13 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from dotenv import load_dotenv
-
 # Tìm file .env ở thư mục gốc dental-agentic-rag
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
-load_dotenv(ROOT_DIR / ".env")
+try:
+    from dotenv import load_dotenv
+    load_dotenv(ROOT_DIR / ".env")
+except ImportError:
+    pass
 
 # Đảm bảo cache Hugging Face & PyTorch luôn nằm trên ổ D
 DEFAULT_CACHE_DIR = ROOT_DIR / ".hf_cache"
