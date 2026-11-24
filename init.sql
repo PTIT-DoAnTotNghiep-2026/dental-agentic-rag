@@ -1,6 +1,6 @@
 -- =====================================================================
 -- init.sql: cơ sở dữ liệu Agentic RAG nha khoa
--- Gồm: kho tri thức + vector, CSDL hỏi đáp (exact + semantic), nạp đoạn từ Tool 2.
+-- Gồm: kho tri thức + vector, CSDL hỏi đáp (exact + semantic), nạp đoạn từ Tool 2, bảng của web app.
 -- Yêu cầu: PostgreSQL >= 14, pgvector >= 0.5 (HNSW). Chạy được với pgvector 0.6 (pgserver) và 0.8 (Docker).
 -- =====================================================================
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -317,3 +317,49 @@ CREATE OR REPLACE FUNCTION qa_store_expire() RETURNS INT LANGUAGE sql AS $$
                WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at <= now() RETURNING 1)
     SELECT count(*)::int FROM u;
 $$;
+
+-- ---------------------------------------------------------------------
+-- 6. Web app: tài khoản, phiên đăng nhập, lịch sử chat. Không phụ thuộc pgvector.
+--    Mục này dùng IF NOT EXISTS để chạy riêng được trên database đã có sẵn:
+--    python -m web_app.backend.db.database
+--    Giữ mục này ở cuối file: lệnh trên đọc từ dòng "-- 6. Web app" đến hết file.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS app_users (
+    id            BIGSERIAL PRIMARY KEY,
+    username      TEXT UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    role          TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS app_sessions (
+    token_hash TEXT PRIMARY KEY,                -- sha256 của token trong cookie
+    user_id    BIGINT NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_app_sessions_user ON app_sessions (user_id);
+
+CREATE TABLE IF NOT EXISTS chat_conversations (
+    id         UUID PRIMARY KEY,
+    user_id    BIGINT NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+    title      TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    deleted_at TIMESTAMPTZ                      -- người dùng xóa: ẩn với họ, admin vẫn thấy
+);
+CREATE INDEX IF NOT EXISTS idx_chat_conv_user    ON chat_conversations (user_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_conv_updated ON chat_conversations (updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id              BIGSERIAL PRIMARY KEY,
+    conversation_id UUID NOT NULL REFERENCES chat_conversations (id) ON DELETE CASCADE,
+    role            TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content         TEXT NOT NULL,
+    outcome         TEXT,                       -- trace["outcome"] của pipeline, vd 'sufficient', 'safety:emergency'
+    latency_ms      INTEGER,
+    trace           JSONB,                      -- chỉ ở tin của assistant; chỉ trả cho admin
+    error           TEXT,                       -- pipeline lỗi: chi tiết lỗi; content là câu báo lỗi chung
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_chat_msg_conv ON chat_messages (conversation_id, id);

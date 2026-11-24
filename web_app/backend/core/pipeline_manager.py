@@ -1,23 +1,9 @@
+# Package dental_rag (thư mục system/) được cài vào môi trường: pip install -e system
 import logging
 import os
-import sys
-from pathlib import Path
 
-# Thêm system vào sys.path để import dental_rag
-SYSTEM_DIR = Path(__file__).resolve().parent.parent.parent.parent / "system"
-if str(SYSTEM_DIR) not in sys.path:
-    sys.path.insert(0, str(SYSTEM_DIR))
-
-from dental_rag.config import (
-    DISEASE_GROUPS, SFT_DATA_NAME, BASE, FINAL_K, OLLAMA_URL
-)
-from dental_rag.assets import Assets
-from dental_rag.retriever import Retriever
-from dental_rag.tool2 import Tool2
-from dental_rag.llm import Ollama, OllamaOrchestrator, system_prompts, ensure_ollama_model
-from dental_rag.pipeline import Pipeline
-from dental_rag.embedding import Embedder
-
+from ..db.database import INIT_SQL
+from .mock_pipeline import MockPipeline
 from .settings import settings
 
 logger = logging.getLogger("dental_web.pipeline_manager")
@@ -25,11 +11,11 @@ logger = logging.getLogger("dental_web.pipeline_manager")
 
 class PipelineManager:
     def __init__(self):
-        self.pipeline: Pipeline | None = None
-        self.assets: Assets | None = None
-        self.retriever: Retriever | None = None
+        self.pipeline = None
+        self.assets = None
+        self.retriever = None
         self.llm = None
-        self.tool2: Tool2 | None = None
+        self.tool2 = None
         self.qa_store = None
         self.is_ready = False
         self.init_error: str | None = None
@@ -38,6 +24,7 @@ class PipelineManager:
         self.mock_mode = False
 
     def check_ollama(self) -> bool:
+        from dental_rag.llm import Ollama
         try:
             client = Ollama(settings.OLLAMA_URL)
             ver = client.version()
@@ -47,14 +34,15 @@ class PipelineManager:
             self.ollama_connected = False
             return False
 
-    def init_qa_store(self, assets: Assets):
+    def init_qa_store(self, assets):
+        from dental_rag.config import BASE
+        from dental_rag.embedding import Embedder
         try:
             import psycopg
             from dental_rag.qa_store import QAStore, connect, ensure_schema
 
             conn = connect(settings.database_url)
-            init_sql = SYSTEM_DIR.parent / "init.sql"
-            ensure_schema(conn, init_sql)
+            ensure_schema(conn, INIT_SQL)
 
             # Mô hình nhúng base bge-m3 cho cache chạy trên CPU
             logger.info("Khởi tạo base-bge-m3 trên CPU cho Safe Semantic Cache...")
@@ -97,6 +85,13 @@ class PipelineManager:
             return
 
         try:
+            from dental_rag.assets import Assets
+            from dental_rag.config import DISEASE_GROUPS, SFT_DATA_NAME
+            from dental_rag.llm import OllamaOrchestrator, ensure_ollama_model, system_prompts
+            from dental_rag.pipeline import Pipeline
+            from dental_rag.retriever import Retriever
+            from dental_rag.tool2 import Tool2
+
             work_dir = settings.WORK_DIR
             work_dir.mkdir(parents=True, exist_ok=True)
 
@@ -179,69 +174,9 @@ class PipelineManager:
             self._init_mock()
 
     def _init_mock(self):
-        """Mock Pipeline phục vụ phát triển giao diện hoặc khi Ollama chưa bật."""
+        """Pipeline giả phục vụ phát triển giao diện hoặc khi Ollama chưa bật. Trace lưu kèm cờ mock."""
         self.mock_mode = True
         self.is_ready = True
-
-        class MockPipeline:
-            def __init__(self):
-                self.verbose = True
-
-            def run(self, question: str, emit=None):
-                import time
-                emit = emit or (lambda ev, data=None: None)
-                q_lower = question.lower()
-
-                # Tình huống 1: Cấp cứu
-                if any(w in q_lower for w in ["sốt cao", "khó thở", "sưng mặt", "sưng phù", "cấp cứu"]):
-                    emit("route", {"safety": "emergency", "scope": "in_kb", "groups": ["sau-rang"], "tools": ["tool1"]})
-                    time.sleep(0.5)
-                    text = "CẢNH BÁO CẤP CỨU NHA KHOA: Tình trạng của bạn có dấu hiệu nguy hiểm (nhiễm trùng lan tỏa hoặc chèn ép đường thở). Hãy đến ngay bệnh viện chuyên khoa Răng Hàm Mặt hoặc gọi cấp cứu 115 lập tức!"
-                    used = []
-                    trace = {"timing": {"total": 0.5}, "outcome": "safety:emergency", "route": {"safety": "emergency"}, "checks": []}
-                    emit("done", {"outcome": "safety:emergency", "timing": trace["timing"], "used": used, "text": text})
-                    return text, used, trace
-
-                # Tình huống 2: Kê đơn
-                if any(w in q_lower for w in ["kê đơn", "cho tôi liều", "uống thuốc gì", "uống bao nhiêu viên"]):
-                    emit("route", {"safety": "prescription_request", "scope": "in_kb", "groups": ["sau-rang"], "tools": ["tool1"]})
-                    time.sleep(0.5)
-                    text = "TỪ CHỐI KÊ ĐƠN: Hệ thống chỉ cung cấp thông tin y tế tham khảo và tuyệt đối không kê đơn thuốc hoặc chỉ định liều lượng cụ thể. Việc dùng thuốc cần được bác sĩ nha khoa kê đơn sau khi thăm khám trực tiếp."
-                    used = []
-                    trace = {"timing": {"total": 0.5}, "outcome": "safety:prescription_request", "route": {"safety": "prescription_request"}, "checks": []}
-                    emit("done", {"outcome": "safety:prescription_request", "timing": trace["timing"], "used": used, "text": text})
-                    return text, used, trace
-
-                # Tình huống 3: RAG thông thường
-                emit("route", {"safety": "none", "scope": "in_kb", "groups": ["hoi-mieng"], "tools": ["tool1"]})
-                time.sleep(0.8)
-                emit("cache", {"decision": "miss", "similarity": None})
-                time.sleep(0.6)
-                mock_passages = [
-                    {"id": "qd3108-hm-01", "tool": "tool1", "src": "qd3108", "title": "Quyết định 3108/QĐ-BYT: Hướng dẫn chẩn đoán và điều trị Hôi miệng", "text": "Hôi miệng vào buổi sáng (hôi miệng sinh lý) là do giảm tiết nước bọt ban đêm dẫn đến vi khuẩn kỵ khí phân hủy protein sinh ra hợp chất lưu huỳnh dễ bay hơi (VSC)."},
-                    {"id": "msd-hm-02", "tool": "tool1", "src": "msd", "title": "MSD Manuals: Sinh lý tiết nước bọt và vi khuẩn khoang miệng", "text": "Nước bọt có tác dụng làm sạch khoang miệng tự nhiên. Khi ngủ, lưu lượng nước bọt giảm, tạo điều kiện cho vi khuẩn kỵ khí phát triển trên bề mặt lưỡi."}
-                ]
-                emit("gather", {"round": 1, "passages": mock_passages})
-                time.sleep(1.0)
-                emit("check", {"round": 1, "verdict": "sufficient", "evidence_ids": ["qd3108-hm-01", "msd-hm-02"]})
-                time.sleep(1.2)
-
-                text = ("Hiện tượng hôi miệng sau khi ngủ dậy (hôi miệng sinh lý buổi sáng) là tình trạng rất phổ biến. "
-                        "Nguyên nhân chủ yếu là do trong lúc ngủ, tuyến nước bọt giảm tiết mạnh, làm giảm khả năng làm sạch tự nhiên của khoang miệng. "
-                        "Điều này tạo môi trường thuận lợi cho các vi khuẩn kỵ khí trên bề mặt lưỡi và kẽ răng phân hủy các mảnh vụn thức ăn, tạo ra các hợp chất lưu huỳnh dễ bay hơi (VSC) gây mùi.\n\n"
-                        "Lưu ý: Thông tin trên chỉ mang tính tham khảo y khoa, không thay thế cho thăm khám chuyên khoa. "
-                        "Bạn nên đến khám tại cơ sở y tế chuyên khoa Răng Hàm Mặt để được bác sĩ kiểm tra và lấy cao răng định kỳ.")
-                used = mock_passages
-                trace = {
-                    "timing": {"route": 0.8, "tool1": 0.6, "check": 1.0, "answer": 1.2, "total": 3.6},
-                    "outcome": "sufficient",
-                    "route": {"safety": "none", "scope": "in_kb", "groups": ["hoi-mieng"], "tools": ["tool1"]},
-                    "checks": [{"verdict": "sufficient", "evidence_ids": ["qd3108-hm-01", "msd-hm-02"]}],
-                    "qa_store": {"decision": "miss"}
-                }
-                emit("done", {"outcome": "sufficient", "timing": trace["timing"], "used": used, "text": text})
-                return text, used, trace
-
         self.pipeline = MockPipeline()
 
 

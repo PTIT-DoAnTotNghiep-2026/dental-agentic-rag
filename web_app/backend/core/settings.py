@@ -23,7 +23,6 @@ class Settings:
     PROJECT_NAME: str = "Dental Agentic RAG Web App"
     HOST: str = "127.0.0.1"
     PORT: int = 8000
-    DEBUG: bool = False
 
     # Cấu hình Ollama LLM
     OLLAMA_URL: str = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
@@ -54,9 +53,20 @@ class Settings:
     MAX_QUEUE_SIZE: int = 3
     WORK_DIR: Path = ROOT_DIR / "benchmark_laptop_work"
 
+    # Tài khoản: admin được tạo khi khởi động nếu chưa có; cookie phiên chỉ gửi qua HTTPS khi bật SECURE
+    ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "")
+    ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "")
+    SESSION_COOKIE_SECURE: bool = os.getenv("SESSION_COOKIE_SECURE", "false").lower() in ("1", "true")
+    # Chuỗi kết nối riêng cho bảng của web app (vd. DB kiểm thử); bỏ trống thì dùng POSTGRES_*
+    APP_DATABASE_URL: str = os.getenv("APP_DATABASE_URL", "")
+
     @property
     def database_url(self) -> str:
         return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+
+    @property
+    def app_database_url(self) -> str:
+        return self.APP_DATABASE_URL or self.database_url
 
 
 settings = Settings()

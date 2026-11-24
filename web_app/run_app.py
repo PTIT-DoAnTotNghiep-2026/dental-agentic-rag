@@ -28,10 +28,10 @@ os.environ["TRANSFORMERS_CACHE"] = str(DRIVE_D_CACHE)
 os.environ["HF_HUB_CACHE"] = str(DRIVE_D_CACHE / "hub")
 DRIVE_D_CACHE.mkdir(parents=True, exist_ok=True)
 
-# Thêm các thư mục quan trọng vào sys.path để import thư viện nội bộ
+# Thư mục gốc để import package web_app, data_pipeline cho dental_data. Package dental_rag (system/) được cài vào
+# môi trường bằng: pip install -e system
 for path in [
     PROJECT_ROOT,
-    PROJECT_ROOT / "system",
     PROJECT_ROOT / "data_pipeline",
 ]:
     path_str = str(path)
@@ -43,26 +43,26 @@ import uvicorn
 
 def print_banner(host: str, port: int, mock: bool):
     frontend_dist = PROJECT_ROOT / "web_app" / "frontend" / "dist" / "index.html"
-    frontend_status = "Đã sẵn sàng (Pre-built SPA)" if frontend_dist.exists() else "Chưa build (chỉ chạy API)"
+    frontend_status = "đã build (frontend/dist)" if frontend_dist.exists() else "chưa build (chỉ chạy API)"
 
     print("\n" + "=" * 65)
-    print("🦷  DENTAL AGENTIC RAG - HỆ THỐNG TRỢ LÝ NHA KHOA LÂM SÀNG")
+    print("Dental Agentic RAG - web app")
     print("=" * 65)
-    print(f"🚀  Địa chỉ truy cập:   http://{host}:{port}")
-    print(f"📡  Tài liệu Swagger:   http://{host}:{port}/docs")
-    print(f"🎨  Giao diện Web:      {frontend_status}")
-    print(f"🧪  Chế độ Mock:        {'BẬT (Không cần GPU/Ollama/DB)' if mock else 'TẮT (Chế độ Pipeline thực)'}")
-    print(f"📁  Thư mục Cache D:    {DRIVE_D_CACHE}")
-    print(f"⚙️   Python Virtualenv:  {sys.executable}")
+    print(f"Địa chỉ:        http://{host}:{port}")
+    print(f"Tài liệu API:   http://{host}:{port}/docs")
+    print(f"Giao diện:      {frontend_status}")
+    print(f"Pipeline:       {'mock (không cần GPU/Ollama; vẫn cần PostgreSQL)' if mock else 'thật'}")
+    print(f"Thư mục cache:  {DRIVE_D_CACHE}")
+    print(f"Python:         {sys.executable}")
     print("=" * 65)
-    print("💡 Nhấn Ctrl + C để dừng dịch vụ bất cứ lúc nào.\n")
+    print("Ctrl + C để dừng.\n")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Khởi chạy Web App Dental Agentic RAG")
     parser.add_argument("--host", default="127.0.0.1", help="Địa chỉ host (mặc định: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="Cổng dịch vụ (mặc định: 8000)")
-    parser.add_argument("--mock", action="store_true", help="Chạy giả lập pipeline (dành cho máy không có GPU)")
+    parser.add_argument("--mock", action="store_true", help="Chạy pipeline giả (không cần GPU/Ollama; vẫn cần PostgreSQL)")
     parser.add_argument("--reload", action="store_true", help="Tự động reload khi sửa code backend")
     args = parser.parse_args()
 

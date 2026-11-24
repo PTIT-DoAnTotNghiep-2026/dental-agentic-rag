@@ -8,8 +8,7 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent  # dental-agentic-rag
 sys.path.insert(0, str(PROJECT_ROOT))
-sys.path.insert(0, str(PROJECT_ROOT / "system"))
-sys.path.insert(0, str(PROJECT_ROOT / "data_pipeline"))
+sys.path.insert(0, str(PROJECT_ROOT / "data_pipeline"))  # dental_rag: pip install -e system
 
 # Nạp cấu hình từ .env
 load_dotenv(PROJECT_ROOT / ".env")

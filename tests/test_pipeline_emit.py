@@ -1,9 +1,4 @@
-import sys
-from pathlib import Path
-
-# Add system to path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "system"))
-
+# dental_rag được cài vào môi trường: pip install -e system
 from dental_rag.pipeline import Pipeline
 
 

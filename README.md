@@ -27,10 +27,11 @@ của nhóm đó.
 | [data_pipeline/](data_pipeline/README.md) | Thu thập dữ liệu theo nguồn (QĐ 3108, MSD, NIDCR, MedlinePlus, Europe PMC) cho từng nhóm bệnh, làm sạch, gắn nhãn nhóm, chia đoạn |
 | [system/](system/README.md) | Code của hệ thống hỏi đáp: luồng ROUTE → Tool 1 / Tool 2 → CHECK → ANSWER, tìm kiếm lai, API y khoa mở, CSDL hỏi đáp trên PostgreSQL |
 | [finetune/](finetune/README.md) | Huấn luyện và đánh giá: đưa dữ liệu fine-tune lên Hugging Face, lưu kết quả từng lần chạy, benchmark LLM điều phối |
-| [web_app/](web_app/README.md) | Ứng dụng Web trực quan (FastAPI + React 19 + Tailwind): hiển thị luồng suy luận thời gian thực qua Server-Sent Events (SSE) |
+| [web_app/](web_app/README.md) | Web app hỏi đáp (FastAPI + React 19 + Tailwind): tài khoản, lịch sử trò chuyện trong PostgreSQL, câu trả lời qua Server-Sent Events (SSE), trang quản trị xem trace của pipeline |
 
 Mỗi phần nằm trong một thư mục riêng, có README và `requirements.txt`. `data_pipeline` và `finetune` có môi trường ảo
-riêng; `system` dùng chung môi trường với nơi chạy nó (script trong `finetune/scripts/`, notebook molab).
+riêng; `system` là package `dental_rag`, cài vào môi trường của nơi dùng nó bằng `pip install -e system` (web app,
+test ở `tests/`). Script trong `finetune/scripts/` và notebook molab vẫn tự tìm package khi chưa cài.
 
 `data_pipeline` trao đổi với các phần khác qua file dữ liệu, không import code của nhau. Các script đánh giá trong
 `finetune/scripts/` import package `dental_rag` của `system/`, để mọi phép đo chạy đúng code của hệ thống. Đầu ra chính
@@ -54,6 +55,7 @@ dental-agentic-rag/
     data/            (không có trong git) dữ liệu crawl và kết quả xử lý, tạo ra khi chạy
   system/            code của hệ thống hỏi đáp
     dental_rag/      package Python: pipeline, retriever (Tool 1), tool2, llm, qa_store, ...
+    pyproject.toml   cài package: pip install -e system
   finetune/          huấn luyện và đánh giá mô hình embedding, LLM điều phối
     scripts/         đưa dữ liệu lên Hugging Face, lưu kết quả lần chạy, benchmark mô hình và cả hệ thống
     notebooks/       notebook molab: emb/ (fine-tune mô hình nhúng), llm/ (fine-tune LLM điều phối), eval/ (đánh giá, hỏi đáp thử)

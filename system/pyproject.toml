@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dental-rag"
+version = "0.1.0"
+description = "Agentic RAG pipeline for Vietnamese dental Q&A: ROUTE, hybrid retrieval, open medical APIs, CHECK, ANSWER"
+readme = "README.md"
+requires-python = ">=3.10"
+# Phụ thuộc tối thiểu để import package (vd chế độ mock của web app). Chạy mô hình thật cần nhóm "model";
+# torch nên cài trước theo hướng dẫn của PyTorch để có bản CUDA.
+dependencies = [
+    "numpy>=1.26",
+    "requests>=2.31",
+    "huggingface_hub>=0.34",
+]
+
+[project.optional-dependencies]
+model = ["torch", "transformers"]
+lora = ["peft"]
+db = ["psycopg[binary]>=3"]
+sysinfo = ["psutil"]
+
+[tool.setuptools.packages.find]
+include = ["dental_rag*"]
