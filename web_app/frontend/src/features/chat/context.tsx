@@ -6,6 +6,7 @@ import { navigate } from "../../lib/router";
 import type { ConversationSummary, Message, Stage, User } from "../../types";
 
 const POLL_MS = 3000;
+const STREAM_ID = "streaming";
 
 interface ChatState {
   user: User;
@@ -104,7 +105,10 @@ export function ChatProvider(props: {
       setStage("route");
       let created = false;
       const fail = (message: string) =>
-        setMessages((m) => [...m, { id: `err-${Date.now()}`, role: "assistant", content: message, status: "error" }]);
+        setMessages((m) => [
+          ...m.filter((x) => x.id !== STREAM_ID),
+          { id: `err-${Date.now()}`, role: "assistant", content: message, status: "error" },
+        ]);
       try {
         await ask(
           text,
@@ -117,8 +121,19 @@ export function ChatProvider(props: {
               refreshList();
             },
             onStage: setStage,
+            // câu trả lời đang sinh là một tin tạm (id STREAM_ID), được thay bằng bản cuối khi có final
+            onText: (text, mode) =>
+              setMessages((m) => {
+                const last = m[m.length - 1];
+                if (last?.id === STREAM_ID)
+                  return [...m.slice(0, -1), { ...last, content: mode === "append" ? last.content + text : text }];
+                return [...m, { id: STREAM_ID, role: "assistant", content: text, status: "streaming" }];
+              }),
             onFinal: (msg) =>
-              setMessages((m) => [...m, { id: msg.id, role: "assistant", content: msg.content, tone: msg.tone }]),
+              setMessages((m) => [
+                ...m.filter((x) => x.id !== STREAM_ID),
+                { id: msg.id, role: "assistant", content: msg.content, tone: msg.tone },
+              ]),
             onError: fail,
           },
           controller.signal,

@@ -25,10 +25,10 @@ export function TopicsPanel() {
             <button
               onClick={() => send(t.q)}
               disabled={!!stage}
-              className="lift flex w-full items-start gap-3 rounded-2xl bg-surface/80 p-3 short:items-center short:py-2 text-left shadow-raise-1 transition-[transform,box-shadow] hover:-translate-y-px hover:shadow-raise-2 disabled:translate-y-0 disabled:opacity-60"
+              className="lift flex w-full items-start gap-3 rounded-2xl bg-surface/80 p-3 short:py-2 text-left shadow-raise-1 transition-[transform,box-shadow] hover:-translate-y-px hover:shadow-raise-2 disabled:translate-y-0 disabled:opacity-60"
             >
               <span
-                className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl short:mt-0 short:h-7 short:w-7"
+                className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl short:h-7 short:w-7"
                 style={{ background: `rgb(${t.hue} / 0.12)`, color: `rgb(${t.hue})` }}
                 aria-hidden="true"
               >
@@ -36,7 +36,7 @@ export function TopicsPanel() {
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-medium">{t.name}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-muted short:hidden">{t.q}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-muted">{t.q}</span>
               </span>
             </button>
           </li>

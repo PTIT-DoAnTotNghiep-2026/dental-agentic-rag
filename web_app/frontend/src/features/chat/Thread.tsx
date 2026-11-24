@@ -63,16 +63,19 @@ export function Samples() {
 function Thread() {
   const { messages, stage, loadError } = useChat();
   const end = useRef<HTMLDivElement>(null);
+  const last = messages[messages.length - 1];
+  const streaming = last?.status === "streaming";
+  // cuộn theo cả lúc câu trả lời đang dài ra
   useLayoutEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, stage]);
+  }, [messages.length, stage, streaming ? last.content.length : 0]);
 
   return (
     <div className="flex-1 overflow-y-auto" aria-live="polite">
       <div className="mx-auto w-full max-w-prose space-y-7 px-5 py-8">
         {loadError && <p className="text-sm text-muted">{loadError}</p>}
         {messages.map((m) => (m.role === "user" ? <Question key={m.id} text={m.content} /> : <Answer key={m.id} m={m} />))}
-        {stage && <Waiting stage={stage} />}
+        {stage && !streaming && <Waiting stage={stage} />}
         <div ref={end} />
       </div>
     </div>
@@ -123,15 +126,31 @@ function Answer({ m }: { m: Message }) {
           </p>
         )}
         <div className="space-y-3 text-[15px] leading-[1.75]">
-          {body.split(/\n{2,}/).map((p, i) => (
+          {body.split(/\n{2,}/).map((p, i, all) => (
             <p key={i} className="whitespace-pre-wrap">
               {p}
+              {m.status === "streaming" && i === all.length - 1 && !note && <Caret />}
             </p>
           ))}
         </div>
-        {note && <p className="mt-4 rounded-xl bg-mist px-3.5 py-2.5 text-[13px] leading-relaxed text-muted">{note}</p>}
+        {note && (
+          <p className="mt-4 rounded-xl bg-mist px-3.5 py-2.5 text-[13px] leading-relaxed text-muted">
+            {note}
+            {m.status === "streaming" && <Caret />}
+          </p>
+        )}
       </article>
     </div>
+  );
+}
+
+/** Con trỏ nhấp nháy ở cuối câu trả lời đang sinh. */
+function Caret() {
+  return (
+    <span
+      className="caret ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[0.15em] rounded-full bg-accent"
+      aria-hidden="true"
+    />
   );
 }
 

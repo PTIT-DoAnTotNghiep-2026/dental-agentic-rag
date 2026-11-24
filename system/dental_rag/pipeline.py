@@ -1,5 +1,6 @@
 """Luồng xử lý một câu hỏi: ROUTE -> (CSDL hỏi đáp) -> Tool 1 / Tool 2 -> CHECK (+ truy vấn lại) -> ANSWER."""
 
+import inspect
 import json
 import re
 import time
@@ -63,8 +64,12 @@ class Pipeline:
         if self.verbose:
             print(f"  {text}", flush=True)
 
-    def _llm(self, trace: dict, task: str, user: str) -> str:
-        raw = self.llm.chat(self.systems[task], user, task)
+    def _llm(self, trace: dict, task: str, user: str, on_token=None) -> str:
+        # on_token chỉ truyền cho LLM hỗ trợ sinh dần (OllamaOrchestrator); LLM khác trả kết quả một lần như cũ
+        if on_token is not None and "on_token" in inspect.signature(self.llm.chat).parameters:
+            raw = self.llm.chat(self.systems[task], user, task, on_token=on_token)
+        else:
+            raw = self.llm.chat(self.systems[task], user, task)
         trace["llm_calls"].append({"task": task, **self.llm.last})
         trace["timing"][task] = round(trace["timing"].get(task, 0) + self.llm.last["seconds"], 3)
         return raw
@@ -217,7 +222,8 @@ class Pipeline:
 
         used = [p for p in passages if p["n"] in result["evidence"]]
         user = passages_input(question, used) + "\n" + ANSWER_RULES
-        raw = self._llm(trace, "answer", user)
+        # answer_delta: chữ THÔ đang sinh (chưa qua post_check); nơi hiển thị phải tự lọc [n] và câu kê liều
+        raw = self._llm(trace, "answer", user, on_token=lambda t: emit("answer_delta", t))
         text, notes = post_check(raw, used, question)
         trace["answer_raw"], trace["answer_rules"], trace["post_check"] = raw, answer_rules(raw, user), notes
         self._say(f"[4 ANSWER] {len(raw)} ký tự" + (f", sửa theo luật: {notes}" if notes else ""))

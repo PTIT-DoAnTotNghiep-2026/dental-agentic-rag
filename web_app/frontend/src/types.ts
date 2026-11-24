@@ -20,8 +20,8 @@ export interface Message {
   content: string;
   created_at?: string;
   tone?: Tone;
-  /** "error": tin báo lỗi tạo ở trình duyệt, không có trong lịch sử. */
-  status?: "error";
+  /** "error": tin báo lỗi tạo ở trình duyệt, không có trong lịch sử. "streaming": câu trả lời đang sinh. */
+  status?: "error" | "streaming";
 }
 
 export interface ConversationDetail {
@@ -134,6 +134,8 @@ export interface Trace {
     rule_override?: boolean;
   };
   qa_store?: { decision?: string; similarity?: number | null; [k: string]: unknown };
+  /** web app: CSDL hỏi đáp có bật khi trả lời câu này (không có ở trace cũ) */
+  qa_store_enabled?: boolean;
   rounds?: TraceRound[];
   checks?: TraceCheck[];
   checked_passages?: Passage[];

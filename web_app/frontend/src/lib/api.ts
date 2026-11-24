@@ -66,6 +66,8 @@ export const api = {
 export interface AskHandlers {
   onConversation: (id: string) => void;
   onStage: (stage: Stage) => void;
+  /** Chữ của câu trả lời đang sinh: `append` nối thêm, `replace` thay toàn bộ (đã lọc ở server). */
+  onText: (text: string, mode: "append" | "replace") => void;
   onFinal: (message: { id: number; content: string; tone: Tone }) => void;
   onError: (message: string) => void;
 }
@@ -111,6 +113,8 @@ export async function ask(question: string, conversationId: string | null, h: As
       const payload = JSON.parse(data);
       if (event === "conversation") h.onConversation(payload.conversation_id);
       else if (event === "progress") h.onStage(payload.stage);
+      else if (event === "delta") h.onText(payload.text, "append");
+      else if (event === "reset") h.onText(payload.text, "replace");
       else if (event === "final") h.onFinal({ id: payload.message_id, content: payload.content, tone: payload.tone });
       else if (event === "error") h.onError(payload.message);
     }

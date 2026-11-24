@@ -148,6 +148,10 @@ def test_chat_stream_hides_trace_and_saves_history(server):
     conv_id = events[0][1]["conversation_id"]
     final = next(d for e, d in events if e == "final")
     assert final["tone"] is None and "hôi miệng" in final["content"].lower()
+    # câu trả lời hiện dần qua nhiều sự kiện delta, trước final; nối lại khớp phần đầu của câu trả lời cuối
+    deltas = [d["text"] for e, d in events if e == "delta"]
+    assert len(deltas) > 5 and names.index("delta") < names.index("final")
+    assert final["content"].startswith("".join(deltas)[:200])
 
     events2, _ = ask(c, "Uống thuốc gì để hết đau?", conv_id)  # cùng cuộc trò chuyện
     assert next(d for e, d in events2 if e == "final")["tone"] == "warning"

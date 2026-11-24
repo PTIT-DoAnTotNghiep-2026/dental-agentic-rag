@@ -2,8 +2,9 @@
 
 - Một luồng duy nhất chạy pipeline (GPU chỉ phục vụ một câu tại một thời điểm); tối đa MAX_QUEUE_SIZE câu cùng chờ.
 - Việc chạy tách khỏi kết nối SSE: người dùng đóng tab thì pipeline vẫn chạy hết và lưu câu trả lời.
-- SSE chỉ gửi tên bước đang chạy (`progress`), câu trả lời (`final`) và lỗi chung. Trace (route, đoạn tài liệu,
-  verdict...) chỉ lưu vào DB cho trang quản trị, không bao giờ đi qua SSE.
+- SSE chỉ gửi tên bước đang chạy (`progress`), chữ của câu trả lời đang sinh (`delta` / `reset`, đã lọc bằng
+  AnswerStream), câu trả lời cuối (`final`) và lỗi chung. Trace (route, đoạn tài liệu, verdict...) chỉ lưu vào DB cho
+  trang quản trị, không bao giờ đi qua SSE.
 """
 
 import asyncio
@@ -14,6 +15,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from ..db import repository
+from .answer_stream import AnswerStream
 from .settings import settings
 
 logger = logging.getLogger("dental_web.jobs")
@@ -69,8 +71,9 @@ def _jsonable(obj):
     return str(obj)
 
 
-def build_trace(question: str, trace: dict, used: list[dict], mock: bool) -> dict:
-    doc = {"mock": mock, "question": question, **trace,
+def build_trace(question: str, trace: dict, used: list[dict], mock: bool, qa_store_enabled: bool = False) -> dict:
+    # qa_store_enabled: CSDL hỏi đáp có bật không, để trang admin phân biệt "không bật" với "câu này không qua bước tra"
+    doc = {"mock": mock, "question": question, "qa_store_enabled": qa_store_enabled, **trace,
            "used": [{k: p.get(k) for k in ("n", "id", "tool", "group", "lang", "src", "title", "url", "meta", "text")}
                     for p in used]}
     doc = json.loads(json.dumps(doc, ensure_ascii=False, default=_jsonable))
@@ -86,15 +89,68 @@ def build_trace(question: str, trace: dict, used: list[dict], mock: bool) -> dic
     return doc
 
 
+def _sec(t: dict, key: str) -> str:
+    v = t.get(key)
+    return f"{v:6.1f} s" if isinstance(v, (int, float)) else "       "
+
+
+def summarize(question: str, trace: dict, used: list[dict], latency_ms: int, qa_enabled: bool) -> str:
+    """Khối log nhiều dòng tóm tắt một câu trả lời: mỗi bước một dòng, thời gian căn phải."""
+    t = trace.get("timing") or {}
+    route = trace.get("route") or {}
+    rows = []
+    if route:
+        rows.append(("route", f"an toàn {route.get('safety')} | {route.get('scope')} | "
+                              f"nhóm {', '.join(route.get('groups') or []) or '-'} | {', '.join(route.get('tools') or []) or '-'}",
+                     _sec(t, "route")))
+    qa = trace.get("qa_store")
+    if qa:
+        sim = qa.get("similarity")
+        text = str(qa.get("decision")) + (f" (độ giống {sim:.3f})" if isinstance(sim, (int, float)) else "")
+        save = trace.get("qa_store_save")
+        if save:
+            text += f" -> {'đã lưu mục #' + str(save.get('entry_id')) if save.get('saved') else 'không lưu: ' + str(save.get('reason'))}"
+    else:
+        text = "không tra" if qa_enabled else "không bật"
+    rows.append(("qa store", text, _sec(t, "qa_store")))
+    checks = trace.get("checks") or []
+    for i, r in enumerate(trace.get("rounds") or []):
+        check = checks[i] if i < len(checks) else None
+        rows.append((f"vòng {r.get('round')}", f"{', '.join(r.get('tools') or [])} | {len(r.get('candidate_ids') or [])} ứng viên, "
+                                               f"giữ {len(r.get('passage_ids') or [])}",
+                     _sec(t, "tool1") if i == 0 else "       "))
+        if check:
+            rows.append(("check", f"{check.get('verdict')} | bằng chứng: {len(check.get('evidence_ids') or [])} đoạn"
+                                  + (" | yêu cầu tìm lại" if check.get("retry") else ""), _sec(t, "check") if i == 0 else "       "))
+    rules = trace.get("answer_rules")
+    if rules:
+        ok = sum(1 for v in rules.values() if v is True)
+        bad = [k for k, v in rules.items() if v is False]
+        rows.append(("answer", f"luật {ok}/{len(rules)} đạt" + (f" | trượt: {', '.join(bad)}" if bad else "")
+                               + f" | dùng {len(used)} đoạn", _sec(t, "answer")))
+    for e in trace.get("errors") or []:
+        rows.append(("lỗi", str(e)[:120], "       "))
+    q = question if len(question) <= 70 else question[:67] + "..."
+    head = f"Trả lời xong: {trace.get('outcome')} | {latency_ms / 1000:.1f} s | \"{q}\""
+    width = max(len(r[1]) for r in rows) if rows else 0
+    return "\n".join([head, *(f"    {k:<9} {v:<{width}}  {s}" for k, v, s in rows)])
+
+
 def _run(pipeline, question: str, conversation_id: str, mock: bool, push) -> None:
     """Chạy trong luồng pipeline. `push(event, data)` không bao giờ ném lỗi kể cả khi người dùng đã ngắt."""
     try:
         push("progress", {"stage": "route"})
         started = time.perf_counter()
 
+        stream = AnswerStream()
+
         def emit(event, data=None):
             if event in NEXT_STAGE:
                 push("progress", {"stage": NEXT_STAGE[event]})
+            elif event == "answer_delta" and isinstance(data, str):
+                out = stream.feed(data)
+                if out:
+                    push(out[0], {"text": out[1]})
 
         try:
             text, used, trace = pipeline.run(question, emit=emit)
@@ -108,8 +164,10 @@ def _run(pipeline, question: str, conversation_id: str, mock: bool, push) -> Non
             return
         latency = round((time.perf_counter() - started) * 1000)
         outcome = trace.get("outcome")
+        enabled = getattr(pipeline, "qa_store", None) is not None
+        logger.info(summarize(question, trace, used, latency, enabled))
         message_id = repository.save_answer(conversation_id, text, outcome, latency,
-                                            build_trace(question, trace, used, mock))
+                                            build_trace(question, trace, used, mock, enabled))
         push("final", {"message_id": message_id, "content": text, "tone": tone(outcome)})
     except Exception:  # noqa: BLE001  DB lỗi khi lưu: vẫn kết thúc luồng SSE
         logger.exception("không lưu được câu trả lời")

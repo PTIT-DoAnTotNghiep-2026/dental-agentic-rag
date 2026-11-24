@@ -89,7 +89,12 @@ class MockPipeline:
         trace["checks"].append(check)
         emit("check", {"round": 1, "verdict": "sufficient"})
         trace["checked_passages"] = PASSAGES
-        llm("answer", 1.2)
+        # sinh dần như Ollama: mỗi mẩu vài ký tự, tổng khoảng 1,2 s
+        pieces = [ANSWER[i:i + 4] for i in range(0, len(ANSWER), 4)]
+        for piece in pieces:
+            emit("answer_delta", piece)
+            time.sleep(1.2 / len(pieces))
+        llm("answer", 0)
         trace["answer_raw"] = ANSWER
         trace["answer_rules"] = {"all_pass": True}
         trace["post_check"] = []
