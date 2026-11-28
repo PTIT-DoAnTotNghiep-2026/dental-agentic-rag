@@ -29,18 +29,25 @@ system/
     rules.py       luật kiểm tra đầu ra của LLM điều phối
     pipeline.py    lớp Pipeline: ghép các bước trên thành luồng xử lý một câu hỏi
     qa_store.py    CSDL hỏi đáp trên PostgreSQL + pgvector (lược đồ: ../init.sql)
+  pyproject.toml   khai báo package để cài bằng pip
   requirements.txt
 ```
 
 ## Cách dùng
 
-Package không tự cài vào môi trường; nơi dùng thêm thư mục `system/` vào `sys.path`. Các script trong
-[../finetune/scripts/](../finetune/README.md) làm việc này khi khởi động.
+Cài package ở chế độ editable (sửa code trong `system/dental_rag/` có hiệu lực ngay, không cần cài lại), chạy ở thư
+mục gốc của repo:
+
+```bash
+pip install -e system              # tối thiểu: đủ để import (vd web app ở chế độ mock)
+pip install -e "system[model,db]"  # chạy mô hình thật (torch, transformers) và CSDL hỏi đáp (psycopg)
+```
+
+Nhóm tùy chọn: `model` (torch, transformers), `lora` (peft), `db` (psycopg), `sysinfo` (psutil). Nên cài torch
+trước theo hướng dẫn của PyTorch để có bản CUDA. Các script trong [../finetune/scripts/](../finetune/README.md) vẫn
+tự tìm package khi chưa cài (trên molab, package được tải lên cạnh script).
 
 ```python
-import sys
-sys.path.insert(0, "system")
-
 from dental_rag.assets import Assets
 from dental_rag.llm import Ollama, OllamaOrchestrator, system_prompts
 from dental_rag.pipeline import Pipeline

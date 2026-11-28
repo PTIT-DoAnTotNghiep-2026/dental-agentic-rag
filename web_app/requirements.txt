@@ -1,0 +1,8 @@
+# Web app (FastAPI). Cài thêm package dental_rag: pip install -e system (pipeline thật: pip install -e "system[model,db]").
+fastapi>=0.115
+uvicorn>=0.30
+psycopg[binary]>=3.1
+python-dotenv>=1.0
+# kiểm thử
+pytest>=8
+httpx>=0.27

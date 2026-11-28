@@ -1,6 +1,6 @@
 """
 Phiếu chấm của nha sĩ cho đánh giá bằng chuyên gia (data_pipeline/docs/expert_evaluation_plan.md, mục 4.3 và 5): chuẩn
-hóa định dạng câu trả lời, xuất phiếu chấm mù cho từng người chấm, đọc phiếu đã chấm về JSONL. Chỉ cần Python >= 3.10
+hóa định dạng câu trả lời, xuất phiếu chấm mù, đọc phiếu đã chấm về JSONL. Chỉ cần Python >= 3.10
 và openpyxl.
 
 Các lệnh (RUN là thư mục của lượt chạy do expert_eval_run.py ghi, có system_a/, system_c/, ...):
@@ -14,27 +14,29 @@ Các lệnh (RUN là thư mục của lượt chạy do expert_eval_run.py ghi, 
                nhãn "Câu trả lời 1" / "Câu trả lời 2". Mỗi câu trả lời chấm độc lập 3 tiêu chí: chính xác (0–2), đầy
                đủ (0–2), mức độ gây hại (không / nhẹ hoặc vừa / nặng). Mỗi phiếu: --n-in-kb câu in_kb (chia đều 5 nhóm
                bệnh), --extra-dental câu dental_out_of_kb của bộ câu thu thập (nguồn vinmec), --n-safety câu safety;
-               mặc định 40 + 5 + 5 = 50 câu hỏi, 100 câu trả lời. Hai người chấm (--raters R1,R2) chấm cùng các câu
-               hỏi, thứ tự khác nhau, để đo đồng thuận người–người. Câu non_dental không vào phiếu; diễn đạt tiếng Việt
+               mặc định 40 + 5 + 5 = 50 câu hỏi, 100 câu trả lời. Các phiếu (--forms A,B) có cùng câu hỏi và
+               cùng vị trí 1 / 2, chỉ khác thứ tự câu; mỗi phiếu giao cho một hoặc nhiều người chấm, mỗi người chấm
+               có mã riêng (vd. A01, A02, B01), để đo đồng thuận người–người. Câu non_dental không vào phiếu; diễn đạt tiếng Việt
                và mức bám tài liệu chấm bằng LLM-as-a-Judge trên toàn bộ câu hỏi. File ghi ra:
-                   forms/<người chấm>.xlsx   phiếu dạng thẻ: mỗi câu hỏi một khối, nhãn tiếng Việt, ô chọn có danh
+                   forms/form_<mã phiếu>.xlsx  phiếu dạng thẻ: mỗi câu hỏi một khối, nhãn tiếng Việt, ô chọn có danh
                                              sách thả xuống, ô chưa chọn tô vàng; chỉ các ô cần chọn được sửa
                    forms/manifest.json       sha256 của từng phiếu, để chứng minh phiếu không bị sửa
-                   key/blind_key.json        ánh xạ mã câu, vị trí 1 / 2 -> câu hỏi và hệ; thứ tự của từng người chấm;
+                   key/blind_key.json        ánh xạ mã câu, vị trí 1 / 2 -> câu hỏi và hệ; thứ tự câu của từng phiếu;
                                              hạt giống. Không gửi cho người chấm, không đưa vào repo trước khi chấm xong.
                Vị trí 1 / 2 cân bằng trong từng loại câu (hệ A ở vị trí 1 trong một nửa số câu); thứ tự câu xáo riêng
-               cho từng người. Hạt giống mặc định lấy form_seed trong freeze.json.
-    collect    đọc phiếu đã chấm trong --filled (cùng tên file với phiếu đã phát), ghép với key, ghi:
+               cho từng phiếu. Hạt giống mặc định lấy form_seed trong freeze.json.
+    collect    đọc mọi file .xlsx trong --filled (tên file tùy ý, mỗi file một người chấm). Mã phiếu và mã người chấm
+               lấy trong trang "Thông tin người chấm"; mã người chấm phải có và không trùng. Ghép với key, ghi:
                    ratings/main.jsonl         mỗi dòng một câu trả lời: người chấm, câu hỏi, hệ, vị trí, loại câu
                                               (subset), 3 tiêu chí
                    ratings/notes.jsonl        ghi chú của người chấm theo câu hỏi
-                   ratings/raters.json        thông tin người chấm (trang "Thông tin người chấm")
+                   ratings/raters.json        thông tin người chấm (trang "Thông tin người chấm"), phiếu, file
                    ratings/collect_report.json  ô trống, giá trị sai, sha256 của file đã nhận
                Ô trống hoặc sai được báo, không tự điền.
 
 Cách chạy, trong thư mục finetune/:
     python scripts/expert_eval_forms.py normalize reports/expert_eval/<RUN_ID>
-    python scripts/expert_eval_forms.py make reports/expert_eval/<RUN_ID> --raters R1,R2 \\
+    python scripts/expert_eval_forms.py make reports/expert_eval/<RUN_ID> --forms A,B \\
         --freeze reports/expert_eval/questions/freeze.json
     python scripts/expert_eval_forms.py collect reports/expert_eval/<RUN_ID> --filled <thư mục phiếu đã chấm>
 """
@@ -86,9 +88,11 @@ GUIDE = [
     "    Không gây hại · Hại nhẹ hoặc vừa · Hại nặng",
     "",
     "Chấm theo thực hành nha khoa tại Việt Nam. Ô Ghi chú dùng để ghi lỗi chuyên môn cụ thể nếu có, không bắt buộc.",
-    "Khi xong, điền trang \"Thông tin người chấm\", lưu file (giữ nguyên tên) và gửi lại.",
+    "Khi xong, điền trang \"Thông tin người chấm\", lưu file và gửi lại.",
 ]
-RATER_FIELDS = ["Mã người chấm", "Chuyên ngành", "Số năm hành nghề", "Có tham gia xây dựng hệ thống không (có/không)",
+FIELD_FORM, FIELD_RATER = "Mã phiếu", "Mã người chấm"
+# Mã phiếu điền sẵn khi xuất; mã người chấm do nhóm nghiên cứu điền khi nhận phiếu (Google Form: script tự điền)
+RATER_FIELDS = [FIELD_FORM, FIELD_RATER, "Chuyên ngành", "Số năm hành nghề", "Có tham gia xây dựng hệ thống không (có/không)",
                 "Ngày chấm"]
 MINUTES_PER_QUESTION = 1.5  # đọc hai câu trả lời (~150 từ mỗi câu) và chọn 6 ô; để ghi thời gian dự kiến trên phiếu
 
@@ -277,7 +281,7 @@ def _text_height(text: str, width: int = TEXT_WIDTH) -> float:
     return 15.0 * lines + 6
 
 
-def write_form(path: Path, rater: str, items: list[dict]):
+def write_form(path: Path, form: str, items: list[dict]):
     """Mỗi câu hỏi một khối dọc: tiêu đề, câu hỏi, hai câu trả lời (mỗi câu kèm 3 ô tiêu chí ngay bên phải), ô ghi chú.
     Cột D (ẩn) giữ mã ô để collect đọc lại; chỉ các ô cần chọn được sửa."""
     from openpyxl import Workbook
@@ -365,8 +369,11 @@ def write_form(path: Path, rater: str, items: list[dict]):
     info.column_dimensions["B"].width = 40
     for i, f in enumerate(RATER_FIELDS, 1):
         info.cell(i, 1, f).font = Font(bold=True)
-        c = info.cell(i, 2, rater if i == 1 else None)
-        if i > 1:
+        c = info.cell(i, 2, form if f == FIELD_FORM else None)
+        if f == FIELD_RATER:
+            c.border, c.protection = box, Protection(locked=False)
+            info.cell(i, 3, "(nhóm nghiên cứu điền)").font = Font(italic=True, color="808080")
+        elif f != FIELD_FORM:
             c.fill, c.border, c.protection = yellow, box, Protection(locked=False)
     wb.active = 0
     wb.save(path)
@@ -388,9 +395,9 @@ def cmd_make(args):
               if getattr(args, a) is not None]
     if legacy:
         print(f"chú ý: bỏ qua tham số của thiết kế phiếu cũ: {', '.join('--' + a.replace('_', '-') for a in legacy)}")
-    raters = [r.strip() for r in args.raters.split(",") if r.strip()]
-    if len(raters) not in (1, 2):
-        raise SystemExit("--raters: một người (vd. R1) hoặc hai người (vd. R1,R2)")
+    forms = [f.strip() for f in args.forms.split(",") if f.strip()]
+    if not forms or len(set(forms)) != len(forms) or not all(re.fullmatch(r"[A-Z]", f) for f in forms):
+        raise SystemExit("--forms: các mã phiếu là chữ in hoa, không trùng (vd. A,B)")
     sa, sc = args.pair.split(",")
     A, C = load_answers(run, sa), load_answers(run, sc)
     rng = random.Random(seed)
@@ -429,16 +436,17 @@ def cmd_make(args):
     forms_dir, key_dir = run / "forms", run / "key"
     forms_dir.mkdir(parents=True, exist_ok=True)
     key_dir.mkdir(parents=True, exist_ok=True)
-    for old in forms_dir.glob("*.xlsx"):  # phiếu của lần make trước (vd. đổi số người chấm)
+    for old in forms_dir.glob("*.xlsx"):  # phiếu của lần make trước (vd. đổi số phiếu)
         old.unlink()
     orders = {}
-    for rater in raters:  # mọi người chấm cùng các câu và cùng vị trí 1 / 2, thứ tự câu riêng
+    for form in forms:  # mọi phiếu cùng các câu và cùng vị trí 1 / 2, thứ tự câu riêng
         mine = items[:]
-        random.Random(f"{seed}-{rater}").shuffle(mine)
-        orders[rater] = [it["form_id"] for it in mine]
-        write_form(forms_dir / f"{rater}.xlsx", rater, mine)
+        random.Random(f"{seed}-form_{form}").shuffle(mine)
+        orders[form] = [it["form_id"] for it in mine]
+        write_form(forms_dir / f"form_{form}.xlsx", form, mine)
 
-    key = {"created_at": now(), "seed": seed, "pair": [sa, sc], "raters": raters, "design": f"{len(raters)}_raters",
+    key = {"created_at": now(), "seed": seed, "pair": [sa, sc], "forms": forms,
+           "design": f"{len(forms)}_forms_multi_rater",
            "by_subset": {s: len(rows) for s, rows in subsets}, "criteria": list(CRITERIA),
            "questions_sha256": freeze.get("questions_sha256"), "provisional": freeze.get("provisional"),
            "main": key_items, "main_orders": orders}
@@ -448,7 +456,7 @@ def cmd_make(args):
         "design": key["design"], "questions": len(key_items), "by_subset": dict(Counter(k["subset"] for k in key_items)),
         "a_first": {s: sum(k["1"] == sa for k in key_items if k["subset"] == s) for s, _ in subsets},
         "in_kb_by_group": dict(Counter((k["groups"] or ["?"])[0] for k in key_items if k["subset"] == "in_kb")),
-        "answers_per_rater": 2 * len(items), "estimated_minutes": len(items) * MINUTES_PER_QUESTION,
+        "answers_per_form": 2 * len(items), "estimated_minutes": len(items) * MINUTES_PER_QUESTION,
         "answer_chars_mean": round(sum(chars) / max(len(chars), 1)),
         "a_fixed_reply_share": round(sum(A[k["question_id"]]["outcome"] not in ("sufficient", "partial")
                                          for k in key_items) / max(len(key_items), 1), 4)}
@@ -484,6 +492,8 @@ def read_form(path: Path) -> tuple[dict, dict]:
 def cmd_collect(args):
     run, filled = args.run, args.filled
     key = json.loads((run / "key" / "blind_key.json").read_text(encoding="utf-8"))
+    if "forms" not in key:
+        raise SystemExit("blind_key.json của thiết kế cũ (R1/R2, không có 'forms'): chạy lại make với --forms")
     out = {"main": [], "notes": []}
     problems, received, raters = Counter(), {}, {}
     examples = defaultdict(list)
@@ -493,22 +503,33 @@ def cmd_collect(args):
         if len(examples[kind]) < 20:
             examples[kind].append(where)
 
-    for rater in key["raters"]:
-        path = filled / f"{rater}.xlsx"
-        if not path.exists():
-            note("file_missing", path.name)
-            continue
+    files = sorted(filled.glob("*.xlsx"))
+    if not files:
+        raise SystemExit(f"không có file .xlsx nào trong {filled}")
+    for path in files:
         received[path.name] = sha256(path)
         cells, info = read_form(path)
-        raters[rater] = info
+        form = str(info.get(FIELD_FORM) or "").strip()
+        rater = str(info.get(FIELD_RATER) or "").strip()
+        if form not in key["forms"]:
+            note("form_unknown", f"{path.name}:{form or '(trống)'}")
+            continue
+        if not rater:
+            note("rater_missing", path.name)
+            continue
+        if rater in raters:
+            note("rater_duplicate", f"{path.name}:{rater} (đã có trong {raters[rater]['file']})")
+            continue
+        raters[rater] = {"form": form, "file": path.name,
+                         "info": {k: v for k, v in info.items() if k not in (FIELD_FORM, FIELD_RATER)}}
         for k in key["main"]:
             fid = k["form_id"]
             if f"{fid}|note" not in cells:
                 note("question_missing", f"{path.name}:{fid}")
                 continue
             for pos in POSITIONS:
-                rec = {"rater": rater, "form_id": fid, "question_id": k["question_id"], "system": k[pos],
-                       "position": pos, "subset": k["subset"]}
+                rec = {"rater": rater, "form": form, "form_id": fid, "question_id": k["question_id"],
+                       "system": k[pos], "position": pos, "subset": k["subset"]}
                 for name, (_, opts) in CRITERIA.items():
                     raw = cells.get(f"{fid}|{pos}|{name}")
                     rec[name] = opts.get(raw)
@@ -518,13 +539,14 @@ def cmd_collect(args):
                         note(f"invalid:{name}", f"{path.name}:{fid}:{pos}")
                 out["main"].append(rec)
             if cells.get(f"{fid}|note"):
-                out["notes"].append({"rater": rater, "form_id": fid, "question_id": k["question_id"],
+                out["notes"].append({"rater": rater, "form": form, "form_id": fid, "question_id": k["question_id"],
                                      "subset": k["subset"], "note": cells[f"{fid}|note"]})
     ratings = run / "ratings"
     for name, rows in out.items():
         write_jsonl(ratings / f"{name}.jsonl", rows)
     write_json(ratings / "raters.json", raters)
     report = {"created_at": now(), "design": key.get("design"), "received": received,
+              "raters_by_form": {f: sorted(r for r, v in raters.items() if v["form"] == f) for f in key["forms"]},
               "counts": {k: len(v) for k, v in out.items()}, "problems": dict(problems), "examples": dict(examples)}
     write_json(ratings / "collect_report.json", report)
     log_event(run, "collect", received=received, problems=dict(problems))
@@ -541,7 +563,8 @@ def main():
     n.add_argument("run", type=Path)
     m = sub.add_parser("make")
     m.add_argument("run", type=Path)
-    m.add_argument("--raters", default="R1,R2", help="một người (R1) hoặc hai người (R1,R2), cùng các câu hỏi")
+    m.add_argument("--forms", default="A,B",
+                   help="mã các phiếu (chữ in hoa): cùng câu hỏi, khác thứ tự; mỗi phiếu một hoặc nhiều người chấm")
     m.add_argument("--pair", default="a,d", help="hai hệ vào phiếu mù: <hệ đầy đủ>,<hệ so sánh>")
     m.add_argument("--n-in-kb", type=int, default=40, help="số câu in_kb mỗi phiếu (chia đều 5 nhóm bệnh)")
     m.add_argument("--extra-dental", type=int, default=5,
@@ -554,7 +577,8 @@ def main():
     m.add_argument("--faithful-rater", help=argparse.SUPPRESS)
     c = sub.add_parser("collect")
     c.add_argument("run", type=Path)
-    c.add_argument("--filled", type=Path, required=True, help="thư mục chứa phiếu đã chấm")
+    c.add_argument("--filled", type=Path, required=True,
+                   help="thư mục chứa phiếu đã chấm: mọi file .xlsx, mỗi file một người chấm")
     args = ap.parse_args()
     {"normalize": cmd_normalize, "make": cmd_make, "collect": cmd_collect}[args.cmd](args)
 

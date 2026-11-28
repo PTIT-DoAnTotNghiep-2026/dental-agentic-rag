@@ -1,0 +1,183 @@
+# Package dental_rag (thư mục system/) được cài vào môi trường: pip install -e system
+import logging
+import os
+
+from ..db.database import INIT_SQL
+from .mock_pipeline import MockPipeline
+from .settings import settings
+
+logger = logging.getLogger("dental_web.pipeline_manager")
+
+
+class PipelineManager:
+    def __init__(self):
+        self.pipeline = None
+        self.assets = None
+        self.retriever = None
+        self.llm = None
+        self.tool2 = None
+        self.qa_store = None
+        self.is_ready = False
+        self.init_error: str | None = None
+        self.ollama_connected = False
+        self.db_connected = False
+        self.mock_mode = False
+
+    def check_ollama(self) -> bool:
+        from dental_rag.llm import Ollama
+        try:
+            client = Ollama(settings.OLLAMA_URL)
+            ver = client.version()
+            self.ollama_connected = ver is not None
+            return self.ollama_connected
+        except Exception:
+            self.ollama_connected = False
+            return False
+
+    def init_qa_store(self, assets):
+        from dental_rag.config import BASE
+        from dental_rag.embedding import Embedder
+        try:
+            import psycopg
+            from dental_rag.qa_store import QAStore, connect, ensure_schema
+
+            conn = connect(settings.database_url)
+            ensure_schema(conn, INIT_SQL)
+
+            # Mô hình nhúng base bge-m3 cho cache chạy trên CPU
+            logger.info("Khởi tạo base-bge-m3 trên CPU cho Safe Semantic Cache...")
+            cache_embedder = None
+            base_path = assets.embed_path(BASE)
+            if base_path.is_dir():
+                cache_embedder = Embedder(base_path, device="cpu")
+
+            def embed_fn(text: str, topics: list[str]):
+                if not cache_embedder:
+                    return None
+                vecs = cache_embedder.embed([text])
+                return vecs[0], BASE
+
+            self.qa_store = QAStore(
+                conn=conn,
+                embed_fn=embed_fn,
+                pipeline_version=settings.PIPELINE_VERSION,
+                threshold=0.95
+            )
+            self.db_connected = True
+            logger.info("Đã kết nối PostgreSQL + pgvector và kích hoạt QAStore thành công.")
+        except Exception as e:
+            self.db_connected = False
+            self.qa_store = None
+            logger.warning("Không kết nối được CSDL PostgreSQL (sẽ chạy không cache): %s", e)
+
+    def is_mock_requested(self) -> bool:
+        return (
+            os.getenv("MOCK_PIPELINE", "0") in ("1", "true", "True")
+            or os.getenv("APP_MOCK_PIPELINE", "0") in ("1", "true", "True")
+            or getattr(settings, "MOCK_PIPELINE", False)
+        )
+
+    def initialize(self):
+        """Khởi tạo toàn bộ mô hình và pipeline."""
+        if self.is_mock_requested():
+            logger.info("Chế độ MOCK_PIPELINE được kích hoạt theo cấu hình. Khởi tạo mock pipeline.")
+            self._init_mock()
+            return
+
+        try:
+            from dental_rag.assets import Assets
+            from dental_rag.config import DISEASE_GROUPS, SFT_DATA_NAME
+            from dental_rag.llm import OllamaOrchestrator, ensure_ollama_model, system_prompts
+            from dental_rag.pipeline import Pipeline
+            from dental_rag.retriever import Retriever
+            from dental_rag.tool2 import Tool2
+
+            work_dir = settings.WORK_DIR
+            work_dir.mkdir(parents=True, exist_ok=True)
+
+            logger.info("Kiểm tra Ollama tại %s...", settings.OLLAMA_URL)
+            if not self.check_ollama():
+                logger.warning("Không kết nối được Ollama! Tự động chuyển sang chế độ Mock để giao diện Web vẫn hoạt động được.")
+                self._init_mock()
+                return
+
+            orchestrator_repo = f"{settings.ORCH_HF_USER}/{settings.ORCH_MODEL_NAME}"
+            sft_data_repo = f"{settings.ORCH_HF_USER}/{SFT_DATA_NAME}"
+
+            logger.info("Tải / Kiểm tra Assets (models, chunks, tokenizer) tại %s...", work_dir)
+            self.assets = Assets(
+                work=work_dir,
+                embed_token=settings.HF_TOKEN,
+                orch_token=settings.HF_TOKEN,
+                orchestrator=orchestrator_repo,
+                sft_data=sft_data_repo,
+                groups=DISEASE_GROUPS,
+                need_orchestrator=True,
+                need_base=True,
+                tokenizer_only=True
+            )
+            self.assets.download()
+
+            # Khởi tạo Retriever Tool 1
+            logger.info("Khởi tạo Retriever Tool 1 (device=%s, keep=%d)...", settings.E2E_EMBED_DEVICE, settings.EMBED_KEEP)
+            self.retriever = Retriever(
+                self.assets,
+                device=settings.E2E_EMBED_DEVICE,
+                top_k=settings.FINAL_K,
+                keep=settings.EMBED_KEEP
+            )
+            self.retriever.prepare(settings.E2E_EMBED_DEVICE)
+
+            # Khởi tạo LLM Orchestrator
+            logger.info("Khởi tạo OllamaOrchestrator (%s)...", settings.OLLAMA_MODEL)
+            client = ensure_ollama_model(
+                name=settings.OLLAMA_MODEL,
+                gguf_repo=settings.GGUF_REPO,
+                gguf_file=settings.GGUF_FILE,
+                token=settings.HF_TOKEN,
+                work=work_dir,
+                url=settings.OLLAMA_URL
+            )
+            self.llm = OllamaOrchestrator(
+                client=client,
+                model=settings.OLLAMA_MODEL,
+                tokenizer_path=self.assets.orchestrator_path,
+                num_ctx=settings.NUM_CTX,
+                use_format=True
+            )
+
+            # Khởi tạo Tool 2
+            tool2_cache_dir = work_dir / "tool2_cache"
+            self.tool2 = Tool2(tool2_cache_dir, "extended")
+
+            # Khởi tạo QAStore (Postgres pgvector)
+            self.init_qa_store(self.assets)
+
+            # Ghép thành Pipeline hoàn chỉnh
+            prompts = system_prompts(self.assets)
+            self.pipeline = Pipeline(
+                llm=self.llm,
+                retriever=self.retriever,
+                tool2=self.tool2,
+                systems=prompts,
+                final_k=settings.FINAL_K,
+                qa_store=self.qa_store
+            )
+
+            self.is_ready = True
+            logger.info("Khởi tạo Dental Agentic RAG Pipeline thành công 100%!")
+
+        except Exception as e:
+            logger.exception("Lỗi khởi tạo Pipeline: %s", e)
+            self.init_error = str(e)
+            logger.warning("Chuyển sang Mock Pipeline dự phòng để máy vẫn chạy được giao diện.")
+            self._init_mock()
+
+    def _init_mock(self):
+        """Pipeline giả phục vụ phát triển giao diện hoặc khi Ollama chưa bật. Trace lưu kèm cờ mock."""
+        self.mock_mode = True
+        self.is_ready = True
+        self.pipeline = MockPipeline()
+
+
+pipeline_manager = PipelineManager()

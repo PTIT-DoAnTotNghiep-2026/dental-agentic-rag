@@ -23,6 +23,15 @@ data_pipeline/docs/
 finetune/docs/
 finetune/reports/
 
+# Dữ liệu & Cache mô hình
+.hf_cache/
+benchmark_laptop_work/
+user_feedback.jsonl
+*.bat
+
+# Frontend
+web_app/frontend/node_modules/
+
 # IDE / hệ điều hành
 .idea/
 .vscode/

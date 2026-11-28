@@ -166,7 +166,8 @@ class OllamaOrchestrator:
             log(f"  chú ý: chỉ {self.info['ps'].get('gpu_offload_pct')}% mô hình nằm trên GPU (phần còn lại trên CPU)")
         self.last: dict = {}
 
-    def chat(self, system: str, user: str, task: str) -> str:
+    def chat(self, system: str, user: str, task: str, on_token=None) -> str:
+        """`on_token(text)`: gọi với từng mẩu chữ Ollama trả về, để hiển thị dần (không ảnh hưởng kết quả)."""
         prompt = self.tokenizer.apply_chat_template(
             [{"role": "system", "content": system}, {"role": "user", "content": user}],
             tokenize=False, add_generation_prompt=True, enable_thinking=False)
@@ -187,6 +188,8 @@ class OllamaOrchestrator:
                 if chunk.get("response"):
                     first = first or time.perf_counter()
                     parts.append(chunk["response"])
+                    if on_token is not None:
+                        on_token(chunk["response"])
                 if chunk.get("done"):
                     final = chunk
         seconds = time.perf_counter() - t0
