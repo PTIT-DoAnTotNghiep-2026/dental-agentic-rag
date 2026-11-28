@@ -63,7 +63,8 @@ python web_app/run_app.py
 ```
 
 Giao diện ở `http://127.0.0.1:8000`, tài liệu API ở `/docs`. Khi pipeline thật không khởi tạo được (ví dụ Ollama chưa
-chạy), app chuyển sang pipeline giả; trace của các câu trả lời đó có `mock: true` và được đánh dấu ở trang quản trị.
+chạy, không tải được mô hình), app dừng và in lý do; app không tự chuyển sang pipeline giả. Pipeline giả chỉ chạy với
+`--mock` (hoặc `MOCK_PIPELINE=1`); trace của các câu trả lời đó có `mock: true` và được đánh dấu ở trang quản trị.
 
 ## API
 

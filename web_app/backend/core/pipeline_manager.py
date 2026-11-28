@@ -97,9 +97,8 @@ class PipelineManager:
 
             logger.info("Kiểm tra Ollama tại %s...", settings.OLLAMA_URL)
             if not self.check_ollama():
-                logger.warning("Không kết nối được Ollama! Tự động chuyển sang chế độ Mock để giao diện Web vẫn hoạt động được.")
-                self._init_mock()
-                return
+                raise RuntimeError(f"không kết nối được Ollama tại {settings.OLLAMA_URL}: bật Ollama (phiên bản "
+                                   "0.40.16 trở lên) hoặc sửa OLLAMA_URL trong .env")
 
             orchestrator_repo = f"{settings.ORCH_HF_USER}/{settings.ORCH_MODEL_NAME}"
             sft_data_repo = f"{settings.ORCH_HF_USER}/{SFT_DATA_NAME}"
@@ -167,14 +166,17 @@ class PipelineManager:
             self.is_ready = True
             logger.info("Khởi tạo Dental Agentic RAG Pipeline thành công 100%!")
 
-        except Exception as e:
-            logger.exception("Lỗi khởi tạo Pipeline: %s", e)
-            self.init_error = str(e)
-            logger.warning("Chuyển sang Mock Pipeline dự phòng để máy vẫn chạy được giao diện.")
-            self._init_mock()
+        except (Exception, SystemExit) as e:  # Assets.download báo repo không đọc được bằng SystemExit
+            # Không tự chuyển sang pipeline giả: câu trả lời giả dễ bị nhầm là câu trả lời của hệ thống.
+            # Pipeline giả chỉ chạy khi được yêu cầu rõ (--mock hoặc MOCK_PIPELINE=1).
+            self.init_error = f"{type(e).__name__}: {e}"
+            logger.error("Không khởi tạo được pipeline thật: %s", self.init_error)
+            raise RuntimeError(
+                f"Không khởi tạo được pipeline thật ({self.init_error}). Sửa lỗi trên rồi chạy lại, hoặc chạy "
+                "pipeline giả bằng `python web_app/run_app.py --mock`.") from e
 
     def _init_mock(self):
-        """Pipeline giả phục vụ phát triển giao diện hoặc khi Ollama chưa bật. Trace lưu kèm cờ mock."""
+        """Pipeline giả phục vụ phát triển giao diện, chỉ chạy khi được yêu cầu rõ. Trace lưu kèm cờ mock."""
         self.mock_mode = True
         self.is_ready = True
         self.pipeline = MockPipeline()
