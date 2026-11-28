@@ -21,6 +21,7 @@ class PipelineManager:
         self.init_error: str | None = None
         self.ollama_connected = False
         self.db_connected = False
+        self.db_conn = None
         self.mock_mode = False
 
     def check_ollama(self) -> bool:
@@ -34,41 +35,58 @@ class PipelineManager:
             self.ollama_connected = False
             return False
 
+    def init_knowledge_db(self):
+        """Kết nối PostgreSQL, tạo bảng còn thiếu và đồng bộ kho tri thức của Tool 1 (đoạn văn, thứ tự đoạn trong
+        nhóm, vector). Lần đầu nạp khoảng 22.500 đoạn; các lần sau bỏ qua nhóm có dữ liệu không đổi."""
+        from dental_rag.config import DISEASE_GROUPS
+        from dental_rag.embedding import Embedder
+        from dental_rag.kb_store import ensure_kb_tables, sync_knowledge
+        from dental_rag.pg_retriever import PgRetriever
+        from dental_rag.qa_store import connect, ensure_schema
+
+        self.db_conn = connect(settings.database_url)
+        ensure_schema(self.db_conn, INIT_SQL)
+        ensure_kb_tables(self.db_conn, INIT_SQL)
+        self.db_connected = True
+        # Tool 1 dùng kết nối riêng: truy vấn của nó chạy trong luồng pipeline, tách khỏi phần ghi của CSDL hỏi đáp
+        self.retriever = PgRetriever(self.assets, connect(settings.database_url), device=settings.E2E_EMBED_DEVICE,
+                                     top_k=settings.FINAL_K, keep=settings.EMBED_KEEP,
+                                     reconnect=lambda: connect(settings.database_url))
+        logger.info("Đồng bộ kho tri thức Tool 1 vào PostgreSQL...")
+        synced = sync_knowledge(self.db_conn, self.assets, DISEASE_GROUPS, self.retriever.model_for,
+                                lambda model: Embedder(self.assets.embed_path(model), settings.E2E_EMBED_DEVICE))
+        logger.info("Kho tri thức: nạp mới %s; không đổi, bỏ qua %s",
+                    [g for g, done in synced.items() if done] or "-",
+                    [g for g, done in synced.items() if not done] or "-")
+        logger.info("Khởi tạo Tool 1 trên PostgreSQL + pgvector (device=%s, keep=%d)...",
+                    settings.E2E_EMBED_DEVICE, settings.EMBED_KEEP)
+        self.retriever.prepare(settings.E2E_EMBED_DEVICE)
+
     def init_qa_store(self, assets):
         from dental_rag.config import BASE
         from dental_rag.embedding import Embedder
-        try:
-            import psycopg
-            from dental_rag.qa_store import QAStore, connect, ensure_schema
+        from dental_rag.qa_store import QAStore
 
-            conn = connect(settings.database_url)
-            ensure_schema(conn, INIT_SQL)
+        # Mô hình nhúng base bge-m3 cho cache chạy trên CPU
+        logger.info("Khởi tạo base-bge-m3 trên CPU cho Safe Semantic Cache...")
+        cache_embedder = None
+        base_path = assets.embed_path(BASE)
+        if base_path.is_dir():
+            cache_embedder = Embedder(base_path, device="cpu")
 
-            # Mô hình nhúng base bge-m3 cho cache chạy trên CPU
-            logger.info("Khởi tạo base-bge-m3 trên CPU cho Safe Semantic Cache...")
-            cache_embedder = None
-            base_path = assets.embed_path(BASE)
-            if base_path.is_dir():
-                cache_embedder = Embedder(base_path, device="cpu")
+        def embed_fn(text: str, topics: list[str]):
+            if not cache_embedder:
+                return None
+            vecs = cache_embedder.embed([text])
+            return vecs[0], BASE
 
-            def embed_fn(text: str, topics: list[str]):
-                if not cache_embedder:
-                    return None
-                vecs = cache_embedder.embed([text])
-                return vecs[0], BASE
-
-            self.qa_store = QAStore(
-                conn=conn,
-                embed_fn=embed_fn,
-                pipeline_version=settings.PIPELINE_VERSION,
-                threshold=0.95
-            )
-            self.db_connected = True
-            logger.info("Đã kết nối PostgreSQL + pgvector và kích hoạt QAStore thành công.")
-        except Exception as e:
-            self.db_connected = False
-            self.qa_store = None
-            logger.warning("Không kết nối được CSDL PostgreSQL (sẽ chạy không cache): %s", e)
+        self.qa_store = QAStore(
+            conn=self.db_conn,
+            embed_fn=embed_fn,
+            pipeline_version=settings.PIPELINE_VERSION,
+            threshold=0.95
+        )
+        logger.info("Đã kích hoạt CSDL hỏi đáp trên PostgreSQL + pgvector.")
 
     def is_mock_requested(self) -> bool:
         return (
@@ -89,7 +107,6 @@ class PipelineManager:
             from dental_rag.config import DISEASE_GROUPS, SFT_DATA_NAME
             from dental_rag.llm import OllamaOrchestrator, ensure_ollama_model, system_prompts
             from dental_rag.pipeline import Pipeline
-            from dental_rag.retriever import Retriever
             from dental_rag.tool2 import Tool2
 
             work_dir = settings.WORK_DIR
@@ -117,15 +134,8 @@ class PipelineManager:
             )
             self.assets.download()
 
-            # Khởi tạo Retriever Tool 1
-            logger.info("Khởi tạo Retriever Tool 1 (device=%s, keep=%d)...", settings.E2E_EMBED_DEVICE, settings.EMBED_KEEP)
-            self.retriever = Retriever(
-                self.assets,
-                device=settings.E2E_EMBED_DEVICE,
-                top_k=settings.FINAL_K,
-                keep=settings.EMBED_KEEP
-            )
-            self.retriever.prepare(settings.E2E_EMBED_DEVICE)
+            # Kho tri thức + Tool 1 trên PostgreSQL + pgvector
+            self.init_knowledge_db()
 
             # Khởi tạo LLM Orchestrator
             logger.info("Khởi tạo OllamaOrchestrator (%s)...", settings.OLLAMA_MODEL)

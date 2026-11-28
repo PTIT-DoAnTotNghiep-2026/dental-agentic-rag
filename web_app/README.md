@@ -38,6 +38,11 @@ web_app/
    ```
 
    Khi khởi động, app chỉ kiểm tra các bảng này và dừng nếu thiếu bảng hoặc không kết nối được DB.
+
+   Với pipeline thật, app nạp kho tri thức của Tool 1 vào cùng database: khoảng 22.500 đoạn văn của 5 nhóm bệnh và
+   vector của mô hình nhúng từng nhóm (bảng `dental_clinic_knowledge`, `chunk_embeddings`, `kb_group_chunks`). Lần
+   khởi động đầu mất vài phút; các lần sau bỏ qua nhóm có dữ liệu không đổi. Tool 1 tìm trên kho này bằng pgvector
+   (xem [system/README.md](../system/README.md#hai-bản-tool-1)).
 2. `.env` ở thư mục gốc (sao chép từ `.env.example`): `POSTGRES_*` và tài khoản quản trị
    `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Tài khoản này được tạo nếu chưa có. Nếu đã có, app chỉ đảm bảo quyền admin và
    không đổi mật khẩu.

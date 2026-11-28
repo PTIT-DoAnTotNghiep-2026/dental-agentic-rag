@@ -94,6 +94,26 @@ WHERE k.status = 'active'
   AND e.chunk_id IS NULL;
 
 -- ---------------------------------------------------------------------
+-- 2.1 Tool 1: đoạn văn của từng nhóm bệnh theo thứ tự trong <nhóm>/chunks.jsonl, và trạng thái đồng bộ.
+--     Tool 1 tìm trên đúng tập đoạn của nhóm; thứ tự giữ để kết quả giống hệt bản tìm trên bộ nhớ.
+--     Web app tạo các bảng này cả trên DB có từ trước (dental_rag.kb_store.ensure_kb_tables chạy mục này).
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS kb_group_chunks (
+    topic    TEXT         NOT NULL,
+    chunk_id VARCHAR(255) NOT NULL REFERENCES dental_clinic_knowledge (chunk_id) ON DELETE CASCADE,
+    position INT          NOT NULL,
+    PRIMARY KEY (topic, chunk_id)
+);
+CREATE INDEX IF NOT EXISTS idx_kgc_topic_pos ON kb_group_chunks (topic, position);
+CREATE TABLE IF NOT EXISTS kb_sync_state (
+    topic     TEXT PRIMARY KEY,
+    model     TEXT NOT NULL,
+    digest    TEXT NOT NULL,
+    n_chunks  INT  NOT NULL,
+    synced_at TIMESTAMPTZ DEFAULT now()
+);
+
+-- ---------------------------------------------------------------------
 -- 3. CSDL hỏi đáp. Tách khỏi kho tri thức để câu trả lời của LLM không quay lại làm bằng chứng.
 --    Được tra SAU bước ROUTE: chỉ câu hỏi có safety = 'none' và scope trả lời được mới tra/ghi,
 --    và chỉ so với câu đã lưu có CÙNG tập nhóm bệnh (topics) và CÙNG scope.
