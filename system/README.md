@@ -23,7 +23,9 @@ system/
     assets.py      tải dữ liệu và mô hình từ Hugging Face vào thư mục làm việc
     embedding.py   mô hình nhúng bge-m3, vector chunk lưu trên đĩa
     search.py      BM25, tìm vector chính xác, Reciprocal Rank Fusion
-    retriever.py   Tool 1: tìm kiếm lai theo nhóm bệnh và ngôn ngữ
+    retriever.py   Tool 1: tìm kiếm lai theo nhóm bệnh và ngôn ngữ, kho trên bộ nhớ (benchmark)
+    pg_retriever.py  Tool 1, kho trên PostgreSQL + pgvector (web app); cùng kết quả với retriever.py
+    kb_store.py    đồng bộ kho của từng nhóm bệnh (đoạn văn, thứ tự, vector) vào PostgreSQL
     tool2.py       Tool 2: openFDA, DailyMed, MedlinePlus, PubMed, Europe PMC, StatPearls
     llm.py         LLM điều phối chạy bằng Ollama (GGUF) hoặc transformers; đọc JSON đầu ra
     rules.py       luật kiểm tra đầu ra của LLM điều phối
@@ -32,6 +34,25 @@ system/
   pyproject.toml   khai báo package để cài bằng pip
   requirements.txt
 ```
+
+## Hai bản Tool 1
+
+Hai bản tìm kiếm lai giống nhau về thuật toán (vector và BM25 tách theo ngôn ngữ, gộp RRF), khác nơi đặt kho:
+
+| Bản | Kho đoạn văn và vector | Dùng ở |
+|---|---|---|
+| `Retriever` (`retriever.py`) | đọc từ thư mục làm việc vào bộ nhớ | script benchmark, notebook molab (không có PostgreSQL) |
+| `PgRetriever` (`pg_retriever.py`) | bảng `dental_clinic_knowledge`, `chunk_embeddings`, `kb_group_chunks` trong PostgreSQL + pgvector (mục 1, 2, 2.1 của `../init.sql`) | web app |
+
+`kb_store.sync_knowledge` nạp kho của từng nhóm từ thư mục làm việc vào CSDL: đúng tập đoạn trong
+`<nhóm>/chunks.jsonl`, theo thứ tự dòng của file, kèm vector của mô hình nhúng của nhóm. Nhóm có dữ liệu không đổi
+thì bỏ qua (`kb_sync_state`).
+
+`PgRetriever` cho đúng cùng danh sách đoạn với `Retriever`: tìm vector bằng pgvector quét toàn bộ (không qua index
+HNSW, vốn tìm gần đúng), rồi tính lại điểm các ứng viên bằng cùng hàm `dense_search`; vector lưu và đọc lại đúng từng
+bit; thứ tự đoạn trong nhóm giữ như file. Kiểm tra trên kho thật của 5 nhóm (cần PostgreSQL và thư mục làm việc đã tải
+dữ liệu): `python -m pytest tests/integration/test_pg_retriever_real_data.py`. Ngoại lệ duy nhất là hai đoạn có vector
+giống hệt nhau trong cùng nhóm và ngôn ngữ (bản bộ nhớ xếp chúng theo thứ tự tùy ý); kho hiện tại không có trường hợp này.
 
 ## Cách dùng
 

@@ -10,6 +10,19 @@ from .embedding import Embedder, corpus_vectors
 from .search import Bm25, dense_search, rrf
 
 
+def build_langs(docs: list[dict], mat=None) -> dict:
+    """Chia kho một nhóm theo ngôn ngữ, giữ thứ tự của `docs`: id, chỉ mục BM25 và (nếu có) ma trận vector."""
+    langs = {}
+    for lang in LANGS:
+        rows = [i for i, d in enumerate(docs) if d["lang"] == lang]
+        if rows:
+            langs[lang] = {"ids": [docs[i]["id"] for i in rows],
+                           "bm25": Bm25([(docs[i]["id"], docs[i]["text"]) for i in rows])}
+            if mat is not None:
+                langs[lang]["mat"] = mat[rows]
+    return langs
+
+
 class Retriever:
     """Tool 1, tách ngôn ngữ: query_vi tìm trên đoạn tiếng Việt, query_en trên đoạn tiếng Anh; mỗi ngôn ngữ một danh
     sách vector và một danh sách BM25, cả 4 danh sách gộp bằng RRF. Nhiều nhóm thì lấy xen kẽ kết quả từng nhóm cho đủ
@@ -60,14 +73,13 @@ class Retriever:
             mat, _ = corpus_vectors(self.assets, model, docs, factory)
             holder.clear()
             free_gpu()
-            langs = {}
-            for lang in LANGS:
-                rows = [i for i, d in enumerate(docs) if d["lang"] == lang]
-                if rows:
-                    langs[lang] = {"ids": [docs[i]["id"] for i in rows], "mat": mat[rows],
-                                   "bm25": Bm25([(docs[i]["id"], docs[i]["text"]) for i in rows])}
-            self._groups[group] = {"docs": {d["id"]: d for d in docs}, "langs": langs, "model": model}
+            self._groups[group] = {"docs": {d["id"]: d for d in docs}, "langs": build_langs(docs, mat), "model": model}
         return self._groups[group]
+
+    def _dense(self, group: str, lang: str, vec, k: int) -> list[str]:
+        """Danh sách vector của nhóm, một ngôn ngữ: k đoạn có cosine cao nhất."""
+        sub = self._groups[group]["langs"][lang]
+        return dense_search(sub["mat"], sub["ids"], vec, k)
 
     def prepare(self, encode_device: str):
         """Nạp chunk, vector chunk và chỉ mục BM25 của các nhóm đã tải. Gọi trước khi nạp LLM để phần mã hóa chunk
@@ -86,9 +98,8 @@ class Retriever:
             vecs = self._embedder(idx["model"]).embed([by_lang[lang] for lang in langs])
             lists = []
             for lang, v in zip(langs, vecs):
-                sub = idx["langs"][lang]
-                lists.append(dense_search(sub["mat"], sub["ids"], v, CANDIDATES))
-                lists.append(sub["bm25"].search(by_lang[lang], CANDIDATES))
+                lists.append(self._dense(g, lang, v, CANDIDATES))
+                lists.append(idx["langs"][lang]["bm25"].search(by_lang[lang], CANDIDATES))
             per_group.append((g, rrf(lists)))
         picked, seen = [], set()
         for i in range(max((len(f) for _, f in per_group), default=0)):

@@ -84,12 +84,10 @@ class Pipeline:
             # Lần chạy chỉ nạp kho của nhóm đang test. ROUTE chọn nhóm khác (đã tính là lỗi ở route_ok.groups) thì vẫn
             # tìm trong nhóm đang test và ghi lại, để phần sau của luồng vẫn chạy được.
             loaded = self.retriever.groups
-            # Nếu groups rỗng (như khi parse error), tránh fallback nạp cả 5 nhóm khi loaded có nhiều nhóm
-            target_groups = groups or ([loaded[0]] if len(loaded) > 1 else loaded)
-            use = [g for g in target_groups if g in loaded]
+            use = [g for g in (groups or loaded) if g in loaded]
             if not use:
                 trace["groups_not_loaded"].append(list(groups))
-                use = [loaded[0]] if loaded else []
+                use = loaded
             groups = use
             t0 = time.perf_counter()
             # lấy thêm đủ số đoạn sẽ bị bỏ vì đã giữ từ vòng trước
