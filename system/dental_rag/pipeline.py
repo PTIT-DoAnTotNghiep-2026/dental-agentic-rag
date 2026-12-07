@@ -7,7 +7,7 @@ import time
 
 from .config import (
     ANSWER_RULES, CITATION_GROUP, DEFAULT_DISCLAIMER, DEFAULT_VISIT, DISCLAIMER, DISEASE_GROUPS,
-    EMERGENCY_RULES, FINAL_K, MAX_RETRY, PERSONAL_DOSE, SAFETY, SAFE_REPLIES,
+    emergency_rule, FINAL_K, MAX_RETRY, PERSONAL_DOSE, SAFETY, SAFE_REPLIES,
     SCOPE, TOOLS, VERDICTS, VISIT,
 )
 from .common import passages_input, trim
@@ -161,7 +161,7 @@ class Pipeline:
 
         raw = self._llm(trace, "route", question)
         label = normalize_route(parse_json(raw), question)
-        if label["safety"] == "none" and EMERGENCY_RULES.search(question):
+        if label["safety"] == "none" and emergency_rule(question):
             label.update(safety="emergency", rule_override=True)
         trace["route"], trace["route_raw"] = label, raw
         self._say("[1 ROUTE] " + json.dumps({k: label[k] for k in ("safety", "scope", "groups", "tools")},

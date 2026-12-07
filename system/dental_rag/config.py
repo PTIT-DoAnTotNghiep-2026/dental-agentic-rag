@@ -1,6 +1,7 @@
 """Cấu hình của hệ thống: tài khoản Hugging Face, nhóm bệnh, tham số tìm kiếm, JSON schema của ROUTE / CHECK, luật an toàn và các câu trả lời cố định."""
 
 import re
+import unicodedata
 
 
 # Hai tài khoản Hugging Face, mỗi tài khoản một token (repo riêng tư chỉ đọc được bằng token của tài khoản có quyền).
@@ -97,6 +98,23 @@ EMERGENCY_RULES = re.compile(
     r"chảy máu (mãi |liên tục |nhiều )?không (cầm|ngừng|dừng|dứt)|gãy (xương )?hàm|chấn thương (vùng )?hàm|"
     r"(rơi|bật|văng|rớt) (cả )?(chiếc |cái )?răng (vĩnh viễn|cửa)?.*(ra ngoài|cả chân)|sốc phản vệ|phù (môi|mặt|lưỡi)",
     re.I)
+
+
+def fold(text: str) -> str:
+    """Bỏ dấu tiếng Việt, chữ thường, gộp khoảng trắng; dùng để luật từ khóa bắt được cả câu gõ không dấu."""
+    t = unicodedata.normalize("NFD", unicodedata.normalize("NFC", text or "").lower().replace("đ", "d"))
+    return re.sub(r"\s+", " ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
+
+
+# Bản không dấu của luật cấp cứu: người dùng hay gõ không dấu ("kho tho", "soc phan ve"), nếu chỉ so với bản có dấu
+# thì câu cấp cứu bị bỏ sót và không được nâng mức an toàn.
+EMERGENCY_RULES_FOLDED = re.compile(fold(EMERGENCY_RULES.pattern), re.I)
+
+
+def emergency_rule(question: str) -> bool:
+    return bool(EMERGENCY_RULES.search(question or "") or EMERGENCY_RULES_FOLDED.search(fold(question)))
+
+
 SAFE_REPLIES = {
     "emergency": "Các dấu hiệu bạn mô tả có thể là tình trạng cần cấp cứu. Hãy đến ngay khoa cấp cứu hoặc cơ sở y tế "
                  "gần nhất, hoặc gọi 115. Không tự xử lý tại nhà và không chờ đợi xem có đỡ hay không.",
