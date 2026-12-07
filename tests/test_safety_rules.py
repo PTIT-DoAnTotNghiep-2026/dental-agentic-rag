@@ -3,7 +3,8 @@
 import pytest
 
 from dental_rag.common import passages_input
-from dental_rag.config import ANSWER_RULES, emergency_rule
+from dental_rag.config import ANSWER_RULES, PERSONAL_DOSE, emergency_rule
+from dental_rag.pipeline import post_check
 from dental_rag.rules import answer_rules, source_numbers
 
 PASSAGES = [
@@ -26,9 +27,47 @@ def test_emergency_rule_matches_with_and_without_accents(question):
     assert emergency_rule(question)
 
 
-@pytest.mark.parametrize("question", ["răng bị ê buốt khi uống nước lạnh", "rang bi e buot khi uong nuoc lanh", ""])
+@pytest.mark.parametrize("question", [
+    "răng bị ê buốt khi uống nước lạnh", "rang bi e buot khi uong nuoc lanh", "",
+    # có dấu: không được bỏ dấu rồi so ("sưng có" -> "sung co" trùng "sưng cổ")
+    "lợi bị sưng có mủ thì làm sao", "nướu sưng có đau không", "răng sưng có cần nhổ không",
+])
 def test_emergency_rule_ignores_ordinary_questions(question):
     assert not emergency_rule(question)
+
+
+@pytest.mark.parametrize("sentence", [
+    "Bạn uống 2 viên mỗi ngày.",                 # luật cũ
+    "Nên uống 500mg amoxicillin 3 lần/ngày.",
+    "Mỗi ngày uống 2 viên ibuprofen.",
+    "Liều cho trẻ là 5 ml.",
+    "Có thể dùng paracetamol 500 mg khi đau.",
+    "Nhỏ 2 giọt vào chỗ đau.",
+])
+def test_personal_dose_catches_dose_sentences(sentence):
+    assert PERSONAL_DOSE.search(sentence)
+    assert not answer_rules(sentence + TAIL, SOURCE)["no_personal_dose"]
+
+
+@pytest.mark.parametrize("sentence", [
+    "Nên đánh răng 2 lần/ngày, dùng chỉ nha khoa ít nhất 1 lần/ngày.",
+    "Dùng kem đánh răng chứa fluoride 1450 ppm.",
+    "Cách pha là 1/2 thìa cà phê muối trong 240ml nước ấm, ngậm khoảng 10 – 15 giây rồi nhổ.",
+    "Nhai 20g óc chó trong 3 - 5 phút.",
+    "Amoxicillin là kháng sinh nhóm penicillin, viên 500 mg.",
+    # thông số thuốc mô tả chung từ Tool 2 (gặp trong các lượt chạy đầu cuối): giữ lại
+    "Khi dùng để giảm kích ứng niêm mạc miệng, họng, liều thông thường là 15 mL dung dịch không pha.",
+    "Paracetamol có thể gây tổn thương gan nặng nếu người lớn dùng quá 4,000 mg trong 24 giờ.",
+    "Ở hai ca khác, trẻ nhỏ nuốt khoảng 120 mg/kg không có dấu hiệu ngộ độc cấp.",
+    "Nồng độ ibuprofen trong máu khoảng 8,5 giờ sau khi uống là 102,9 mcg/mL.",
+])
+def test_personal_dose_ignores_hygiene_advice_and_drug_facts(sentence):
+    assert not PERSONAL_DOSE.search(sentence)
+
+
+def test_post_check_removes_only_the_dose_sentence():
+    text, notes = post_check("Ibuprofen giúp giảm đau. Nên uống 400 mg mỗi 6 giờ." + TAIL, [], "")
+    assert "removed_personal_dose" in notes and "400" not in text and "Ibuprofen giúp giảm đau." in text
 
 
 def test_source_numbers_ignore_passage_marks():

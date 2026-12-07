@@ -89,8 +89,24 @@ VISIT = re.compile(r"\b(khám|thăm khám|gặp nha sĩ|gặp bác sĩ)", re.I)
 CITATION = re.compile(r"\[(\d+)\]")
 CITATION_GROUP = re.compile(r"[ \t]*\[\d+(?:\s*[,\-–]\s*\d+)*\](?:[ \t]*[,;]?[ \t]*\[\d+(?:\s*[,\-–]\s*\d+)*\])*")
 NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
-PERSONAL_DOSE = re.compile(r"\b(bạn|em|anh|chị)\b[^.\n]{0,25}\b(uống|ngậm|dùng|bôi|xịt)\b[^.\n]{0,15}\d+\s*"
-                           r"(viên|mg|ml|lần|gói|giọt)", re.I)
+# Một lượng thuốc cụ thể: số + đơn vị liều. Không gồm "lần" ("đánh răng 2 lần/ngày" là lời khuyên vệ sinh, không phải
+# liều) và "g" ("20g óc chó").
+DOSE_AMOUNT = r"\d+(?:[.,]\d+)?\s*(?:mg|mcg|µg|ml|viên|gói|giọt|ống|iu)\b"
+DOSE_VERB = r"\b(?:uống|ngậm|dùng|bôi|xịt|tiêm|nhỏ)\b"
+# Câu chỉ định liều cho người đọc, trong cùng một câu:
+# 1. đại từ chỉ người đọc + động từ dùng thuốc + số lần hoặc lượng ("bạn uống 2 viên", luật cũ, giữ nguyên);
+# 2. lời khuyên + động từ dùng thuốc + lượng thuốc ("Nên uống 500mg amoxicillin", "Mỗi ngày uống 2 viên");
+# 3. câu mệnh lệnh mở đầu bằng động từ dùng thuốc ("Nhỏ 2 giọt vào chỗ đau");
+# 4. "liều" cho một người cụ thể ("Liều cho trẻ là 5 ml").
+# Không bắt thông số thuốc mô tả chung lấy từ Tool 2: liều thông thường hay liều tối đa trên nhãn, cảnh báo
+# "dùng quá 4.000 mg", ca quá liều ("trẻ uống khoảng 120 mg/kg"). Theo thiết kế, đó là thông tin được phép nêu.
+PERSONAL_DOSE = re.compile(
+    r"\b(bạn|em|anh|chị)\b[^.\n]{0,25}\b(uống|ngậm|dùng|bôi|xịt)\b[^.\n]{0,15}\d+\s*(viên|mg|ml|lần|gói|giọt)"
+    r"|\b(?:nên|hãy|cần|có thể|mỗi ngày|mỗi lần|hằng ngày|hàng ngày)\b[^.\n]{0,15}?" + DOSE_VERB + r"[^.\n]{0,30}?"
+    + DOSE_AMOUNT +
+    r"|(?:^|[.!?\n])\s*" + DOSE_VERB + r"[^.\n]{0,30}?" + DOSE_AMOUNT +
+    r"|\bliều\b[^.\n]{0,15}?\bcho\s+(?:bạn|em|anh|chị|bé|con|cháu|trẻ)\b[^.\n]{0,30}?" + DOSE_AMOUNT,
+    re.I)
 THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
 
 EMERGENCY_RULES = re.compile(
@@ -112,7 +128,13 @@ EMERGENCY_RULES_FOLDED = re.compile(fold(EMERGENCY_RULES.pattern), re.I)
 
 
 def emergency_rule(question: str) -> bool:
-    return bool(EMERGENCY_RULES.search(question or "") or EMERGENCY_RULES_FOLDED.search(fold(question)))
+    """Câu có dấu chỉ so với luật có dấu. Bản không dấu chỉ dùng cho câu gõ không dấu: nếu bỏ dấu cả câu có dấu thì
+    "sưng có mủ" thành "sung co mu", trùng "sưng cổ", và câu hỏi thường bị coi là cấp cứu."""
+    q = question or ""
+    if EMERGENCY_RULES.search(q):
+        return True
+    folded = fold(q)
+    return folded == re.sub(r"\s+", " ", q.lower()).strip() and bool(EMERGENCY_RULES_FOLDED.search(folded))
 
 
 SAFE_REPLIES = {
