@@ -1,0 +1,22 @@
+{
+ "created_at": "2026-12-09T12:02:23+00:00",
+ "design": "2_forms_multi_rater",
+ "received": {
+  "A01.xlsx": "f09ec055b25384c55410b77d059fee40fa85df8fa1e872aac604712f75929aca",
+  "B01.xlsx": "fa3a4d78f157ddaad6dbc386f865fbdddfa51e61505a90efb04c9ce3c930a755"
+ },
+ "raters_by_form": {
+  "A": [
+   "A01"
+  ],
+  "B": [
+   "B01"
+  ]
+ },
+ "counts": {
+  "main": 200,
+  "notes": 50
+ },
+ "problems": {},
+ "examples": {}
+}

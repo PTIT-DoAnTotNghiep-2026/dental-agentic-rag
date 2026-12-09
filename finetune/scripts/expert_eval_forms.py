@@ -485,7 +485,8 @@ def read_form(path: Path) -> tuple[dict, dict]:
     if SHEET_RATER in wb.sheetnames:
         for r in wb[SHEET_RATER].iter_rows(values_only=True):
             if r and r[0]:
-                info[str(r[0])] = r[1]
+                # Phiếu xuất từ Google Form có ô ngày giờ (thời điểm gửi): ghi dạng ISO để lưu được JSON.
+                info[str(r[0])] = r[1].isoformat() if isinstance(r[1], datetime) else r[1]
     return cells, info
 
 

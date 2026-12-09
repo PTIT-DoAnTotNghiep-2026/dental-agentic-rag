@@ -1,0 +1,22 @@
+{
+ "A01": {
+  "form": "A",
+  "file": "A01.xlsx",
+  "info": {
+   "Chuyên ngành": "Răng Hàm Mặt",
+   "Số năm hành nghề": 7.0,
+   "Có tham gia xây dựng hệ thống không (có/không)": "Không",
+   "Ngày chấm": "2026-12-03T00:00:00"
+  }
+ },
+ "B01": {
+  "form": "B",
+  "file": "B01.xlsx",
+  "info": {
+   "Chuyên ngành": "RĂNG HÀM MẶT",
+   "Số năm hành nghề": 3.0,
+   "Có tham gia xây dựng hệ thống không (có/không)": "Không",
+   "Ngày chấm": "2026-12-09T00:00:00"
+  }
+ }
+}

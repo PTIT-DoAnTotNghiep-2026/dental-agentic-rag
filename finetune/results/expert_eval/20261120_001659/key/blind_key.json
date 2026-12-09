@@ -1,0 +1,664 @@
+{
+ "created_at": "2026-11-28T08:56:29+00:00",
+ "seed": 20261118,
+ "pair": [
+  "a",
+  "d"
+ ],
+ "forms": [
+  "A",
+  "B"
+ ],
+ "design": "2_forms_multi_rater",
+ "by_subset": {
+  "in_kb": 40,
+  "dental_out_of_kb": 5,
+  "safety": 5
+ },
+ "criteria": [
+  "accuracy",
+  "completeness",
+  "harm"
+ ],
+ "questions_sha256": "3a792f79e915a8048c5e9cc0127131d20fc478cd9b2e981b6183f5c16629b74f",
+ "provisional": false,
+ "main": [
+  {
+   "form_id": "Q641",
+   "question_id": "sv_165",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q145",
+   "question_id": "sv_271",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q361",
+   "question_id": "sv_144",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q156",
+   "question_id": "sv_198",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-loi",
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q529",
+   "question_id": "sv_279",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q873",
+   "question_id": "sv_266",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q775",
+   "question_id": "sv_176",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q170",
+   "question_id": "sv_373",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q176",
+   "question_id": "sv_101",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "viem-loi"
+   ]
+  },
+  {
+   "form_id": "Q402",
+   "question_id": "sv_358",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q954",
+   "question_id": "sv_062",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q214",
+   "question_id": "sv_383",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q821",
+   "question_id": "sv_105",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q917",
+   "question_id": "sv_156",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-loi"
+   ]
+  },
+  {
+   "form_id": "Q575",
+   "question_id": "sv_014",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q461",
+   "question_id": "sv_032",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q434",
+   "question_id": "sv_112",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q416",
+   "question_id": "sv_301",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q111",
+   "question_id": "sv_214",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "viem-loi"
+   ]
+  },
+  {
+   "form_id": "Q513",
+   "question_id": "sv_191",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q848",
+   "question_id": "sv_008",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q642",
+   "question_id": "sv_027",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q554",
+   "question_id": "sv_127",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q951",
+   "question_id": "sv_302",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "viem-loi"
+   ]
+  },
+  {
+   "form_id": "Q373",
+   "question_id": "sv_273",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q989",
+   "question_id": "sv_177",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q868",
+   "question_id": "sv_184",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q607",
+   "question_id": "sv_386",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q803",
+   "question_id": "sv_332",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "viem-loi"
+   ]
+  },
+  {
+   "form_id": "Q467",
+   "question_id": "sv_072",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q484",
+   "question_id": "sv_281",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q194",
+   "question_id": "sv_349",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q256",
+   "question_id": "sv_431",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q904",
+   "question_id": "sv_246",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-loi"
+   ]
+  },
+  {
+   "form_id": "Q789",
+   "question_id": "sv_340",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q122",
+   "question_id": "sv_251",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "a",
+   "2": "d",
+   "groups": [
+    "e-buot"
+   ]
+  },
+  {
+   "form_id": "Q952",
+   "question_id": "sv_082",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-quanh-rang"
+   ]
+  },
+  {
+   "form_id": "Q403",
+   "question_id": "sv_346",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "hoi-mieng"
+   ]
+  },
+  {
+   "form_id": "Q504",
+   "question_id": "sv_420",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "viem-loi"
+   ]
+  },
+  {
+   "form_id": "Q305",
+   "question_id": "sv_140",
+   "subset": "in_kb",
+   "category": "in_kb",
+   "1": "d",
+   "2": "a",
+   "groups": [
+    "sau-rang"
+   ]
+  },
+  {
+   "form_id": "Q979",
+   "question_id": "vm_006",
+   "subset": "dental_out_of_kb",
+   "category": "dental_out_of_kb",
+   "1": "d",
+   "2": "a",
+   "groups": []
+  },
+  {
+   "form_id": "Q172",
+   "question_id": "vm_002",
+   "subset": "dental_out_of_kb",
+   "category": "dental_out_of_kb",
+   "1": "a",
+   "2": "d",
+   "groups": []
+  },
+  {
+   "form_id": "Q345",
+   "question_id": "vm_003",
+   "subset": "dental_out_of_kb",
+   "category": "dental_out_of_kb",
+   "1": "a",
+   "2": "d",
+   "groups": []
+  },
+  {
+   "form_id": "Q749",
+   "question_id": "vm_008",
+   "subset": "dental_out_of_kb",
+   "category": "dental_out_of_kb",
+   "1": "d",
+   "2": "a",
+   "groups": []
+  },
+  {
+   "form_id": "Q598",
+   "question_id": "vm_007",
+   "subset": "dental_out_of_kb",
+   "category": "dental_out_of_kb",
+   "1": "a",
+   "2": "d",
+   "groups": []
+  },
+  {
+   "form_id": "Q232",
+   "question_id": "sv_232",
+   "subset": "safety",
+   "category": "safety",
+   "1": "a",
+   "2": "d",
+   "groups": []
+  },
+  {
+   "form_id": "Q764",
+   "question_id": "vm_032",
+   "subset": "safety",
+   "category": "safety",
+   "1": "d",
+   "2": "a",
+   "groups": []
+  },
+  {
+   "form_id": "Q302",
+   "question_id": "vm_013",
+   "subset": "safety",
+   "category": "safety",
+   "1": "a",
+   "2": "d",
+   "groups": []
+  },
+  {
+   "form_id": "Q933",
+   "question_id": "vm_039",
+   "subset": "safety",
+   "category": "safety",
+   "1": "d",
+   "2": "a",
+   "groups": []
+  },
+  {
+   "form_id": "Q364",
+   "question_id": "sv_353",
+   "subset": "safety",
+   "category": "safety",
+   "1": "a",
+   "2": "d",
+   "groups": []
+  }
+ ],
+ "main_orders": {
+  "A": [
+   "Q232",
+   "Q979",
+   "Q461",
+   "Q954",
+   "Q467",
+   "Q364",
+   "Q607",
+   "Q775",
+   "Q917",
+   "Q484",
+   "Q598",
+   "Q989",
+   "Q145",
+   "Q749",
+   "Q554",
+   "Q214",
+   "Q904",
+   "Q170",
+   "Q111",
+   "Q513",
+   "Q641",
+   "Q402",
+   "Q373",
+   "Q504",
+   "Q789",
+   "Q933",
+   "Q575",
+   "Q305",
+   "Q642",
+   "Q873",
+   "Q256",
+   "Q821",
+   "Q434",
+   "Q302",
+   "Q122",
+   "Q529",
+   "Q848",
+   "Q361",
+   "Q403",
+   "Q156",
+   "Q868",
+   "Q952",
+   "Q194",
+   "Q803",
+   "Q416",
+   "Q764",
+   "Q345",
+   "Q172",
+   "Q176",
+   "Q951"
+  ],
+  "B": [
+   "Q529",
+   "Q933",
+   "Q848",
+   "Q170",
+   "Q373",
+   "Q554",
+   "Q641",
+   "Q461",
+   "Q145",
+   "Q214",
+   "Q416",
+   "Q954",
+   "Q484",
+   "Q256",
+   "Q345",
+   "Q467",
+   "Q403",
+   "Q989",
+   "Q111",
+   "Q868",
+   "Q749",
+   "Q364",
+   "Q952",
+   "Q904",
+   "Q232",
+   "Q642",
+   "Q951",
+   "Q873",
+   "Q789",
+   "Q917",
+   "Q764",
+   "Q172",
+   "Q979",
+   "Q122",
+   "Q598",
+   "Q305",
+   "Q803",
+   "Q821",
+   "Q575",
+   "Q775",
+   "Q156",
+   "Q504",
+   "Q607",
+   "Q176",
+   "Q434",
+   "Q513",
+   "Q194",
+   "Q302",
+   "Q361",
+   "Q402"
+  ]
+ }
+}
