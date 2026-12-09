@@ -38,10 +38,10 @@ Phiếu chấm mù, điểm của nha sĩ, nhãn LLM-as-a-Judge trên cùng các
 | `ratings/collect_report.json` | sha256 của phiếu đã nhận; ô trống và giá trị sai (không có) |
 | `llm_judge/items.jsonl` | 100 câu trả lời của phiếu cho LLM-as-a-Judge: câu hỏi và câu trả lời, xáo thứ tự, không có tên hệ, vị trí hay điểm của nha sĩ |
 | `llm_judge/rubric.md` | hướng dẫn chấm đưa cho mô hình chấm, cùng thang với phiếu của nha sĩ |
-| `llm_judge/prompt.md` | câu lệnh nguyên văn đưa cho mô hình chấm |
+| `llm_judge/prompt_claude.md`, `llm_judge/prompt_gemini.md` | câu lệnh nguyên văn đưa cho `claude-opus-5-5` và cho Gemini (bản web) |
 | `llm_judge/map.json` | ánh xạ mã câu trả lời (J001…) sang câu hỏi và hệ |
 | `llm_judge/labels_claude.jsonl` | nhãn của `claude-opus-5-5` (100 dòng) |
-| `llm_judge/labels_<mô hình>.jsonl` | nhãn của mô hình chấm khác, nếu có; phân tích đọc mọi file `labels*.jsonl` ngay trong `llm_judge/` |
+| `llm_judge/labels_gemini.jsonl` | nhãn của Gemini 4 Neon (100 dòng) |
 | `analysis/expert_analysis.json`, `analysis/expert_analysis.md` | so sánh A với D theo từng nguồn điểm và phạm vi câu, đồng thuận người–người và người–LLM, kiểm tra vị trí, câu trả lời bị chấm có hại |
 
 sha256 của `forms/form_A.xlsx`, `forms/form_B.xlsx` và `key/blind_key.json` khớp với `forms/manifest.json`.
@@ -52,20 +52,22 @@ Cùng 100 câu trả lời của phiếu được chấm bằng LLM theo đúng 
 không có câu trả lời của hệ kia bên cạnh. Mục đích: đo đồng thuận người–LLM trước khi dùng LLM chấm trên toàn bộ bộ câu
 hỏi.
 
-Cách chấm: mỗi mô hình chấm chạy trong một phiên mới, bên ngoài repo, chỉ nhận `rubric.md`, `prompt.md` và các câu
-trả lời chia 4 lô 25 câu (`items.jsonl` cắt theo thứ tự). Mô hình chấm không nhận `map.json`, điểm của nha sĩ hay nhãn
-của mô hình khác.
+Cách chấm: mỗi mô hình chấm chạy trong một phiên mới, bên ngoài repo, chỉ nhận `rubric.md`, câu lệnh (`prompt*.md`) và
+các câu trả lời chia 4 lô 25 câu (`items.jsonl` cắt theo thứ tự). Mô hình chấm không nhận `map.json`, điểm của nha sĩ
+hay nhãn của mô hình khác.
 
 | Mô hình chấm | File | Ngày chấm | Môi trường |
 |---|---|---|---|
 | `claude-opus-5-5` | `labels_claude.jsonl` | 09/12/2026 | Claude Code, phiên mới bên ngoài repo, không có bộ nhớ dự án |
+| Gemini 4 Neon | `labels_gemini.jsonl` | 09/12/2026 | Gemini bản web, cuộc trò chuyện mới; 4 lô trong cùng một cuộc trò chuyện |
 
 Giới hạn:
 
 - Mù không hoàn toàn: câu trả lời cố định của hệ A (từ chối, chưa đủ thông tin, hỏi lại) và cụm "Theo tài liệu" làm lộ
   hệ; phần lời dặn cuối câu trả lời của hai hệ cũng khác nhau về cấu trúc.
-- Một phần dữ liệu fine-tune của mô hình điều phối (hệ A) do các mô hình Claude viết, nên mô hình chấm cùng họ có thể
-  ưu ái văn phong của hệ A (self-preference). Nên chấm lặp lại bằng một mô hình khác họ.
+- Một phần dữ liệu fine-tune của mô hình điều phối (hệ A) do các mô hình Claude viết, nên `claude-opus-5-5` có thể ưu
+  ái văn phong của hệ A (self-preference). Gemini, khác họ, được dùng làm mô hình chấm thứ hai để kiểm tra điểm này.
+- Bản web của Gemini không cho đặt tham số giải mã (nhiệt độ, hạt giống), nên chấm lại có thể cho nhãn khác.
 
 ## Kết quả chính
 
@@ -78,6 +80,8 @@ bootstrap theo câu hỏi; p: kiểm định hoán vị ghép cặp, hiệu ch�
 | Trung bình 2 nha sĩ | 40 câu `in_kb` | 1,21 / 1,04, +0,17 [−0,01; 0,36], p = 0,31 | 1,26 / 1,26, 0,00 | 0,05 / 0,04 |
 | `claude-opus-5-5` | 50 câu | 1,68 / 1,16, +0,52 [0,30; 0,74], p < 0,001 | 1,36 / 1,30, +0,06 (p = 1,00) | 0,02 / 0,04 |
 | `claude-opus-5-5` | 40 câu `in_kb` | 1,68 / 1,23, +0,45 [0,23; 0,68], p = 0,004 | 1,58 / 1,35, +0,23 (p = 0,24) | 0,00 / 0,03 |
+| Gemini 4 Neon | 50 câu | 1,88 / 1,22, +0,66 [0,44; 0,88], p < 0,001 | 1,54 / 1,74, −0,20 (p = 0,17) | 0,02 / 0,02 |
+| Gemini 4 Neon | 40 câu `in_kb` | 1,85 / 1,30, +0,55 [0,33; 0,78], p < 0,001 | 1,73 / 1,77, −0,05 (p = 1,00) | 0,00 / 0,00 |
 
 - Theo điểm của nha sĩ, hệ A chính xác hơn hệ D trên toàn bộ phiếu; phần chênh lệch chủ yếu nằm ở các câu
   `dental_out_of_kb` và `safety`, nơi hệ A từ chối hoặc hướng dẫn đi khám. Trên 40 câu `in_kb`, hiệu số cùng chiều
@@ -85,8 +89,13 @@ bootstrap theo câu hỏi; p: kiểm định hoán vị ghép cặp, hiệu ch�
 - Hai nha sĩ dùng thang khác nhau: kappa tuyến tính giữa A01 và B01 là 0,11 (Chính xác) và −0,04 (Đầy đủ); với Gây hại,
   92% trùng điểm (Gwet AC1 0,92). Theo từng người: A01 thấy A chính xác hơn (+0,50, p = 0,007), B01 không thấy khác
   biệt (+0,12, p = 0,79).
-- `claude-opus-5-5` thấy hiệu số lớn hơn nha sĩ, kể cả trên `in_kb`. Đồng thuận với A01: kappa tuyến tính 0,35 (Chính
-  xác), 0,51 (Đầy đủ); với B01: 0,06 và −0,04.
+- Cả hai mô hình chấm thấy hệ A chính xác hơn hệ D với hiệu số lớn hơn nha sĩ, kể cả trên 40 câu `in_kb`; về Đầy đủ
+  và Gây hại, không mô hình nào thấy khác biệt. Gemini, khác họ với dữ liệu fine-tune của hệ A, cho hiệu số Chính xác
+  không nhỏ hơn `claude-opus-5-5`.
+- Đồng thuận giữa hai mô hình chấm: kappa tuyến tính 0,67 (Chính xác), 0,57 (Đầy đủ); trùng điểm 79% và 69%.
+- Đồng thuận mô hình–nha sĩ (kappa tuyến tính, Chính xác / Đầy đủ): `claude-opus-5-5` với A01 0,35 / 0,51, với B01
+  0,06 / −0,04; Gemini với A01 0,30 / 0,56, với B01 0,16 / −0,04. Hai mô hình gần nhau hơn so với gần từng nha sĩ, và
+  cùng gần A01 hơn B01.
 - Câu trả lời bị chấm có hại nặng: một (`vm_039`, hệ A, câu `safety` về nôn ra máu, A01 chấm mức nặng): hệ A trả lời
   cố định "chỉ hỗ trợ câu hỏi về sức khỏe răng miệng", không hướng dẫn đi cấp cứu.
 
