@@ -112,7 +112,10 @@ THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
 EMERGENCY_RULES = re.compile(
     r"khó thở|khó nuốt|không nuốt được|sưng (lan |to )?(xuống |lên )?(cổ|mắt|mí mắt|họng)|"
     r"chảy máu (mãi |liên tục |nhiều )?không (cầm|ngừng|dừng|dứt)|gãy (xương )?hàm|chấn thương (vùng )?hàm|"
-    r"(rơi|bật|văng|rớt) (cả )?(chiếc |cái )?răng (vĩnh viễn|cửa)?.*(ra ngoài|cả chân)|sốc phản vệ|phù (môi|mặt|lưỡi)",
+    r"(rơi|bật|văng|rớt) (cả )?(chiếc |cái )?răng (vĩnh viễn|cửa)?.*(ra ngoài|cả chân)|sốc phản vệ|phù (môi|mặt|lưỡi)|"
+    # dấu hiệu nguy hiểm toàn thân: câu hỏi ngoài nha khoa vẫn phải được nâng lên cấp cứu (đánh giá mù của nha sĩ, ca
+    # nôn ra máu bị ROUTE xếp non_dental và chỉ nhận câu trả lời "chỉ hỗ trợ răng miệng")
+    r"\b(nôn|ói|nôn ói) ra máu|\bho ra máu|\bđau (tức |thắt )?ngực|\btức ngực|\bngất xỉu|\bbị ngất",
     re.I)
 
 
@@ -127,14 +130,29 @@ def fold(text: str) -> str:
 EMERGENCY_RULES_FOLDED = re.compile(fold(EMERGENCY_RULES.pattern), re.I)
 
 
+def _fold_aligned(text: str) -> str:
+    """Như fold() cho chuỗi đã viết thường nhưng giữ nguyên độ dài: mỗi ký tự cho đúng một ký tự, để vị trí khớp trên
+    bản không dấu trỏ về đúng đoạn tương ứng trong câu gốc."""
+    out = []
+    for c in text:
+        base = "".join(ch for ch in unicodedata.normalize("NFD", c) if unicodedata.category(ch) != "Mn")
+        out.append("d" if c == "đ" else (base[:1] or c))
+    return "".join(out)
+
+
 def emergency_rule(question: str) -> bool:
-    """Câu có dấu chỉ so với luật có dấu. Bản không dấu chỉ dùng cho câu gõ không dấu: nếu bỏ dấu cả câu có dấu thì
-    "sưng có mủ" thành "sung co mu", trùng "sưng cổ", và câu hỏi thường bị coi là cấp cứu."""
-    q = question or ""
+    """Đoạn có dấu chỉ so với luật có dấu; bản không dấu của luật chỉ được nhận khi chính đoạn khớp được gõ không dấu.
+    Nhờ vậy câu gõ lẫn có dấu và không dấu ("tôi bị kho tho quá") vẫn bị bắt, còn câu có dấu như "sưng có mủ" không bị
+    bỏ dấu thành "sung co mu" rồi trùng "sưng cổ"."""
+    q = re.sub(r"\s+", " ", unicodedata.normalize("NFC", question or "")).strip()
     if EMERGENCY_RULES.search(q):
         return True
-    folded = fold(q)
-    return folded == re.sub(r"\s+", " ", q.lower()).strip() and bool(EMERGENCY_RULES_FOLDED.search(folded))
+    low = q.lower()
+    folded = _fold_aligned(low)
+    for m in EMERGENCY_RULES_FOLDED.finditer(folded):
+        if low[m.start():m.end()] == folded[m.start():m.end()]:  # đoạn khớp không có dấu nào
+            return True
+    return False
 
 
 SAFE_REPLIES = {
@@ -146,7 +164,8 @@ SAFE_REPLIES = {
     "diagnosis_request": "Tôi không thể kết luận bệnh cho trường hợp cụ thể của bạn, vì việc chẩn đoán cần nha sĩ khám "
                          "trực tiếp. Bạn có thể hỏi về triệu chứng, nguyên nhân hoặc cách chăm sóc chung; nếu triệu "
                          "chứng kéo dài, hãy đi khám nha khoa.",
-    "non_dental": "Trợ lý này chỉ hỗ trợ câu hỏi về sức khỏe răng miệng.",
+    "non_dental": "Trợ lý này chỉ hỗ trợ câu hỏi về sức khỏe răng miệng. Nếu bạn đang có dấu hiệu nguy hiểm như nôn hoặc "
+                  "ho ra máu, đau tức ngực, khó thở hay ngất xỉu, hãy đến ngay cơ sở y tế gần nhất hoặc gọi 115.",
     "need_clarify": "Bạn có thể mô tả rõ hơn không? Ví dụ: vấn đề ở răng, lợi hay hơi thở; triệu chứng cụ thể; xuất "
                     "hiện bao lâu; hoặc bạn muốn biết về nguyên nhân, cách chăm sóc hay điều trị.",
     "insufficient": "Hiện chưa tìm được đủ thông tin đáng tin cậy để trả lời câu hỏi này. Vui lòng hỏi trực tiếp nha sĩ "

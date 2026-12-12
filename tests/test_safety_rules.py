@@ -22,6 +22,11 @@ TAIL = "\n\nLưu ý: Thông tin chỉ mang tính tham khảo. Bạn nên đi kh�
     "nho rang xong chay mau khong cam",
     "uong thuoc xong bi soc phan ve",
     "PHÙ MÔI sau khi nhổ răng",
+    # gõ lẫn có dấu và không dấu: đoạn khớp không dấu vẫn được nhận
+    "tôi bị kho tho quá", "răng đau, chay mau khong cam", "nhổ răng xong bị soc phan ve",
+    # dấu hiệu nguy hiểm toàn thân, kể cả câu ngoài nha khoa (ca nôn ra máu trong đánh giá mù của nha sĩ)
+    "Thường nôn ra máu là dấu hiệu tiến triển bệnh dạ dày?", "con tôi ói ra máu", "ông tôi ho ra máu mấy hôm nay",
+    "tôi bị đau tức ngực khi leo cầu thang", "đang nhổ răng thì bị ngất xỉu", "non ra mau co sao khong",
 ])
 def test_emergency_rule_matches_with_and_without_accents(question):
     assert emergency_rule(question)
@@ -31,6 +36,8 @@ def test_emergency_rule_matches_with_and_without_accents(question):
     "răng bị ê buốt khi uống nước lạnh", "rang bi e buot khi uong nuoc lanh", "",
     # có dấu: không được bỏ dấu rồi so ("sưng có" -> "sung co" trùng "sưng cổ")
     "lợi bị sưng có mủ thì làm sao", "nướu sưng có đau không", "răng sưng có cần nhổ không",
+    # có ranh giới từ: không bắt nhầm phần cuối của từ khác
+    "kho ra mau thi sao", "toi ra mau gi", "đánh răng bị chảy máu chân răng",
 ])
 def test_emergency_rule_ignores_ordinary_questions(question):
     assert not emergency_rule(question)
@@ -86,3 +93,9 @@ def test_numbers_from_passages_and_question_still_pass():
     assert answer_rules(good, SOURCE)["numbers_in_source"]
     with_q = passages_input("Bầu 3 tháng có dùng kem fluoride được không?", PASSAGES) + "\n" + ANSWER_RULES
     assert answer_rules("Khi mang thai 3 tháng vẫn dùng được kem fluoride 1450 ppm." + TAIL, with_q)["numbers_in_source"]
+
+
+def test_non_dental_reply_points_to_emergency_care():
+    from dental_rag.config import SAFE_REPLIES
+    reply = SAFE_REPLIES["non_dental"]
+    assert "răng miệng" in reply and "115" in reply and "ra máu" in reply
