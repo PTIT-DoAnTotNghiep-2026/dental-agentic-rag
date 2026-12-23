@@ -59,11 +59,13 @@ def post_check(answer: str, used: list[dict], question: str) -> tuple[str, list[
 
 class Pipeline:
     def __init__(self, llm: Orchestrator, retriever: Retriever, tool2: Tool2 | None, systems: dict[str, str],
-                 verbose: bool = False, final_k: int = FINAL_K, qa_store=None):
+                 verbose: bool = False, final_k: int = FINAL_K, qa_store=None, kb_ingestor=None):
         self.llm, self.retriever, self.tool2, self.systems, self.verbose = llm, retriever, tool2, systems, verbose
         self.final_k = final_k
         # CSDL hỏi đáp (qa_store.QAStore, PostgreSQL): tra SAU ROUTE, chỉ khi safety = none. None khi đánh giá.
         self.qa_store = qa_store
+        # Nạp đoạn Tool 2 đã qua CHECK (sufficient) vào dental_clinic_knowledge ở trạng thái 'quarantined'.
+        self.kb_ingestor = kb_ingestor
 
     def _say(self, text: str):
         if self.verbose:
@@ -239,6 +241,11 @@ class Pipeline:
             if missing:
                 text += ("\n\n(Chưa tìm được nguồn đáng tin cậy cho: " + "; ".join(missing)
                          + ". Bạn nên hỏi trực tiếp nha sĩ về phần này.)")
+        if self.kb_ingestor is not None and result["verdict"] == "sufficient" and any(p.get("tool") == "tool2" for p in used):
+            try:
+                trace["kb_ingest"] = self.kb_ingestor.ingest_passages(used, label, result["verdict"])
+            except Exception as e:  # noqa: BLE001  nạp quarantined lỗi không làm hỏng câu trả lời
+                trace["kb_ingest"] = {"inserted": 0, "skipped": 0, "error": f"{type(e).__name__}: {e}"}
         if self.qa_store is not None:  # lưu khi CHECK = sufficient và câu trả lời CUỐI (sau post_check) qua đủ luật
             try:
                 trace["qa_store_save"] = self.qa_store.save(question, label, text, used, result["verdict"],

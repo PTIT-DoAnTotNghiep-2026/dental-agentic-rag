@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -37,11 +38,35 @@ def init_database() -> None:
         logger.warning("Chưa đặt ADMIN_USERNAME / ADMIN_PASSWORD trong .env: chưa có tài khoản quản trị.")
 
 
+async def _maintenance_loop(interval: int) -> None:
+    """Tác vụ nền định kỳ dọn phiên hết hạn và đánh dấu `stale` các mục QA Cache đã quá TTL."""
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            await asyncio.to_thread(repository.purge_expired_sessions)
+            expired = await asyncio.to_thread(repository.expire_qa_entries)
+            if expired:
+                logger.info("Bảo trì định kỳ: đã đánh dấu hết hạn %d mục QA Cache.", expired)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Lỗi tác vụ bảo trì định kỳ: %s", e)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_database()
     pipeline_manager.initialize()
-    yield
+    task = None
+    if settings.MAINTENANCE_INTERVAL_SECONDS > 0:
+        task = asyncio.create_task(_maintenance_loop(settings.MAINTENANCE_INTERVAL_SECONDS))
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(title=settings.PROJECT_NAME, version="2.0.0", lifespan=lifespan,

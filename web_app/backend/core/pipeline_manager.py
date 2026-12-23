@@ -17,6 +17,7 @@ class PipelineManager:
         self.llm = None
         self.tool2 = None
         self.qa_store = None
+        self.kb_ingestor = None
         self.is_ready = False
         self.init_error: str | None = None
         self.ollama_connected = False
@@ -40,7 +41,8 @@ class PipelineManager:
         nhóm, vector). Lần đầu nạp khoảng 22.500 đoạn; các lần sau bỏ qua nhóm có dữ liệu không đổi."""
         from dental_rag.config import DISEASE_GROUPS
         from dental_rag.embedding import Embedder
-        from dental_rag.kb_store import ensure_kb_tables, sync_knowledge
+        from dental_rag.kb_ingest import KBIngestor
+        from dental_rag.kb_store import backfill_missing_embeddings, ensure_kb_tables, sync_knowledge
         from dental_rag.pg_retriever import PgRetriever
         from dental_rag.qa_store import connect, ensure_schema
 
@@ -48,16 +50,23 @@ class PipelineManager:
         ensure_schema(self.db_conn, INIT_SQL)
         ensure_kb_tables(self.db_conn, INIT_SQL)
         self.db_connected = True
+        self.kb_ingestor = KBIngestor(self.db_conn)
         # Tool 1 dùng kết nối riêng: truy vấn của nó chạy trong luồng pipeline, tách khỏi phần ghi của CSDL hỏi đáp
         self.retriever = PgRetriever(self.assets, connect(settings.database_url), device=settings.E2E_EMBED_DEVICE,
                                      top_k=settings.FINAL_K, keep=settings.EMBED_KEEP,
                                      reconnect=lambda: connect(settings.database_url))
         logger.info("Đồng bộ kho tri thức Tool 1 vào PostgreSQL...")
-        synced = sync_knowledge(self.db_conn, self.assets, DISEASE_GROUPS, self.retriever.model_for,
-                                lambda model: Embedder(self.assets.embed_path(model), settings.E2E_EMBED_DEVICE))
+        embedder_factory = lambda model: Embedder(self.assets.embed_path(model), settings.E2E_EMBED_DEVICE)
+        synced = sync_knowledge(self.db_conn, self.assets, DISEASE_GROUPS, self.retriever.model_for, embedder_factory)
         logger.info("Kho tri thức: nạp mới %s; không đổi, bỏ qua %s",
                     [g for g, done in synced.items() if done] or "-",
                     [g for g, done in synced.items() if not done] or "-")
+        try:
+            bf = backfill_missing_embeddings(self.db_conn, embedder_factory)
+            if bf["embedded"]:
+                logger.info("Đã nhúng bổ sung %d đoạn duyệt từ Tool 2 cho nhóm %s.", bf["embedded"], bf["topics"])
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Không thể nhúng bổ sung đoạn thiếu vector khi khởi động: %s", e)
         logger.info("Khởi tạo Tool 1 trên PostgreSQL + pgvector (device=%s, keep=%d)...",
                     settings.E2E_EMBED_DEVICE, settings.EMBED_KEEP)
         self.retriever.prepare(settings.E2E_EMBED_DEVICE)
@@ -65,7 +74,7 @@ class PipelineManager:
     def init_qa_store(self, assets):
         from dental_rag.config import BASE
         from dental_rag.embedding import Embedder
-        from dental_rag.qa_store import QAStore
+        from dental_rag.qa_store import QAStore, backfill_attrs
 
         # Mô hình nhúng base bge-m3 cho cache chạy trên CPU
         logger.info("Khởi tạo base-bge-m3 trên CPU cho Safe Semantic Cache...")
@@ -86,6 +95,13 @@ class PipelineManager:
             pipeline_version=settings.PIPELINE_VERSION,
             threshold=0.95
         )
+        try:
+            updated = backfill_attrs(self.db_conn)
+            if updated:
+                logger.info("Đã cập nhật guard_tokens/intent (%s) cho %d câu hỏi cũ trong QAStore.",
+                            "attrs-v2", updated)
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Không thể backfill thuộc tính QAStore: %s", e)
         logger.info("Đã kích hoạt CSDL hỏi đáp trên PostgreSQL + pgvector.")
 
     def is_mock_requested(self) -> bool:
@@ -170,7 +186,8 @@ class PipelineManager:
                 tool2=self.tool2,
                 systems=prompts,
                 final_k=settings.FINAL_K,
-                qa_store=self.qa_store
+                qa_store=self.qa_store,
+                kb_ingestor=self.kb_ingestor,
             )
 
             self.is_ready = True

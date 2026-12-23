@@ -219,3 +219,159 @@ def admin_outcomes() -> list[str]:
 
 def trace_size(trace: dict) -> int:
     return len(json.dumps(trace, ensure_ascii=False, default=str))
+
+
+# ---------------------------------------------------------------- quản trị KB & QA Cache (v2)
+
+def _has_table(conn, name: str) -> bool:
+    row = conn.execute("SELECT to_regclass(%s) IS NOT NULL AS ok", (f"public.{name}",)).fetchone()
+    return bool(row and row["ok"])
+
+
+def admin_kb_queue(status: str = "quarantined", origin: str = "api_ingested",
+                   limit: int = 50, offset: int = 0) -> dict:
+    with connect() as conn:
+        if not _has_table(conn, "dental_clinic_knowledge"):
+            return {"available": False, "items": [], "total": 0,
+                    "counts": {"quarantined": 0, "active": 0, "retired": 0}, "missing_embeddings": 0}
+        where, params = [], []
+        if status and status != "all":
+            where.append("k.status = %s")
+            params.append(status)
+        if origin and origin != "all":
+            where.append("k.origin = %s")
+            params.append(origin)
+        clause = ("WHERE " + " AND ".join(where)) if where else ""
+        total = conn.execute(f"SELECT count(*) AS n FROM dental_clinic_knowledge k {clause}", params).fetchone()["n"]
+        items = conn.execute(
+            "SELECT k.chunk_id, k.source, k.lang, k.title, k.text, k.topics, k.metadata, k.origin, k.status, "
+            "k.ext_id_type, k.ext_id, k.ingested_at, k.ingest_meta, k.created_at "
+            f"FROM dental_clinic_knowledge k {clause} "
+            "ORDER BY coalesce(k.ingested_at, k.created_at) DESC, k.id DESC LIMIT %s OFFSET %s",
+            [*params, limit, offset]).fetchall()
+        cnt_where = "WHERE origin = %s" if origin and origin != "all" else ""
+        cnt_params = [origin] if origin and origin != "all" else []
+        cnt_rows = conn.execute(f"SELECT status, count(*) AS n FROM dental_clinic_knowledge {cnt_where} GROUP BY status",
+                                cnt_params).fetchall()
+        counts = {"quarantined": 0, "active": 0, "retired": 0}
+        for r in cnt_rows:
+            if r["status"] in counts:
+                counts[r["status"]] = r["n"]
+        missing = 0
+        if _has_table(conn, "v_chunks_missing_embedding"):
+            missing = conn.execute("SELECT count(*) AS n FROM v_chunks_missing_embedding").fetchone()["n"]
+    return {"available": True, "items": items, "total": total, "counts": counts, "missing_embeddings": missing}
+
+
+def admin_kb_review(chunk_id: str, action: str, topics: list[str] | None, retriever=None) -> dict:
+    from dental_rag.kb_store import activate_chunk, retire_chunk
+    with connect() as conn:
+        if not _has_table(conn, "dental_clinic_knowledge"):
+            raise RuntimeError("Kho tri thức chưa được khởi tạo trong database này")
+        if action == "approve":
+            if not topics:
+                row = conn.execute("SELECT topics FROM dental_clinic_knowledge WHERE chunk_id = %s",
+                                   (chunk_id,)).fetchone()
+                if row is None:
+                    raise KeyError(chunk_id)
+                topics = list(row["topics"] or [])
+            if not topics:
+                raise ValueError("Cần chọn ít nhất một nhóm bệnh trước khi duyệt vào kho")
+            return activate_chunk(conn, chunk_id, topics, retriever=retriever)
+        return retire_chunk(conn, chunk_id, retriever=retriever)
+
+
+def admin_kb_reembed(retriever, embedder_factory) -> dict:
+    from dental_rag.kb_store import backfill_missing_embeddings
+    with connect() as conn:
+        if not _has_table(conn, "v_chunks_missing_embedding"):
+            return {"embedded": 0, "topics": []}
+        res = backfill_missing_embeddings(conn, embedder_factory)
+    if retriever is not None and hasattr(retriever, "invalidate_group"):
+        for t in res["topics"]:
+            retriever.invalidate_group(t)
+    return res
+
+
+def admin_qa_cache_stats(decision: str | None = None, feedback: str | None = None,
+                         limit: int = 50, offset: int = 0) -> dict:
+    with connect() as conn:
+        if not _has_table(conn, "qa_entries") or not _has_table(conn, "qa_lookup_log"):
+            return {
+                "available": False,
+                "entries_by_status": {"active": 0, "stale": 0, "retired": 0},
+                "decisions": {},
+                "feedback_counts": {"correct": 0, "wrong_match": 0, "unlabeled": 0},
+                "logs": [],
+                "total_logs": 0,
+                "entries": [],
+            }
+        entries_by_status = {"active": 0, "stale": 0, "retired": 0}
+        for r in conn.execute("SELECT status, count(*) AS n FROM qa_entries GROUP BY status").fetchall():
+            if r["status"] in entries_by_status:
+                entries_by_status[r["status"]] = r["n"]
+        decisions = {r["decision"]: r["n"] for r in conn.execute(
+            "SELECT decision, count(*) AS n FROM qa_lookup_log GROUP BY decision").fetchall()}
+        fb_counts = {"correct": 0, "wrong_match": 0, "unlabeled": 0}
+        for r in conn.execute("SELECT coalesce(feedback, 'unlabeled') AS fb, count(*) AS n "
+                              "FROM qa_lookup_log GROUP BY 1").fetchall():
+            if r["fb"] in fb_counts:
+                fb_counts[r["fb"]] = r["n"]
+
+        where, params = [], []
+        if decision:
+            where.append("l.decision = %s")
+            params.append(decision)
+        if feedback == "unlabeled":
+            where.append("l.feedback IS NULL")
+        elif feedback in ("correct", "wrong_match"):
+            where.append("l.feedback = %s")
+            params.append(feedback)
+        clause = ("WHERE " + " AND ".join(where)) if where else ""
+        total_logs = conn.execute(f"SELECT count(*) AS n FROM qa_lookup_log l {clause}", params).fetchone()["n"]
+        logs = conn.execute(
+            "SELECT l.id, l.asked_at, l.question_norm, l.topics, l.route_scope, l.intent, l.decision, "
+            "l.best_question_id, l.best_similarity, l.guard_tokens, l.latency_ms, l.note, l.feedback, "
+            "q.question_raw AS matched_question "
+            "FROM qa_lookup_log l LEFT JOIN qa_questions q ON q.id = l.best_question_id "
+            f"{clause} ORDER BY l.id DESC LIMIT %s OFFSET %s", [*params, limit, offset]).fetchall()
+        entries = conn.execute(
+            "SELECT e.id, e.status, e.topics, e.route_scope, e.tools_used, e.pipeline_version, "
+            "e.expires_at, e.created_at, left(e.answer_text, 220) AS answer_preview, "
+            "(SELECT q.question_raw FROM qa_questions q WHERE q.entry_id = e.id AND q.is_canonical LIMIT 1) AS canonical_question "
+            "FROM qa_entries e ORDER BY e.id DESC LIMIT 30").fetchall()
+    return {
+        "available": True,
+        "entries_by_status": entries_by_status,
+        "decisions": decisions,
+        "feedback_counts": fb_counts,
+        "logs": logs,
+        "total_logs": total_logs,
+        "entries": entries,
+    }
+
+
+def admin_qa_log_feedback(log_id: int, feedback: str | None) -> dict | None:
+    with connect() as conn:
+        if not _has_table(conn, "qa_lookup_log"):
+            return None
+        return conn.execute(
+            "UPDATE qa_lookup_log SET feedback = %s WHERE id = %s RETURNING id, feedback",
+            (feedback, log_id)).fetchone()
+
+
+def admin_qa_entry_status(entry_id: int, status: str) -> dict | None:
+    with connect() as conn:
+        if not _has_table(conn, "qa_entries"):
+            return None
+        return conn.execute(
+            "UPDATE qa_entries SET status = %s WHERE id = %s RETURNING id, status",
+            (status, entry_id)).fetchone()
+
+
+def expire_qa_entries() -> int:
+    with connect() as conn:
+        if not _has_table(conn, "qa_entries"):
+            return 0
+        row = conn.execute("SELECT qa_store_expire() AS n").fetchone()
+    return int(row["n"]) if row else 0

@@ -137,3 +137,115 @@ def sync_knowledge(conn, assets, groups: list[str], model_for: Callable[[str], s
         vectors, _ = corpus_vectors(assets, model, docs, lambda m=model: embedder_factory(m))
         done[g] = sync_group(conn, g, model, docs, vectors)
     return done
+
+
+def backfill_missing_embeddings(conn, embedder_factory: Callable[[str], object]) -> dict:
+    """Đọc `v_chunks_missing_embedding`, nhúng từng mô hình một (tránh giữ nhiều mô hình trên GPU),
+    ghi vào `chunk_embeddings` và gắn vào `kb_group_chunks` để Tool 1 truy xuất được ngay."""
+    from collections import defaultdict
+    from .common import free_gpu
+
+    rows = conn.execute("""
+        SELECT v.chunk_id, v.model, m.topic, k.embed_text
+        FROM v_chunks_missing_embedding v
+        JOIN dental_clinic_knowledge k ON k.chunk_id = v.chunk_id
+        JOIN embedding_model_map m ON m.model = v.model AND m.topic = ANY(k.topics)
+        WHERE k.status = 'active'
+        ORDER BY v.model, v.chunk_id
+    """).fetchall()
+    if not rows:
+        return {"embedded": 0, "topics": []}
+
+    by_model: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
+    for cid, model, topic, text in rows:
+        by_model[model].append((cid, topic, text))
+
+    embedded_pairs: set[tuple[str, str]] = set()
+    touched_topics: set[str] = set()
+    for model, items in by_model.items():
+        unique_chunks = list(dict.fromkeys((cid, text) for cid, _, text in items))
+        emb = embedder_factory(model)
+        vecs = emb.embed([text for _, text in unique_chunks])
+        del emb
+        free_gpu()
+        vec_map = {cid: vec for (cid, _), vec in zip(unique_chunks, vecs)}
+        with conn.transaction():
+            for cid, vec in vec_map.items():
+                conn.execute(
+                    "INSERT INTO chunk_embeddings (chunk_id, model, embedding) VALUES (%s, %s, %s::vector) "
+                    "ON CONFLICT (chunk_id, model) DO UPDATE SET embedding = EXCLUDED.embedding, created_at = now()",
+                    (cid, model, vector_to_pg(vec)),
+                )
+                embedded_pairs.add((cid, model))
+            for cid, topic, _ in items:
+                conn.execute(
+                    "INSERT INTO kb_group_chunks (topic, chunk_id, position) "
+                    "SELECT %s, %s, COALESCE((SELECT max(position) + 1 FROM kb_group_chunks WHERE topic = %s), 0) "
+                    "ON CONFLICT (topic, chunk_id) DO NOTHING",
+                    (topic, cid, topic),
+                )
+                touched_topics.add(topic)
+    return {"embedded": len(embedded_pairs), "topics": sorted(touched_topics)}
+
+
+def activate_chunk(conn, chunk_id: str, topics: list[str], retriever=None) -> dict:
+    """Duyệt một đoạn tri thức (`status = 'active'`, cập nhật `topics`). Nếu có `retriever` thật thì nhúng vector,
+    cập nhật `chunk_embeddings` + `kb_group_chunks` trong cùng transaction rồi làm mới chỉ mục BM25 của nhóm."""
+    row = conn.execute("SELECT chunk_id, embed_text, status FROM dental_clinic_knowledge WHERE chunk_id = %s",
+                       (chunk_id,)).fetchone()
+    if row is None:
+        raise KeyError(chunk_id)
+    embed_text = row["embed_text"] if isinstance(row, dict) else row[1]
+
+    vectors_by_topic: dict[str, tuple[str, np.ndarray]] = {}
+    if retriever is not None and hasattr(retriever, "_embedder") and hasattr(retriever, "model_for"):
+        for topic in topics:
+            model = retriever.model_for(topic)
+            vec = retriever._embedder(model).embed([embed_text])[0]
+            vectors_by_topic[topic] = (model, vec)
+
+    with conn.transaction():
+        conn.execute("UPDATE dental_clinic_knowledge SET status = 'active', topics = %s WHERE chunk_id = %s",
+                     (topics, chunk_id))
+        if vectors_by_topic:
+            for topic, (model, vec) in vectors_by_topic.items():
+                conn.execute(
+                    "INSERT INTO chunk_embeddings (chunk_id, model, embedding) VALUES (%s, %s, %s::vector) "
+                    "ON CONFLICT (chunk_id, model) DO UPDATE SET embedding = EXCLUDED.embedding, created_at = now()",
+                    (chunk_id, model, vector_to_pg(vec)),
+                )
+                conn.execute(
+                    "INSERT INTO kb_group_chunks (topic, chunk_id, position) "
+                    "SELECT %s, %s, COALESCE((SELECT max(position) + 1 FROM kb_group_chunks WHERE topic = %s), 0) "
+                    "ON CONFLICT (topic, chunk_id) DO NOTHING",
+                    (topic, chunk_id, topic),
+                )
+
+    if vectors_by_topic and hasattr(retriever, "invalidate_group"):
+        for topic in topics:
+            retriever.invalidate_group(topic)
+    return {"chunk_id": chunk_id, "status": "active", "topics": topics, "embedded": bool(vectors_by_topic)}
+
+
+def retire_chunk(conn, chunk_id: str, retriever=None) -> dict:
+    """Ngừng hiệu lực một đoạn (`status = 'retired'`). Trigger CSDL tự đánh dấu `stale` các `qa_entries` phụ thuộc."""
+    row = conn.execute("SELECT chunk_id, topics FROM dental_clinic_knowledge WHERE chunk_id = %s",
+                       (chunk_id,)).fetchone()
+    if row is None:
+        raise KeyError(chunk_id)
+    topics = (row["topics"] if isinstance(row, dict) else row[1]) or []
+
+    with conn.transaction():
+        before = conn.execute(
+            "SELECT count(*) FROM qa_entries e JOIN qa_entry_chunks c ON c.entry_id = e.id "
+            "WHERE c.chunk_id = %s AND e.status = 'active'", (chunk_id,)).fetchone()
+        stale_qa_count = before["count"] if isinstance(before, dict) else before[0]
+        conn.execute("UPDATE dental_clinic_knowledge SET status = 'retired' WHERE chunk_id = %s", (chunk_id,))
+        conn.execute("DELETE FROM kb_group_chunks WHERE chunk_id = %s", (chunk_id,))
+
+    if retriever is not None and hasattr(retriever, "invalidate_group"):
+        for topic in topics:
+            retriever.invalidate_group(topic)
+        if not topics:
+            retriever.invalidate_group()
+    return {"chunk_id": chunk_id, "status": "retired", "topics": topics, "stale_qa_count": int(stale_qa_count)}
