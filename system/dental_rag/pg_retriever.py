@@ -22,19 +22,27 @@ class PgRetriever(Retriever):
         FROM kb_group_chunks g
         JOIN dental_clinic_knowledge k ON k.chunk_id = g.chunk_id
         JOIN chunk_embeddings e ON e.chunk_id = g.chunk_id AND e.model = %(model)s
-        WHERE g.topic = %(group)s AND k.lang = %(lang)s
+        WHERE g.topic = %(group)s AND k.lang = %(lang)s AND k.status = 'active'
         ORDER BY e.embedding <=> %(q)s::vector
         LIMIT %(n)s"""
     DOCS_SQL = """
         SELECT k.chunk_id, k.metadata->>'doc_id', k.title, k.lang, k.embed_text, k.metadata->>'url', k.source
         FROM kb_group_chunks g JOIN dental_clinic_knowledge k ON k.chunk_id = g.chunk_id
-        WHERE g.topic = %s ORDER BY g.position"""
+        WHERE g.topic = %s AND k.status = 'active' ORDER BY g.position"""
 
     def __init__(self, assets, conn, device: str, top_k: int = TOOL1_TOP_K, keep: int = 1, use_ft: bool = True,
-                 embedder=None, reconnect=None):
+                 embedder=None, reconnect=None, use_v2_scoring: bool = True):
         """`reconnect()`: tạo kết nối mới khi kết nối hiện tại hỏng (vd. PostgreSQL khởi động lại); None thì báo lỗi."""
-        super().__init__(assets, device, top_k=top_k, keep=keep, use_ft=use_ft, embedder=embedder)
+        super().__init__(assets, device, top_k=top_k, keep=keep, use_ft=use_ft, embedder=embedder,
+                         use_v2_scoring=use_v2_scoring)
         self.conn, self.reconnect = conn, reconnect
+
+    def invalidate_group(self, group: str | None = None) -> None:
+        """Xóa chỉ mục BM25/metadata trong RAM để lần tìm tiếp theo nạp lại từ CSDL (sau khi admin duyệt/ngừng chunk)."""
+        if group is None:
+            self._groups.clear()
+        else:
+            self._groups.pop(group, None)
 
     def _group(self, group: str, encode_device: str | None = None) -> dict:
         if group not in self._groups:

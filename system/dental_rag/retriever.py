@@ -3,7 +3,7 @@
 import time
 from collections import OrderedDict
 
-from .config import BASE, CANDIDATES, LANGS, TOOL1_TOP_K
+from .config import BASE, CANDIDATES, LANGS, LANG_RRF_WEIGHTS, SOURCE_PRIORITY_WEIGHTS, TOOL1_TOP_K
 from .common import free_gpu, log, trim
 from .assets import Assets
 from .embedding import Embedder, corpus_vectors
@@ -29,8 +29,9 @@ class Retriever:
     top_k. Mô hình nhúng của nhóm nạp khi cần, giữ tối đa `keep` mô hình."""
 
     def __init__(self, assets: Assets, device: str, top_k: int = TOOL1_TOP_K, keep: int = 1, use_ft: bool = True,
-                 embedder=None):
+                 embedder=None, use_v2_scoring: bool = True):
         self.assets, self.device, self.top_k, self.keep, self.use_ft = assets, device, top_k, keep, use_ft
+        self.use_v2_scoring = use_v2_scoring
         # hàm tạo mô hình nhúng (path, device); mặc định là Embedder của bge-m3
         self.make_embedder = embedder or Embedder
         self.groups = list(assets.groups)  # chỉ các nhóm đã tải trong lần chạy này
@@ -96,11 +97,20 @@ class Retriever:
             idx = self._group(g)
             langs = [lang for lang in by_lang if lang in idx["langs"]]
             vecs = self._embedder(idx["model"]).embed([by_lang[lang] for lang in langs])
-            lists = []
+            lists, weights = [], []
             for lang, v in zip(langs, vecs):
+                w = LANG_RRF_WEIGHTS.get(lang, 1.0) if self.use_v2_scoring else 1.0
                 lists.append(self._dense(g, lang, v, CANDIDATES))
+                weights.append(w)
                 lists.append(idx["langs"][lang]["bm25"].search(by_lang[lang], CANDIDATES))
-            per_group.append((g, rrf(lists)))
+                weights.append(w)
+            if self.use_v2_scoring:
+                seen_ids = {cid for lst in lists for cid in lst}
+                boosts = {cid: SOURCE_PRIORITY_WEIGHTS.get(idx["docs"][cid]["source"], 1.0)
+                          for cid in seen_ids if cid in idx["docs"]}
+                per_group.append((g, rrf(lists, weights=weights, source_boosts=boosts)))
+            else:
+                per_group.append((g, rrf(lists)))
         picked, seen = [], set()
         for i in range(max((len(f) for _, f in per_group), default=0)):
             for g, fused in per_group:
