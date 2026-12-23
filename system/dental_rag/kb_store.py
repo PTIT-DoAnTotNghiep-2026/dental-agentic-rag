@@ -95,10 +95,23 @@ def sync_group(conn, group: str, model: str, docs: list[dict], vectors: np.ndarr
         if changed:
             conn.execute("UPDATE qa_entries e SET status = 'stale' FROM qa_entry_chunks c "
                          "WHERE c.chunk_id = ANY(%s) AND c.entry_id = e.id AND e.status = 'active'", (changed,))
-        old = [r[0] for r in conn.execute("DELETE FROM kb_group_chunks WHERE topic = %s RETURNING chunk_id",
-                                          (group,)).fetchall()]
-        conn.execute("INSERT INTO kb_group_chunks (topic, chunk_id, position) SELECT %s, chunk_id, position "
-                     "FROM _kb_in", (group,))
+        # Chỉ xóa liên kết của đoạn curated; giữ nguyên các đoạn api_ingested đã được admin duyệt
+        old = [r[0] for r in conn.execute(
+            "DELETE FROM kb_group_chunks g USING dental_clinic_knowledge k "
+            "WHERE g.chunk_id = k.chunk_id AND g.topic = %s AND k.origin = 'curated' RETURNING g.chunk_id",
+            (group,)).fetchall()]
+        conn.execute(
+            "INSERT INTO kb_group_chunks (topic, chunk_id, position) SELECT %s, chunk_id, position FROM _kb_in "
+            "ON CONFLICT (topic, chunk_id) DO UPDATE SET position = EXCLUDED.position", (group,))
+        # Đặt lại vị trí các đoạn api_ingested còn giữ sau đoạn curated để không trùng position
+        conn.execute("""
+            WITH extras AS (
+                SELECT g.chunk_id, row_number() OVER (ORDER BY g.position, g.chunk_id) - 1 AS idx
+                FROM kb_group_chunks g JOIN dental_clinic_knowledge k ON k.chunk_id = g.chunk_id
+                WHERE g.topic = %s AND k.origin = 'api_ingested'
+            )
+            UPDATE kb_group_chunks g SET position = %s + extras.idx
+            FROM extras WHERE g.topic = %s AND g.chunk_id = extras.chunk_id""", (group, len(docs), group))
         # topics = các nhóm chứa đoạn; tính lại cho đoạn vừa nạp và đoạn vừa bị bỏ khỏi nhóm
         conn.execute("""
             UPDATE dental_clinic_knowledge AS k
@@ -157,7 +170,11 @@ def backfill_missing_embeddings(conn, embedder_factory: Callable[[str], object])
         return {"embedded": 0, "topics": []}
 
     by_model: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
-    for cid, model, topic, text in rows:
+    for row in rows:
+        if isinstance(row, dict):
+            cid, model, topic, text = row["chunk_id"], row["model"], row["topic"], row["embed_text"]
+        else:
+            cid, model, topic, text = row
         by_model[model].append((cid, topic, text))
 
     embedded_pairs: set[tuple[str, str]] = set()

@@ -13,13 +13,12 @@ Bản cuối cùng (sau post_check) luôn thay thế khi pipeline xong.
 
 import re
 
-from dental_rag.config import CITATION_GROUP, DOSE_VERB, FOREIGN_SCRIPT, PERSONAL_DOSE
+from dental_rag.config import CITATION_GROUP, DOSE_VERB, FOREIGN_SCRIPT, PERSONAL_DOSE, SENTENCE_END
 
-SENTENCE_END = re.compile(r"(?<=[.!?\n])")
-# Bao phủ cả 4 nhánh PERSONAL_DOSE: đại từ, lời khuyên/tần suất, động từ dùng thuốc đầu câu, và "liều"
+# Bao phủ cả 4 nhánh PERSONAL_DOSE: đại từ, lời khuyên/tần suất, động từ dùng thuốc đầu câu (kể cả gạch đầu dòng), và "liều"
 DOSE_HOLD_TRIGGER = re.compile(
     r"\b(?:bạn|em|anh|chị|nên|hãy|cần|có thể|mỗi ngày|mỗi lần|hằng ngày|hàng ngày|liều)\b"
-    r"|^\s*" + DOSE_VERB,
+    r"|^\s*(?:[-*•–]\s*)?" + DOSE_VERB,
     re.I,
 )
 OPEN_BRACKET_TAIL = re.compile(r"\s*\[[^\]]*$")

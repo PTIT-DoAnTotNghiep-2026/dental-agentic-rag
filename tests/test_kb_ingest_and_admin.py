@@ -221,3 +221,102 @@ def test_backfill_missing_embeddings_encodes_and_links_group_chunks():
     assert res == {"embedded": 1, "topics": ["sau-rang"]}
     assert conn.upserted_emb == [("api-1#abcd1234", "bge-m3-ft-sau-rang")]
     assert conn.linked_group == [("sau-rang", "api-1#abcd1234")]
+
+
+def test_backfill_missing_embeddings_handles_dict_row_connections():
+    import numpy as np
+
+    class _Tx:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    class _DictRowConn:
+        def __init__(self):
+            self.upserted_emb = []
+            self.linked_group = []
+
+        def transaction(self):
+            return _Tx()
+
+        def execute(self, sql, params=None):
+            if "FROM v_chunks_missing_embedding" in sql:
+                return _FakeResult([{
+                    "chunk_id": "api-dict#11223344",
+                    "model": "bge-m3-ft-viem-loi",
+                    "topic": "viem-loi",
+                    "embed_text": "Dict row chunk text",
+                }])
+            if "INSERT INTO chunk_embeddings" in sql:
+                self.upserted_emb.append((params[0], params[1]))
+                return _FakeResult(rowcount=1)
+            if "INSERT INTO kb_group_chunks" in sql:
+                self.linked_group.append((params[0], params[1]))
+                return _FakeResult(rowcount=1)
+            return _FakeResult([])
+
+    seen_models = []
+
+    class _Emb:
+        def embed(self, texts):
+            return np.ones((len(texts), 4), dtype=np.float32)
+
+    conn = _DictRowConn()
+    res = backfill_missing_embeddings(conn, lambda model: (seen_models.append(model), _Emb())[1])
+    assert seen_models == ["bge-m3-ft-viem-loi"]
+    assert res == {"embedded": 1, "topics": ["viem-loi"]}
+    assert conn.upserted_emb == [("api-dict#11223344", "bge-m3-ft-viem-loi")]
+    assert conn.linked_group == [("viem-loi", "api-dict#11223344")]
+
+
+def test_admin_kb_review_and_reembed_serialize_on_pipeline_worker(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from web_app.backend.api import admin as admin_api
+    from web_app.backend.core import auth as auth_core, jobs
+
+    app = FastAPI()
+    app.include_router(admin_api.router)
+    monkeypatch.setattr(auth_core.repository, "session_user", lambda tok: {"id": 1, "username": "admin", "role": "admin"})
+    client = TestClient(app)
+    client.cookies.set("session", "tok-admin")
+
+    worker_calls = []
+
+    def fake_run_on_worker(fn, *args, **kwargs):
+        worker_calls.append(fn.__name__)
+        return fn(*args, **kwargs)
+
+    monkeypatch.setattr(jobs, "run_on_worker", fake_run_on_worker)
+    monkeypatch.setattr(admin_api.repository, "admin_kb_review",
+                        lambda cid, act, topics, retriever=None: {"chunk_id": cid, "status": "active", "topics": topics, "embedded": True})
+
+    class _FakeRetriever:
+        def __init__(self):
+            self.used_models = []
+
+        def _embedder(self, model):
+            self.used_models.append(model)
+            return object()
+
+    fake_ret = _FakeRetriever()
+    monkeypatch.setattr(admin_api.pipeline_manager, "retriever", fake_ret)
+    monkeypatch.setattr(admin_api.pipeline_manager, "assets", object())
+    monkeypatch.setattr(admin_api.repository, "admin_kb_reembed",
+                        lambda ret, factory: (factory("bge-m3-ft-sau-rang"), {"embedded": 1, "topics": ["sau-rang"]})[1])
+
+    r1 = client.post("/api/admin/kb/review", json={"chunk_id": "a#1", "action": "approve", "topics": ["sau-rang"]})
+    r2 = client.post("/api/admin/kb/reembed")
+    assert r1.status_code == 200 and r2.status_code == 200
+    assert len(worker_calls) == 2
+    assert fake_ret.used_models == ["bge-m3-ft-sau-rang"]
+
+
+def test_sync_group_preserves_approved_api_ingested_chunks():
+    import inspect
+    from dental_rag import kb_store
+
+    src = inspect.getsource(kb_store.sync_group)
+    # Không xóa hàng loạt api_ingested khỏi kb_group_chunks khi đồng bộ lại kho curated
+    assert "origin = 'curated'" in src and "DELETE FROM kb_group_chunks" in src
+    assert "DELETE FROM kb_group_chunks WHERE topic = %s RETURNING chunk_id" not in src
+

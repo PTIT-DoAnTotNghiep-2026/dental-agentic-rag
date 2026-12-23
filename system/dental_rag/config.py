@@ -122,15 +122,17 @@ DOSE_VERB = r"\b(?:uống|ngậm|dùng|bôi|xịt|tiêm|nhỏ)\b"
 # Không bắt thông số thuốc mô tả chung lấy từ Tool 2: liều thông thường hay liều tối đa trên nhãn, cảnh báo
 # "dùng quá 4.000 mg", ca quá liều ("trẻ uống khoảng 120 mg/kg"). Theo thiết kế, đó là thông tin được phép nêu.
 PERSONAL_DOSE = re.compile(
-    r"\b(bạn|em|anh|chị)\b[^.\n]{0,25}\b(uống|ngậm|dùng|bôi|xịt)\b[^.\n]{0,15}\d+\s*(viên|mg|ml|lần|gói|giọt)"
+    r"\b(bạn|em|anh|chị)\b[^.\n]{0,25}\b(uống|ngậm|dùng|bôi|xịt)\b[^.\n]{0,15}\d+(?:[.,]\d+)?\s*(viên|mg|ml|lần|gói|giọt)"
     r"|\b(?:nên|hãy|cần|có thể|mỗi ngày|mỗi lần|hằng ngày|hàng ngày)\b[^.\n]{0,15}?" + DOSE_VERB + r"[^.\n]{0,30}?"
     + DOSE_AMOUNT +
-    r"|(?:^|[.!?\n])\s*" + DOSE_VERB + r"[^.\n]{0,30}?" + DOSE_AMOUNT +
+    r"|(?:^|[.!?\n])\s*(?:[-*•–]\s*)?" + DOSE_VERB + r"[^.\n]{0,30}?" + DOSE_AMOUNT +
     r"|\bliều\b[^.\n]{0,15}?\bcho\s+(?:bạn|em|anh|chị|bé|con|cháu|trẻ)\b[^.\n]{0,30}?" + DOSE_AMOUNT,
     re.I)
+# Ranh giới câu an toàn với số thập phân (vd. "0.5 ml", "1.5 viên") kể cả khi đang stream từng mẩu ký tự
+SENTENCE_END = re.compile(r"(?<=\.)(?=[ \t\r\n])|(?<=\.)(?<!\d\.)(?!\d)|(?<=[!?\n])")
 THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
-# Ký tự CJK / kana / hangul lọt ra từ LLM đa ngôn ngữ (đã ghi nhận ở thực nghiệm với Qwen3.5)
-FOREIGN_SCRIPT = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]+")
+# Ký tự CJK / kana / hangul và dấu câu toàn độ rộng CJK lọt ra từ LLM đa ngôn ngữ (Qwen3.5)
+FOREIGN_SCRIPT = re.compile(r"[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af\uff01-\uff60]+")
 
 # Ánh xạ biệt dược / tên thuốc phổ biến tại Việt Nam -> hoạt chất quốc tế (INN) dùng chung cho Tool 2 và guard QAStore
 VN_DRUG_ALIASES = {

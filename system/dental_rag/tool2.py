@@ -146,17 +146,20 @@ _VN_ALIAS_PATTERNS = tuple((re.compile(rf"(?<![a-z0-9]){re.escape(k)}(?![a-z0-9]
 
 
 def normalize_drug_query(query: str) -> str:
-    """Ánh xạ biệt dược / tên thuốc phổ biến tại Việt Nam sang tên hoạt chất quốc tế (INN) trước khi tra RxNorm."""
+    """Thay thế biệt dược / tên thuốc phổ biến tại Việt Nam bằng tên hoạt chất quốc tế (INN) trước khi tra RxNorm
+    và trước khi tìm bài báo (tránh giữ tên biệt dược hiếm làm hỏng truy vấn AND của PubMed/Europe PMC)."""
     if not query:
         return ""
     folded = fold(query)
-    added: list[str] = []
-    for rx, inn in _VN_ALIAS_PATTERNS:
-        if rx.search(folded) and inn not in added and inn not in folded:
-            added.append(inn)
-    if not added:
+    if not any(rx.search(folded) for rx, _ in _VN_ALIAS_PATTERNS):
         return query
-    return f"{query} {' '.join(added)}".strip()
+    out = query
+    for rx, inn in _VN_ALIAS_PATTERNS:
+        if rx.search(out):
+            out = rx.sub(inn, out)
+        elif rx.search(fold(out)) and inn not in fold(out):
+            out = f"{out} {inn}"
+    return re.sub(r"\s+", " ", out).strip()
 
 
 def _extract_vn_inns(text: str | None) -> list[str]:

@@ -8,7 +8,7 @@ import time
 from .config import (
     ANSWER_RULES, CITATION_GROUP, DEFAULT_DISCLAIMER, DEFAULT_VISIT, DISCLAIMER, DISEASE_GROUPS,
     emergency_rule, FINAL_K, FOREIGN_SCRIPT, MAX_RETRY, PERSONAL_DOSE, SAFETY, SAFE_REPLIES,
-    SCOPE, TOOLS, VERDICTS, VISIT,
+    SCOPE, SENTENCE_END, TOOLS, VERDICTS, VISIT,
 )
 from .common import passages_input, trim
 from .llm import Orchestrator, parse_json
@@ -46,7 +46,10 @@ def post_check(answer: str, used: list[dict], question: str) -> tuple[str, list[
         answer = re.sub(r"[ \t]+([.,;:!?])", r"\1", answer).strip()
         notes.append("removed_foreign_script")
     if PERSONAL_DOSE.search(answer):
-        answer = " ".join(s for s in re.split(r"(?<=[.!?\n])\s*", answer) if not PERSONAL_DOSE.search(s)).strip()
+        kept = "".join(s for s in SENTENCE_END.split(answer) if not PERSONAL_DOSE.search(s))
+        kept = re.sub(r"[ \t]{2,}", " ", kept)
+        kept = re.sub(r"\n[ \t]+", "\n", kept)
+        answer = re.sub(r"\n{3,}", "\n\n", kept).strip()
         notes.append("removed_personal_dose")
     if DISCLAIMER not in answer:
         answer += "\n\n" + DEFAULT_DISCLAIMER

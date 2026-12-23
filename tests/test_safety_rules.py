@@ -118,6 +118,24 @@ def test_foreign_script_detected_in_answer_rules_and_stripped_by_post_check():
     assert answer_rules(cleaned, SOURCE)["no_foreign_script"] is True
 
 
+def test_post_check_removes_decimal_and_bulleted_dose_and_preserves_paragraphs():
+    raw = "Ibuprofen giúp giảm đau.\n\nNên uống 0.5 ml amoxicillin.\n- Nhỏ 2 giọt vào chỗ đau." + TAIL
+    cleaned, notes = post_check(raw, [], "")
+    assert "removed_personal_dose" in notes
+    assert "0.5" not in cleaned and "0." not in cleaned and "2 giọt" not in cleaned
+    assert "Ibuprofen giúp giảm đau." in cleaned
+    assert "\n\nLưu ý:" in cleaned
+
+
+def test_foreign_script_strips_fullwidth_cjk_punctuation():
+    dirty = "Đau răng 牙菌斑， viêm lợi； 口腔。" + TAIL
+    cleaned, notes = post_check(dirty, [], "")
+    assert "removed_foreign_script" in notes
+    assert all(ch not in cleaned for ch in ("牙", "，", "；", "。"))
+    assert "\n\nLưu ý:" in cleaned
+
+
+
 def test_qa_store_drug_guards_cover_vn_brands_and_v2_attr_version():
     from dental_rag import qa_store
 

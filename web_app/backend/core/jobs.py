@@ -221,5 +221,10 @@ def submit(pipeline, question: str, conversation_id: str, mock: bool, history: l
     return events
 
 
+def run_on_worker(fn, *args, **kwargs):
+    """Chạy đồng bộ một tác vụ chạm GPU / retriever trên đúng luồng `pipeline_worker` để tránh tranh chấp VRAM & cache."""
+    return _executor.submit(fn, *args, **kwargs).result()
+
+
 def sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False, default=str)}\n\n"

@@ -40,6 +40,10 @@ def test_normalize_drug_query_maps_vn_brands_and_multiword_aliases():
     assert "lidocaine" in normalize_drug_query("Bôi gel Kamistad trị nhiệt miệng")
     assert "diclofenac" in normalize_drug_query("Cataflam contraindications")
     assert "hexetidine" in normalize_drug_query("Givalex mouthwash warnings")
+    # Thay thế biệt dược hiếm bằng tên hoạt chất quốc tế để không làm hỏng truy vấn AND trên PubMed/Europe PMC
+    norm_klam = normalize_drug_query("Klamentin 875mg pregnancy warning")
+    assert "klamentin" not in Tool2.search_terms(norm_klam)
+    assert "amoxicillin" in Tool2.search_terms(norm_klam)
     # không làm hỏng câu không có biệt dược VN
     assert normalize_drug_query("fluoride varnish efficacy") == "fluoride varnish efficacy"
 

@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from dental_rag.config import DISEASE_GROUPS
 
+from ..core import jobs
 from ..core.auth import require_admin
 from ..core.jobs import is_pending
 from ..core.pipeline_manager import pipeline_manager
-from ..core.settings import settings
 from ..db import repository
 from ..schemas.chat import KbReviewRequest, QaEntryStatusRequest, QaLogFeedbackRequest
 
@@ -59,7 +59,8 @@ def kb_review(req: KbReviewRequest):
             raise HTTPException(422, f"Nhóm bệnh không hợp lệ: {', '.join(invalid)}")
         topics = list(dict.fromkeys(req.topics))
     try:
-        return repository.admin_kb_review(req.chunk_id, req.action, topics, retriever=pipeline_manager.retriever)
+        return jobs.run_on_worker(repository.admin_kb_review, req.chunk_id, req.action, topics,
+                                  retriever=pipeline_manager.retriever)
     except KeyError:
         raise HTTPException(404, "Không tìm thấy đoạn tri thức")
     except ValueError as e:
@@ -72,12 +73,9 @@ def kb_review(req: KbReviewRequest):
 def kb_reembed():
     if pipeline_manager.retriever is None or pipeline_manager.assets is None:
         raise HTTPException(503, "Chế độ mô phỏng không có mô hình nhúng thật để tạo vector")
-    from dental_rag.embedding import Embedder
-    assets = pipeline_manager.assets
-    return repository.admin_kb_reembed(
-        pipeline_manager.retriever,
-        lambda model: Embedder(assets.embed_path(model), settings.E2E_EMBED_DEVICE),
-    )
+    # Dùng chính LRU _embedder của retriever và chạy trên pipeline_worker để không nạp song song 2 BGE-M3 gây OOM GPU
+    retriever = pipeline_manager.retriever
+    return jobs.run_on_worker(repository.admin_kb_reembed, retriever, retriever._embedder)
 
 
 # ---------------------------------------------------------------- giám sát & hiệu chỉnh QA Cache

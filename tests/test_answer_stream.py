@@ -51,6 +51,9 @@ def test_never_shows_non_pronoun_personal_dose_variants():
         ("Đau răng kéo dài. Nhỏ 2 giọt vào chỗ đau. Cần gặp nha sĩ.", "2 giọt"),
         ("Trẻ bị đau răng. Liều cho trẻ là 5 ml. Nên đưa bé đi khám.", "5 ml"),
         ("Viêm lợi nhẹ. Mỗi ngày uống 2 viên ibuprofen. Hãy khám răng.", "ibuprofen"),
+        ("Đau răng. Nên uống 0.5 ml amoxicillin. Hãy đi khám.", "0.5"),
+        ("Đau răng. Nên uống 1.5 viên ibuprofen. Hãy đi khám.", "1.5"),
+        ("Đau răng.\n- Nhỏ 2 giọt vào chỗ đau.\nHãy đi khám.", "2 giọt"),
     ]
     for raw, forbidden in cases:
         final, states = shown(tokens(raw, size=3))
