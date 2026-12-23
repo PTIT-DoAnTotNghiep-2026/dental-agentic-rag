@@ -34,6 +34,7 @@ system/
     search.py       BM25, tìm vector chính xác, Reciprocal Rank Fusion (hỗ trợ trọng số ngôn ngữ & uy tín nguồn)
     retriever.py    Tool 1: tìm kiếm lai theo nhóm bệnh và ngôn ngữ, kho trên bộ nhớ (`use_v2_scoring=True`, có thể tắt về v1)
     pg_retriever.py Tool 1 trên PostgreSQL + pgvector (chỉ lấy `status = 'active'`, hỗ trợ `invalidate_group()`); cùng kết quả với retriever.py
+    kb_quality.py   Lớp 3: phân tầng nguồn (Tier 1–4 cho 12 nguồn) & lọc mẹo dân gian DIY chưa kiểm chứng ở Tier 1 (giữ nguyên Tier 2–4 và câu cảnh báo)
     kb_store.py     đồng bộ kho curated vào PostgreSQL (giữ nguyên `api_ingested`), `activate_chunk`, `retire_chunk`, `backfill_missing_embeddings`
     kb_ingest.py    nạp tự động đoạn Tool 2 đã qua CHECK (`sufficient`) vào `dental_clinic_knowledge` ở trạng thái `quarantined`
     tool2.py        Tool 2: ánh xạ biệt dược VN -> INN, openFDA, DailyMed, MedlinePlus, PubMed, Europe PMC, StatPearls, cắt cửa sổ đoạn theo câu hỏi

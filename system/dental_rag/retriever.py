@@ -3,10 +3,11 @@
 import time
 from collections import OrderedDict
 
-from .config import BASE, CANDIDATES, LANGS, LANG_RRF_WEIGHTS, SOURCE_PRIORITY_WEIGHTS, TOOL1_TOP_K
+from .config import BASE, CANDIDATES, LANGS, LANG_RRF_WEIGHTS, TOOL1_TOP_K
 from .common import free_gpu, log, trim
 from .assets import Assets
 from .embedding import Embedder, corpus_vectors
+from .kb_quality import is_unverified_diy_remedy, source_priority_weight
 from .search import Bm25, dense_search, rrf
 
 
@@ -106,7 +107,7 @@ class Retriever:
                 weights.append(w)
             if self.use_v2_scoring:
                 seen_ids = {cid for lst in lists for cid in lst}
-                boosts = {cid: SOURCE_PRIORITY_WEIGHTS.get(idx["docs"][cid]["source"], 1.0)
+                boosts = {cid: source_priority_weight(idx["docs"][cid]["source"])
                           for cid in seen_ids if cid in idx["docs"]}
                 per_group.append((g, rrf(lists, weights=weights, source_boosts=boosts)))
             else:
@@ -115,8 +116,12 @@ class Retriever:
         for i in range(max((len(f) for _, f in per_group), default=0)):
             for g, fused in per_group:
                 if i < len(fused) and fused[i][0] not in seen and len(picked) < top_k:
-                    seen.add(fused[i][0])
-                    d = self._groups[g]["docs"][fused[i][0]]
+                    cid = fused[i][0]
+                    d = self._groups[g]["docs"][cid]
+                    if self.use_v2_scoring and is_unverified_diy_remedy(d["text"], d["source"]):
+                        seen.add(cid)
+                        continue
+                    seen.add(cid)
                     picked.append({"id": d["id"], "tool": "tool1", "group": g, "lang": d["lang"], "src": d["source"],
                                    "title": d["title"], "url": d["url"], "text": trim(d["text"])})
             if len(picked) >= top_k:

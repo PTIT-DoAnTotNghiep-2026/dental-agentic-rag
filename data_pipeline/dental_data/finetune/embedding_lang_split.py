@@ -173,19 +173,44 @@ def build_group(group: str, src_dir: Path, chunk_dir: Path, teacher: dict[str, d
     stats["paired"] = len(rows)
     stats["paired_by_lang"] = {lang: sum(r["lang"] == lang for r in rows) for lang in QUERY_FIELD}
 
-    rows, stats["exact_dup_merged"], stats["near_dup_dropped"] = dedupe(rows, near_dup)
-
+    # Chia theo doc_id TRƯỚC khi gộp câu trùng để KHÔNG bao giờ gộp pos_ids xuyên qua các tập train/dev/test
+    # (sửa lỗi rò rỉ 22/1.671 câu test trước đây do dedupe() chạy trước khi tách doc_id).
     order = {s: i for i, s in enumerate(SPLITS)}
-    splits = {s: [] for s in SPLITS}
+    raw_splits = {s: [] for s in SPLITS}
     stats["mixed_split"] = stats["out_of_kb_dropped"] = 0
     for r in rows:
-        sides = {split_of(by_id[p]["doc_id"]) for p in r["pos_ids"]}
-        side = max(sides, key=order.get)
-        stats["mixed_split"] += len(sides) > 1
+        pos_by_side: dict[str, list[str]] = {}
+        for p in r["pos_ids"]:
+            pos_by_side.setdefault(split_of(by_id[p]["doc_id"]), []).append(p)
+        side = max(pos_by_side, key=order.get)
+        if len(pos_by_side) > 1:
+            stats["mixed_split"] += 1
+        # Chỉ giữ pos_ids thuộc đúng tập `side` -> 0% chồng lấn doc_id giữa train / dev / test
+        r = r | {"pos_ids": pos_by_side[side]}
         if r["scope"] == "dental_out_of_kb" and (out_of_kb == "none" or (out_of_kb == "train" and side != "train")):
             stats["out_of_kb_dropped"] += 1
             continue
-        splits[side].append(r)
+        raw_splits[side].append(r)
+
+    # Khử trùng nội bộ trong từng tập, sau đó loại câu trùng văn bản xuyên tập theo ưu tiên test > dev > train
+    stats["exact_dup_merged"] = 0
+    stats["near_dup_dropped"] = 0
+    stats["cross_split_dup_dropped"] = 0
+    splits = {s: [] for s in SPLITS}
+    seen_cross: set[tuple[str, str]] = set()
+    for s in ("test", "dev", "train"):
+        deduped, n_exact, n_near = dedupe(raw_splits[s], near_dup)
+        stats["exact_dup_merged"] += n_exact
+        stats["near_dup_dropped"] += n_near
+        kept = []
+        for r in deduped:
+            key = (r["lang"], normalize(r["query"]))
+            if key in seen_cross:
+                stats["cross_split_dup_dropped"] += 1
+                continue
+            seen_cross.add(key)
+            kept.append(r)
+        splits[s] = kept
 
     gdir = Path(out_dir) / group
     for s, items in splits.items():

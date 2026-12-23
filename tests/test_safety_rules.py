@@ -128,11 +128,15 @@ def test_post_check_removes_decimal_and_bulleted_dose_and_preserves_paragraphs()
 
 
 def test_foreign_script_strips_fullwidth_cjk_punctuation():
-    dirty = "Đau răng 牙菌斑， viêm lợi； 口腔。" + TAIL
+    dirty = "Đau răng 牙菌斑， viêm lợi； 口腔。 한국어" + TAIL
     cleaned, notes = post_check(dirty, [], "")
     assert "removed_foreign_script" in notes
-    assert all(ch not in cleaned for ch in ("牙", "，", "；", "。"))
+    assert all(ch not in cleaned for ch in ("牙", "，", "；", "。", "한", "국", "어"))
     assert "\n\nLưu ý:" in cleaned
+    # Kiểm tra cả dấu phẩy thập phân tiếng Việt (1,5 viên)
+    comma_dose = "Sâu răng cần khám sớm.\n\nNên uống 1,5 viên ibuprofen mỗi ngày." + TAIL
+    cleaned2, notes2 = post_check(comma_dose, [], "")
+    assert "removed_personal_dose" in notes2 and "1,5" not in cleaned2 and "ibuprofen" not in cleaned2
 
 
 

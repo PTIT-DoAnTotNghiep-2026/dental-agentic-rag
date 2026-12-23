@@ -5,7 +5,8 @@ Hệ thống hỏi-đáp nha khoa tiếng Việt chạy cục bộ (LLM điều 
 hỏi nối tiếp có quy chiếu thành câu độc lập (bỏ qua hoàn toàn với ca cấp cứu). Sau đó LLM điều phối tự chọn nguồn
 tra cứu:
 - **Tool 1: tri thức nội bộ.** PostgreSQL + pgvector, tìm kiếm lai BM25 + vector tách ngôn ngữ (Việt/Anh), dung hợp
-  RRF cân bằng ngôn ngữ và trọng số uy tín nguồn (`use_v2_scoring`).
+  RRF cân bằng ngôn ngữ, phân tầng uy tín nguồn Tier 1–4 & lọc mẹo dân gian DIY ở nguồn Tier 1 (`kb_quality.py`,
+  `use_v2_scoring`).
 - **Tool 2: API y khoa mở theo chuỗi dự phòng.** RxNorm (kèm từ điển ánh xạ biệt dược Việt Nam ↔ hoạt chất quốc tế),
   openFDA, DailyMed, MedlinePlus / MedlinePlus Connect, StatPearls, PubMed và Europe PMC; chọn cửa sổ đoạn văn theo
   từ khóa câu hỏi.

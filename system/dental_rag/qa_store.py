@@ -30,7 +30,7 @@ from typing import Callable, Iterable
 
 import numpy as np
 
-from .config import VN_DRUG_TERMS, fold
+from .config import VN_DRUG_TERMS, _fold_aligned, fold
 
 # ---------------------------------------------------------------- thuộc tính câu hỏi
 
@@ -94,23 +94,28 @@ def numeric_guards(question: str) -> set[str]:
     return out
 
 
+# Các từ khóa canh gác có dấu: dùng kỹ thuật so khớp giữ dấu / chỉ nhận bản không dấu khi chính đoạn khớp trong câu
+# gốc không có dấu (tương tự config.emergency_rule). Nhờ vậy:
+# - tránh lỗi biên chuỗi con ("răng không" != "răng khôn", "răng sữa" != "răng sứ", "đạp xe" != "áp xe");
+# - tránh bẫy bỏ dấu tiếng Việt ("bên trong răng" != "trồng răng", "răng bị bể" != "bé", "sót chân răng" != "sốt",
+#   "còn tôi" != "con tôi", "răng mọc trễ" != "trẻ"), trong khi vẫn bắt đúng cả câu gõ không dấu!
 GUARD_TERMS = {
-    "mang-thai": r"mang thai|co thai|co bau|ba bau|dang bau|\bbau\b|thai ky|thai phu",
-    "cho-con-bu": r"cho con bu|dang cho bu|cho be bu",
-    "tre-em": r"tre em|tre nho|em be|\bbe\b|\btre\b|con (toi|em|minh)|rang sua|nhi khoa",
-    "nguoi-cao-tuoi": r"nguoi gia|cao tuoi|nguoi lon tuoi|ong ba",
-    "tieu-duong": r"tieu duong|dai thao duong",
-    "tim-mach": r"benh tim|tim mach|huyet ap|van tim|stent",
-    "chong-dong": r"chong dong|warfarin|aspirin|clopidogrel",
-    "di-ung": r"di ung",
-    "nieng-rang": r"nieng|mac cai|chinh nha|invisalign",
-    "implant": r"implant|cay ghep|trong rang",
-    "phuc-hinh": r"rang su|boc rang|cau rang|ham gia",
-    "rang-khon": r"rang khon|rang so 8",
-    "hut-thuoc": r"hut thuoc|thuoc la",
-    "sau-thu-thuat": r"\bsau (khi )?(nho|phau thuat|tieu phau|cay ghep|lay cao)|nho rang",
-    "thuoc-chung": r"\bthuoc\b|khang sinh|giam dau|vien uong|thuoc te",
-    "trieu-chung-nang": r"\bsot\b|\bsung\b|\bmu\b|chay mau|ap xe|chay dich|dau (nhieu|du doi|khong chiu)|lan (xuong|len)",
+    "mang-thai": r"\b(?:mang thai|có thai|có bầu|bà bầu|đang bầu|bầu|thai kỳ|thai phụ)\b",
+    "cho-con-bu": r"\b(?:cho con bú|đang cho bú|cho bé bú)\b",
+    "tre-em": r"\b(?:trẻ em|trẻ nhỏ|em bé|bé|trẻ|con (?:tôi|em|mình)|răng sữa|nhi khoa)\b",
+    "nguoi-cao-tuoi": r"\b(?:người già|cao tuổi|người lớn tuổi|ông bà)\b",
+    "tieu-duong": r"\b(?:tiểu đường|đái tháo đường)\b",
+    "tim-mach": r"\b(?:bệnh tim|tim mạch|huyết áp|van tim|stent)\b",
+    "chong-dong": r"\b(?:chống đông|warfarin|aspirin|clopidogrel)\b",
+    "di-ung": r"\b(?:dị ứng)\b",
+    "nieng-rang": r"\b(?:niềng|mắc cài|chỉnh nha|invisalign)\b",
+    "implant": r"\b(?:implant|cấy ghép|trồng răng)\b",
+    "phuc-hinh": r"\b(?:răng sứ|bọc răng|cầu răng|hàm giả)\b",
+    "rang-khon": r"\b(?:răng khôn|răng số 8)\b",
+    "hut-thuoc": r"\b(?:hút thuốc|thuốc lá)\b",
+    "sau-thu-thuat": r"\b(?:sau (?:khi )?(?:nhổ|phẫu thuật|tiểu phẫu|cấy ghép|lấy cao)|nhổ răng)\b",
+    "thuoc-chung": r"\b(?:thuốc|kháng sinh|giảm đau|viên uống|thuốc tê)\b",
+    "trieu-chung-nang": r"\b(?:sốt|sưng|mủ|chảy máu|áp xe|chảy dịch|đau (?:nhiều|dữ dội|không chịu)|lan (?:xuống|lên))\b",
 }
 DRUGS = sorted({
     "amoxicillin", "augmentin", "metronidazole", "clindamycin", "azithromycin", "spiramycin", "ibuprofen",
@@ -119,14 +124,32 @@ DRUGS = sorted({
     "nystatin", "povidone", "benzydamine", "ciprofloxacin", "erythromycin", "panadol", "efferalgan",
     "hapacol", "nurofen", "betadine", "eludril", "listerine", *VN_DRUG_TERMS,
 }, key=lambda s: (-len(s), s))
-_GUARD_RE = {k: re.compile(v, re.I) for k, v in GUARD_TERMS.items()}
+_GUARD_RE = {k: (re.compile(v, re.I), re.compile(fold(v), re.I)) for k, v in GUARD_TERMS.items()}
 _DRUG_RE = re.compile(r"\b(" + "|".join(re.escape(d) for d in DRUGS) + r")\b", re.I)
 
 
+def _guard_matches(q_norm: str, q_low: str, q_folded_aligned: str, rx_acc: re.Pattern, rx_fold: re.Pattern) -> bool:
+    if rx_acc.search(q_norm):
+        return True
+    for m in rx_fold.finditer(q_folded_aligned):
+        if q_low[m.start():m.end()] == q_folded_aligned[m.start():m.end()]:
+            return True
+    return False
+
+
 def guard_tokens(question: str) -> list[str]:
-    t = fold(question)
-    found = {k for k, rx in _GUARD_RE.items() if rx.search(t)}
-    found |= set(_DRUG_RE.findall(t))
+    q_norm = _SPACES.sub(" ", unicodedata.normalize("NFC", question or "")).strip()
+    q_low = q_norm.lower()
+    q_aligned = _fold_aligned(q_low)
+    t = fold(q_norm)
+    found = {k for k, (rx_acc, rx_fold) in _GUARD_RE.items()
+             if _guard_matches(q_norm, q_low, q_aligned, rx_acc, rx_fold)}
+    drugs_found = set(_DRUG_RE.findall(t))
+    found |= drugs_found
+    # Khi đã nêu rõ tên thuốc cụ thể (vd. "amoxicillin"), bỏ nhãn chung "thuoc-chung" để
+    # "tác dụng phụ của thuốc amoxicillin" khớp được với "phản ứng phụ khi dùng amoxicillin"
+    if drugs_found:
+        found.discard("thuoc-chung")
     found |= numeric_guards(question)
     return sorted(found)
 
