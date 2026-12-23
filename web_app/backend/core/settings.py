@@ -40,7 +40,8 @@ class Settings:
     EMBED_KEEP: int = 1
     E2E_EMBED_DEVICE: str = os.getenv("E2E_EMBED_DEVICE", "cuda")  # cuda hoặc cpu
     FINAL_K: int = 5
-    PIPELINE_VERSION: str = "qwen3.5-4b-orchestrator+bge-m3-ft"
+    PIPELINE_VERSION: str = "qwen3.5-4b-orchestrator+bge-m3-ft-v2"
+    MAINTENANCE_INTERVAL_SECONDS: int = int(os.getenv("MAINTENANCE_INTERVAL_SECONDS", "21600"))
 
     # Cấu hình CSDL PostgreSQL và Semantic Cache pgvector
     POSTGRES_DB: str = os.getenv("POSTGRES_DB", "dental_rag")

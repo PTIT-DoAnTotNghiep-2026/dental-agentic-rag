@@ -30,9 +30,11 @@ from typing import Callable, Iterable
 
 import numpy as np
 
+from .config import VN_DRUG_TERMS, fold
+
 # ---------------------------------------------------------------- thuộc tính câu hỏi
 
-ATTR_VERSION = "attrs-v1"
+ATTR_VERSION = "attrs-v2"
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 _SPACES = re.compile(r"\s+")
 
@@ -41,13 +43,6 @@ def normalize_question(text: str) -> str:
     """NFC, chữ thường, bỏ dấu câu, gộp khoảng trắng. Giữ dấu tiếng Việt ("răng" khác "rang")."""
     text = unicodedata.normalize("NFC", text or "").lower()
     return _SPACES.sub(" ", _PUNCT.sub(" ", text)).strip()
-
-
-def fold(text: str) -> str:
-    """Bỏ dấu tiếng Việt và chữ thường hóa để regex so khớp an toàn, chống người dùng gõ không dấu."""
-    t = unicodedata.normalize("NFC", text or "").lower().replace("đ", "d")
-    t = unicodedata.normalize("NFD", t)
-    return _SPACES.sub(" ", "".join(c for c in t if unicodedata.category(c) != "Mn")).strip()
 
 
 _NW = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10, "nua": 0.5}
@@ -117,13 +112,15 @@ GUARD_TERMS = {
     "thuoc-chung": r"\bthuoc\b|khang sinh|giam dau|vien uong|thuoc te",
     "trieu-chung-nang": r"\bsot\b|\bsung\b|\bmu\b|chay mau|ap xe|chay dich|dau (nhieu|du doi|khong chiu)|lan (xuong|len)",
 }
-DRUGS = ["amoxicillin", "augmentin", "metronidazole", "clindamycin", "azithromycin", "spiramycin", "ibuprofen",
-         "paracetamol", "acetaminophen", "chlorhexidine", "fluoride", "lidocaine", "articaine", "doxycycline",
-         "tetracycline", "cephalexin", "prednisolone", "dexamethasone", "diclofenac", "naproxen", "ketorolac",
-         "nystatin", "povidone", "benzydamine", "ciprofloxacin", "erythromycin", "panadol", "efferalgan",
-         "hapacol", "nurofen", "betadine", "eludril", "listerine"]
+DRUGS = sorted({
+    "amoxicillin", "augmentin", "metronidazole", "clindamycin", "azithromycin", "spiramycin", "ibuprofen",
+    "paracetamol", "acetaminophen", "chlorhexidine", "fluoride", "lidocaine", "articaine", "doxycycline",
+    "tetracycline", "cephalexin", "prednisolone", "dexamethasone", "diclofenac", "naproxen", "ketorolac",
+    "nystatin", "povidone", "benzydamine", "ciprofloxacin", "erythromycin", "panadol", "efferalgan",
+    "hapacol", "nurofen", "betadine", "eludril", "listerine", *VN_DRUG_TERMS,
+}, key=lambda s: (-len(s), s))
 _GUARD_RE = {k: re.compile(v, re.I) for k, v in GUARD_TERMS.items()}
-_DRUG_RE = re.compile(r"\b(" + "|".join(DRUGS) + r")\b", re.I)
+_DRUG_RE = re.compile(r"\b(" + "|".join(re.escape(d) for d in DRUGS) + r")\b", re.I)
 
 
 def guard_tokens(question: str) -> list[str]:

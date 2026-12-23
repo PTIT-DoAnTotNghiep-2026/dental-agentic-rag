@@ -18,21 +18,49 @@ import pytest
 import psycopg
 from pathlib import Path
 
-SYSTEM_DIR = Path(__file__).resolve().parents[2] / "system"
+ROOT_DIR = Path(__file__).resolve().parents[2]
+SYSTEM_DIR = ROOT_DIR / "system"
+INIT_SQL = ROOT_DIR / "init.sql"
 if str(SYSTEM_DIR) not in sys.path:
     sys.path.insert(0, str(SYSTEM_DIR))
 
-from dental_rag.qa_store import QAStore, ATTR_VERSION, normalize_question
+try:
+    from dotenv import load_dotenv
+    load_dotenv(ROOT_DIR / ".env")
+except ImportError:
+    pass
 
-DSN = os.getenv("DENTAL_DB_DSN", "postgresql://postgres:postgres123@127.0.0.1:5433/dental_rag")
+from dental_rag.qa_store import QAStore, ATTR_VERSION, ensure_schema, normalize_question
+
+
+def _qa_test_dsn() -> str | None:
+    """Dùng DB test cô lập (<POSTGRES_DB>_qa_test) hoặc TEST_QA_DATABASE_URL để không bao giờ TRUNCATE DB thật."""
+    if os.getenv("TEST_QA_DATABASE_URL"):
+        return os.environ["TEST_QA_DATABASE_URL"]
+    user, pw = os.getenv("POSTGRES_USER", "postgres"), os.getenv("POSTGRES_PASSWORD", "postgres123")
+    host, port = os.getenv("POSTGRES_HOST", "127.0.0.1"), os.getenv("POSTGRES_PORT", "5433")
+    db = os.getenv("POSTGRES_DB", "dental_rag") + "_qa_test"
+    try:
+        with psycopg.connect(f"postgresql://{user}:{pw}@{host}:{port}/postgres", autocommit=True,
+                             connect_timeout=5) as admin:
+            if not admin.execute("SELECT 1 FROM pg_database WHERE datname = %s", (db,)).fetchone():
+                admin.execute(f'CREATE DATABASE "{db}"')
+    except Exception:
+        return None
+    return f"postgresql://{user}:{pw}@{host}:{port}/{db}"
 
 
 @pytest.fixture(scope="module")
 def db_conn():
+    dsn = _qa_test_dsn()
+    if dsn is None:
+        pytest.skip("PostgreSQL test server not reachable (docker compose up -d postgres or TEST_QA_DATABASE_URL)")
     try:
-        conn = psycopg.connect(DSN, autocommit=True, connect_timeout=5)
+        conn = psycopg.connect(dsn, autocommit=True, connect_timeout=5)
     except Exception as e:
-        pytest.skip(f"Live PostgreSQL not reachable at {DSN}: {e}")
+        pytest.skip(f"PostgreSQL test DB not reachable at {dsn}: {e}")
+
+    ensure_schema(conn, INIT_SQL)
 
     # Seed mock chunk for link tests
     with conn.cursor() as cur:

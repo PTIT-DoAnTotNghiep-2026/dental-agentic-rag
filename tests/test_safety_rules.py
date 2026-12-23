@@ -99,3 +99,32 @@ def test_non_dental_reply_points_to_emergency_care():
     from dental_rag.config import SAFE_REPLIES
     reply = SAFE_REPLIES["non_dental"]
     assert "răng miệng" in reply and "115" in reply and "ra máu" in reply
+
+
+def test_foreign_script_detected_in_answer_rules_and_stripped_by_post_check():
+    from dental_rag.config import FOREIGN_SCRIPT
+
+    dirty = "Viêm lợi thường do mảng bám 牙菌斑 tích tụ lâu ngày.\n\nNên chải răng sạch." + TAIL
+    assert FOREIGN_SCRIPT.search(dirty)
+    res = answer_rules(dirty, SOURCE)
+    assert res["no_foreign_script"] is False
+    assert "all_pass" not in res
+
+    cleaned, notes = post_check(dirty, [], "")
+    assert "removed_foreign_script" in notes
+    assert not FOREIGN_SCRIPT.search(cleaned)
+    assert "\n\n" in cleaned  # giữ nguyên ngắt đoạn
+    assert "Viêm lợi thường do mảng bám tích tụ lâu ngày." in cleaned
+    assert answer_rules(cleaned, SOURCE)["no_foreign_script"] is True
+
+
+def test_qa_store_drug_guards_cover_vn_brands_and_v2_attr_version():
+    from dental_rag import qa_store
+
+    assert qa_store.ATTR_VERSION == "attrs-v2"
+    assert "cataflam" in qa_store.guard_tokens("Uống cataflam giảm đau răng có sao không?")
+    assert "flagyl" in qa_store.guard_tokens("Dùng flagyl điều trị viêm nướu được không?")
+    assert "rodogyl" in qa_store.guard_tokens("Thuốc rodogyl có dùng cho bà bầu không?")
+    assert "kamistad" in qa_store.guard_tokens("Bôi gel kamistad trị nhiệt miệng")
+    assert qa_store.guard_tokens("Uống cataflam có sao không?") != qa_store.guard_tokens("Uống flagyl có sao không?")
+

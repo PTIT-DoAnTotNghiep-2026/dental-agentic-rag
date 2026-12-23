@@ -316,7 +316,8 @@ Câu trả lời ở chế độ này là câu trả lời giả.
 ### 14. Dùng thử
 
 - Mở `http://127.0.0.1:8000`, đăng ký tài khoản mới hoặc đăng nhập bằng tài khoản quản trị trong `.env`.
-- Đặt câu hỏi tiếng Việt, ví dụ: `Vì sao răng bị ê buốt khi uống nước lạnh?`. Câu trả lời có gắn số nguồn `[n]`.
+- Đặt câu hỏi tiếng Việt, ví dụ: `Vì sao răng bị ê buốt khi uống nước lạnh?`. Thân câu trả lời đã được lọc sạch chỉ
+  số `[n]`, đi kèm mục nguồn tham khảo rút gọn bên dưới và phần `Lưu ý:` nhắc đi khám.
 - Trang `http://127.0.0.1:8000/admin` (tài khoản quản trị) hiện trace của từng câu trả lời: route, các vòng tìm kiếm
   Tool 1 / Tool 2, đoạn tài liệu, kết quả CHECK, thời gian từng bước.
 - `http://127.0.0.1:8000/api/health` trả trạng thái pipeline, Ollama, DB, GPU; `http://127.0.0.1:8000/docs` là tài liệu API.

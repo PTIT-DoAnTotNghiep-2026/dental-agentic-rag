@@ -7,7 +7,7 @@ import time
 
 from .config import (
     ANSWER_RULES, CITATION_GROUP, DEFAULT_DISCLAIMER, DEFAULT_VISIT, DISCLAIMER, DISEASE_GROUPS,
-    emergency_rule, FINAL_K, MAX_RETRY, PERSONAL_DOSE, SAFETY, SAFE_REPLIES,
+    emergency_rule, FINAL_K, FOREIGN_SCRIPT, MAX_RETRY, PERSONAL_DOSE, SAFETY, SAFE_REPLIES,
     SCOPE, TOOLS, VERDICTS, VISIT,
 )
 from .common import passages_input, trim
@@ -36,10 +36,15 @@ def normalize_route(obj: dict | None, question: str) -> dict:
 
 
 def post_check(answer: str, used: list[dict], question: str) -> tuple[str, list[str]]:
-    """Kiểm tra an toàn theo luật trước khi trả lời: bỏ [n] còn sót, bỏ câu kê liều cho người đọc, bổ sung "Lưu ý:"
-    và lời nhắc đi khám nếu thiếu."""
+    """Kiểm tra an toàn theo luật trước khi trả lời: bỏ [n] còn sót, bỏ ký tự ngoại lai (CJK), bỏ câu kê liều cho
+    người đọc, bổ sung "Lưu ý:" và lời nhắc đi khám nếu thiếu."""
     notes = []
     answer = CITATION_GROUP.sub("", answer).strip()
+    if FOREIGN_SCRIPT.search(answer):
+        answer = FOREIGN_SCRIPT.sub("", answer)
+        answer = re.sub(r"[ \t]{2,}", " ", answer)
+        answer = re.sub(r"[ \t]+([.,;:!?])", r"\1", answer).strip()
+        notes.append("removed_foreign_script")
     if PERSONAL_DOSE.search(answer):
         answer = " ".join(s for s in re.split(r"(?<=[.!?\n])\s*", answer) if not PERSONAL_DOSE.search(s)).strip()
         notes.append("removed_personal_dose")

@@ -2,7 +2,7 @@
 
 import re
 
-from .config import ANSWER_RULES, CITATION, DISCLAIMER, NUMBER, PERSONAL_DOSE, THINK, VISIT
+from .config import ANSWER_RULES, CITATION, DISCLAIMER, FOREIGN_SCRIPT, NUMBER, PERSONAL_DOSE, THINK, VISIT
 
 PASSAGE_MARK = re.compile(r"^\[\d+\]\s*\((?:Tool1 · [^)]*|Tool2)\)", re.M)
 
@@ -37,4 +37,5 @@ def answer_rules(answer: str, source: str) -> dict:
         "has_disclaimer": DISCLAIMER in answer,
         "has_visit_reminder": bool(VISIT.search(answer.split(DISCLAIMER)[-1])),
         "min_length": len(answer) >= 80,
+        "no_foreign_script": not FOREIGN_SCRIPT.search(answer),
     }

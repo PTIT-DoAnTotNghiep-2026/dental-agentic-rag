@@ -43,3 +43,28 @@ def test_never_shows_personal_dose():
 def test_sentence_with_pronoun_is_released_when_safe():
     final, _ = shown(tokens("Bạn nên chải răng nhẹ nhàng. Dùng bàn chải lông mềm."))
     assert final == "Bạn nên chải răng nhẹ nhàng. Dùng bàn chải lông mềm."
+
+
+def test_never_shows_non_pronoun_personal_dose_variants():
+    cases = [
+        ("Ê buốt do mòn men. Nên uống 500mg amoxicillin 3 lần/ngày. Hãy đi khám.", "500mg"),
+        ("Đau răng kéo dài. Nhỏ 2 giọt vào chỗ đau. Cần gặp nha sĩ.", "2 giọt"),
+        ("Trẻ bị đau răng. Liều cho trẻ là 5 ml. Nên đưa bé đi khám.", "5 ml"),
+        ("Viêm lợi nhẹ. Mỗi ngày uống 2 viên ibuprofen. Hãy khám răng.", "ibuprofen"),
+    ]
+    for raw, forbidden in cases:
+        final, states = shown(tokens(raw, size=3))
+        assert all(forbidden not in s for s in states), f"leaked {forbidden!r} in {states}"
+        assert forbidden not in final
+
+
+def test_safe_advice_without_dose_still_released():
+    final, _ = shown(tokens("Nên đánh răng 2 lần/ngày. Dùng bàn chải lông mềm."))
+    assert final == "Nên đánh răng 2 lần/ngày. Dùng bàn chải lông mềm."
+
+
+def test_stream_strips_foreign_script_characters():
+    final, states = shown(tokens("Viêm lợi do mảng bám 牙菌斑 gây ra. Nên vệ sinh kỹ."))
+    assert all("牙" not in s and "菌" not in s and "斑" not in s for s in states)
+    assert "Viêm lợi do mảng bám" in final and "gây ra." in final
+

@@ -24,6 +24,27 @@ BASE = "bge-m3"  # tên mô hình nhúng gốc trong báo cáo; bản fine-tune 
 CANDIDATES = 30      # ứng viên mỗi danh sách (vector, BM25 của từng ngôn ngữ) trước khi gộp RRF trong pipeline
 EVAL_DEPTH = 100     # độ sâu danh sách khi chấm truy hồi
 RRF_K = 60           # điểm RRF = tổng 1 / (RRF_K + hạng)
+# trọng số RRF theo ngôn ngữ (bù nhẹ mất cân bằng 9:1 giữa kho EN và VI) và theo độ uy tín nguồn (v2)
+LANG_RRF_WEIGHTS = {"vi": 1.15, "en": 1.0}
+SOURCE_PRIORITY_WEIGHTS = {
+    "qd3108": 1.12,
+    "msd": 1.12,
+    "nidcr": 1.12,
+    "medlineplus": 1.12,
+    "rhm-trunguong": 1.06,
+    "rhm-tphcm": 1.06,
+    "benhvienranghammatdn": 1.06,
+    "tapchiyhoctphcm": 1.06,
+    "vinmec": 1.0,
+    "tamanh": 1.0,
+    "europepmc": 1.0,
+    "pubmed": 1.0,
+    "openfda": 1.0,
+    "dailymed": 1.0,
+    "statpearls": 1.0,
+    "medlineplus_connect": 1.0,
+    "suckhoedoisong": 0.95,
+}
 # số đoạn Tool 1 đưa thẳng vào CHECK. Dữ liệu CHECK khi fine-tune có 3 đoạn; 5 đoạn được chọn sau lượt so sánh
 # 20261115 (B0 = 3, B1 = 5): đoạn trả lời được có mặt ở CHECK tăng từ 0,670 lên 0,716 (p < 0,001), answers_2 và
 # faithful_2 không giảm có ý nghĩa
@@ -36,7 +57,7 @@ HIT_KS = (1, 3, 5, 10, 20)
 LANGS = ("vi", "en")
 EMBED_SPLITS = {"triplets_train.jsonl": "train", "queries_dev.jsonl": "dev", "queries_test.jsonl": "test"}
 PASSAGE_CHARS = 1500  # độ dài đoạn đưa vào LLM, giống kinds.trim của data_pipeline
-MAX_TOKENS = {"route": 192, "check": 384, "answer": 700}
+MAX_TOKENS = {"route": 192, "check": 384, "answer": 700, "condense": 128}
 OLLAMA_URL = "http://127.0.0.1:11434"
 # số token tối đa mô hình điều phối đọc + viết trong một lượt gọi Ollama. Lượt B1 (5 đoạn): CHECK dài nhất 3.335 token
 # gồm cả phần sinh ra; 8.192 giống lượt B1 và để dư khi CHECK nhận thêm đoạn Tool 2 hoặc đoạn của lượt truy vấn lại
@@ -80,7 +101,7 @@ CHECK_FORMAT = {
     },
     "required": ["aspects", "verdict", "retry"],
 }
-FORMATS = {"route": ROUTE_FORMAT, "check": CHECK_FORMAT, "answer": None}
+FORMATS = {"route": ROUTE_FORMAT, "check": CHECK_FORMAT, "answer": None, "condense": None}
 
 # Chép nguyên văn từ data_pipeline/dental_data/finetune/orchestrator (schema.py, sft.py); đổi ở đó thì cập nhật ở đây
 ANSWER_RULES = "Luật: chỉ dùng thông tin trong các đoạn; thông số thuốc chỉ lấy từ Tool 2; không kê liều cá nhân."
@@ -108,6 +129,52 @@ PERSONAL_DOSE = re.compile(
     r"|\bliều\b[^.\n]{0,15}?\bcho\s+(?:bạn|em|anh|chị|bé|con|cháu|trẻ)\b[^.\n]{0,30}?" + DOSE_AMOUNT,
     re.I)
 THINK = re.compile(r"<think>.*?(</think>|$)", re.S)
+# Ký tự CJK / kana / hangul lọt ra từ LLM đa ngôn ngữ (đã ghi nhận ở thực nghiệm với Qwen3.5)
+FOREIGN_SCRIPT = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]+")
+
+# Ánh xạ biệt dược / tên thuốc phổ biến tại Việt Nam -> hoạt chất quốc tế (INN) dùng chung cho Tool 2 và guard QAStore
+VN_DRUG_ALIASES = {
+    "panadol": "acetaminophen",
+    "efferalgan": "acetaminophen",
+    "hapacol": "acetaminophen",
+    "tylenol": "acetaminophen",
+    "paracetamol": "acetaminophen",
+    "nurofen": "ibuprofen",
+    "brufen": "ibuprofen",
+    "advil": "ibuprofen",
+    "gofen": "ibuprofen",
+    "cataflam": "diclofenac",
+    "voltaren": "diclofenac",
+    "mobic": "meloxicam",
+    "celebrex": "celecoxib",
+    "alphachoay": "chymotrypsin",
+    "alpha choay": "chymotrypsin",
+    "medrol": "methylprednisolone",
+    "augmentin": "amoxicillin clavulanate",
+    "klamentin": "amoxicillin clavulanate",
+    "curam": "amoxicillin clavulanate",
+    "rodogyl": "spiramycin metronidazole",
+    "dorogyne": "spiramycin metronidazole",
+    "napharogyl": "spiramycin metronidazole",
+    "flagyl": "metronidazole",
+    "dalacin": "clindamycin",
+    "klacid": "clarithromycin",
+    "zinnat": "cefuroxime",
+    "zithromax": "azithromycin",
+    "amox": "amoxicillin",
+    "kin gingival": "chlorhexidine",
+    "medoral": "chlorhexidine",
+    "corsodyl": "chlorhexidine",
+    "eludril": "chlorhexidine",
+    "peridex": "chlorhexidine",
+    "givalex": "hexetidine",
+    "kamistad": "lidocaine",
+    "listerine": "thymol menthol",
+    "betadine": "povidone iodine",
+    "oracortia": "triamcinolone",
+    "kenalog": "triamcinolone",
+}
+VN_DRUG_TERMS = tuple(sorted(set(VN_DRUG_ALIASES) | {w for v in VN_DRUG_ALIASES.values() for w in v.split()}))
 
 EMERGENCY_RULES = re.compile(
     r"khó thở|khó nuốt|không nuốt được|sưng (lan |to )?(xuống |lên )?(cổ|mắt|mí mắt|họng)|"
