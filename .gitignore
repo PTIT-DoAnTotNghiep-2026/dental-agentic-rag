@@ -20,6 +20,7 @@ __pycache__/
 data/
 data_pipeline/data/
 data_pipeline/docs/
+docs/superpowers/
 finetune/docs/
 finetune/reports/
 

@@ -3,10 +3,15 @@
 Giao diện hỏi đáp cho hệ thống Agentic RAG nha khoa. Backend FastAPI phục vụ API và giao diện React đã build sẵn
 (`frontend/dist/`) trong một tiến trình, nên khi chạy không cần Node.js.
 
-- Người dùng có tài khoản (quyền `user` hoặc `admin`). Lịch sử trò chuyện lưu trong PostgreSQL.
-- Mỗi câu hỏi được trả lời độc lập: pipeline không nhận các câu trước. Cuộc trò chuyện chỉ dùng để nhóm tin nhắn.
-- Người dùng thường chỉ nhận câu trả lời. Trace của pipeline (route, các vòng tìm kiếm, đoạn tài liệu, CHECK, thời
-  gian) được lưu kèm mỗi câu trả lời và chỉ hiện ở trang quản trị `/admin`.
+- Người dùng có tài khoản (quyền `user` hoặc `admin`). Lịch sử trò chuyện và đánh giá câu trả lời lưu trong PostgreSQL.
+- Hỗ trợ **hội thoại nhiều lượt an toàn**: khi người dùng đặt câu nối tiếp mang tính quy chiếu trong cùng cuộc trò chuyện,
+  bộ rút gọn ngữ cảnh (`dental_rag.context`) viết lại thành câu độc lập *trước* bước ROUTE (bỏ qua hoàn toàn với ca cấp
+  cứu và câu đã đầy đủ ngữ nghĩa).
+- Giao diện người dùng gắn nhãn minh bạch *"Trợ lý AI tham khảo"*, hiển thị **nguồn tham khảo rút gọn** (chỉ tên tổ
+  chức/tiêu đề/liên kết sạch, không lộ mã đoạn hay trace nội bộ) và nút đánh giá **Hữu ích / Chưa chính xác**.
+- Toàn bộ trace của pipeline (rút gọn ngữ cảnh, ROUTE, QA Store, các vòng tìm kiếm, đoạn tài liệu, CHECK, 7 luật ANSWER,
+  thời gian) cùng hai màn hình vận hành **Duyệt tri thức** (`/admin/kb`) và **QA Cache** (`/admin/cache`) chỉ dành cho
+  tài khoản `admin`.
 
 ## Cấu trúc
 
@@ -15,9 +20,9 @@ web_app/
   run_app.py              khởi chạy uvicorn
   requirements.txt        thư viện của web app
   backend/
-    main.py               kiểm tra bảng, tạo admin, nạp pipeline, phục vụ giao diện
-    api/                  auth, conversations, chat (SSE), admin, health
-    core/                 settings, auth (cookie phiên), jobs (hàng đợi pipeline), mock_pipeline, security
+    main.py               kiểm tra bảng, tạo admin, nạp pipeline, vòng lặp bảo trì định kỳ, phục vụ giao diện
+    api/                  auth, conversations (+ feedback), chat (SSE), admin (+ KB review & QA Cache), health
+    core/                 settings, auth, jobs (hàng đợi pipeline_worker), answer_stream, references, mock_pipeline, security
     db/                   kết nối và truy vấn PostgreSQL
   frontend/
     src/pages/            LoginPage, ChatPage, AdminPage
@@ -30,8 +35,9 @@ web_app/
 ## Chuẩn bị
 
 1. PostgreSQL của dự án: `docker compose up -d postgres` ở thư mục gốc. Các bảng của web app (`app_users`,
-   `app_sessions`, `chat_conversations`, `chat_messages`) nằm ở mục 6 của `init.sql`, nên database tạo mới đã có sẵn.
-   Với database có từ trước, tạo các bảng này một lần (không đụng tới dữ liệu khác):
+   `app_sessions`, `chat_conversations`, `chat_messages`, `chat_message_feedback`) nằm ở mục 6 của `init.sql`, nên
+   database tạo mới đã có sẵn. Với database có từ trước (hoặc nâng cấp lên v2), chạy lệnh sau một lần (dùng
+   `IF NOT EXISTS`, không đụng tới dữ liệu khác):
 
    ```bash
    python -m web_app.backend.db.database
@@ -79,24 +85,39 @@ chạy, không tải được mô hình), app dừng và in lý do; app không t
 | `POST /api/auth/login`, `POST /api/auth/logout` | công khai | đặt hoặc xóa cookie phiên (HttpOnly, 7 ngày) |
 | `GET /api/auth/me` | user | người dùng hiện tại |
 | `GET /api/conversations` | user | cuộc trò chuyện của chính mình |
-| `GET /api/conversations/{id}` | chủ sở hữu | tin nhắn (không có trace); `pending` khi câu trả lời còn đang chạy |
+| `GET /api/conversations/{id}` | chủ sở hữu | tin nhắn kèm `references` sạch & `feedback` (không có trace/outcome); `pending` khi đang chạy |
 | `DELETE /api/conversations/{id}` | chủ sở hữu | xóa mềm: ẩn với người dùng, vẫn hiện ở trang quản trị |
+| `PUT /api/conversations/messages/{id}/feedback` | chủ sở hữu | lưu/cập nhật đánh giá `{rating: "helpful" \| "inaccurate", comment?}` |
+| `DELETE /api/conversations/messages/{id}/feedback` | chủ sở hữu | xóa đánh giá của tin nhắn |
 | `POST /api/chat` | user | `{question, conversation_id?}`; trả SSE |
-| `GET /api/admin/conversations` | admin | mọi cuộc trò chuyện; lọc `username`, `outcome`; `limit`, `offset` |
-| `GET /api/admin/conversations/{id}` | admin | tin nhắn kèm `trace`, `outcome`, `latency_ms`, `error` |
+| `GET /api/admin/conversations` | admin | mọi cuộc trò chuyện (kèm số lượt `helpful`/`inaccurate`); lọc `username`, `outcome`; `limit`, `offset` |
+| `GET /api/admin/conversations/{id}` | admin | tin nhắn kèm `trace`, `outcome`, `latency_ms`, `error`, `feedback` |
 | `GET /api/admin/users` | admin | danh sách người dùng |
+| `GET /api/admin/kb/queue` | admin | hàng chờ duyệt tri thức (`quarantined` / `active` / `retired`, đếm `missing_embeddings`) |
+| `POST /api/admin/kb/review` | admin | `{chunk_id, action: "approve" \| "retire", topics?}`; duyệt vào kho (+ nhúng vector) hoặc ngừng dùng (trigger `stale`) |
+| `POST /api/admin/kb/reembed` | admin | nhúng bổ sung các đoạn còn thiếu trong `v_chunks_missing_embedding` (tuần tự trên `pipeline_worker`) |
+| `GET /api/admin/qa-cache/stats` | admin | thống kê `qa_entries`, `qa_lookup_log` theo quyết định và nhãn kiểm định |
+| `POST /api/admin/qa-cache/logs/{id}/feedback` | admin | gán nhãn hiệu chỉnh ngưỡng (`"correct"` / `"wrong_match"` / `null`) |
+| `POST /api/admin/qa-cache/entries/{id}/status` | admin | đánh dấu thủ công một mục QA Cache thành `"stale"` hoặc `"retired"` |
+| `POST /api/admin/qa-cache/expire` | admin | gọi `qa_store_expire()` đánh dấu `stale` các mục quá hạn TTL |
 | `GET /api/health` | công khai | trạng thái pipeline, Ollama, DB, GPU |
 
 Sự kiện SSE của `/api/chat`:
 
 - `conversation`: `{conversation_id}`, gửi đầu tiên (cuộc mới được tạo khi không truyền id).
 - `progress`: `{stage}` thuộc `queued`, `route`, `search`, `check`, `answer`. Chỉ có tên bước, không kèm dữ liệu.
-- `final`: `{message_id, content, tone}`; `tone = "warning"` với câu trả lời bị chặn vì an toàn.
+- `delta` / `reset`: `{text}` — văn bản đang sinh đã qua bộ lọc an toàn `AnswerStream` (bỏ `[n]`, bỏ ký tự CJK, giữ đệm
+  mọi nhánh câu kê liều cá nhân kể cả số thập phân và gạch đầu dòng).
+- `final`: `{message_id, content, tone, references}`; `tone = "warning"` với câu trả lời bị chặn vì an toàn;
+  `references` là danh mục nguồn tham khảo rút gọn `{label, title, url}`.
 - `error`: `{message}` (thông báo chung; chi tiết lỗi chỉ lưu cho admin).
 - `done`.
 
-Pipeline chạy trong một luồng riêng, mỗi lúc một câu hỏi, tối đa `MAX_QUEUE_SIZE` câu chờ. Khi hàng đợi đầy, API trả
-503 và không lưu gì. Khi người dùng đóng trang giữa chừng, pipeline vẫn chạy hết và lưu câu trả lời.
+Pipeline chạy trên một luồng duy nhất (`pipeline_worker`), mỗi lúc một câu hỏi, tối đa `MAX_QUEUE_SIZE` câu chờ; các
+thao tác nhúng vector của quản trị viên (`/api/admin/kb/review`, `/reembed`) cũng được tuần tự hóa qua cùng luồng này
+để tránh tranh chấp GPU 6 GB. Ngoài ra, vòng lặp bảo trì định kỳ (`MAINTENANCE_INTERVAL_SECONDS`, mặc định 6 giờ) tự
+động dọn phiên hết hạn và chạy `qa_store_expire()`. Khi người dùng đóng trang giữa chừng, pipeline vẫn chạy hết và lưu
+câu trả lời.
 
 ## Phát triển giao diện
 
