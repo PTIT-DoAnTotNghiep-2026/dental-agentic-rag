@@ -14,6 +14,9 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from .common import trim
+from .config import PASSAGE_CHARS, VN_DRUG_ALIASES, fold
+
 
 #
 # Mỗi loại câu hỏi đi theo một chuỗi nguồn; nguồn sau chỉ được gọi khi nguồn trước không đủ đoạn hoặc lỗi:
@@ -58,7 +61,7 @@ LABEL_SECTIONS = [
     (("hepatic", "renal", "kidney", "liver"), ("use_in_specific_populations", "precautions", "warnings")),
     (("warning", "precaution", "safety", "safe ", "risk"),
      ("boxed_warning", "warnings_and_cautions", "warnings", "precautions")),
-    (("monograph", "indication", "used for", "what is", "uses", "patient information", "summary", "classification",
+    (("monograph", "indication", "used for", "what is", " uses ", "patient information", "summary", "classification",
       "mechanism", "pharmacolog"), ("indications_and_usage", "description", "mechanism_of_action")),
 ]
 USES_SECTIONS = LABEL_SECTIONS[-1][1]  # câu hỏi "dùng để làm gì": thêm tóm tắt MedlinePlus Connect
@@ -138,6 +141,124 @@ EPMC_TIERS = [
 ]
 BAD_PUB_TYPES = {"preprint", "retracted publication", "retraction of publication", "letter", "editorial", "comment"}
 
+_VN_ALIAS_ITEMS = tuple(sorted(VN_DRUG_ALIASES.items(), key=lambda x: -len(x[0])))
+_VN_ALIAS_PATTERNS = tuple((re.compile(rf"(?<![a-z0-9]){re.escape(k)}(?![a-z0-9])", re.I), v) for k, v in _VN_ALIAS_ITEMS)
+
+
+def normalize_drug_query(query: str) -> str:
+    """Ánh xạ biệt dược / tên thuốc phổ biến tại Việt Nam sang tên hoạt chất quốc tế (INN) trước khi tra RxNorm."""
+    if not query:
+        return ""
+    folded = fold(query)
+    added: list[str] = []
+    for rx, inn in _VN_ALIAS_PATTERNS:
+        if rx.search(folded) and inn not in added and inn not in folded:
+            added.append(inn)
+    if not added:
+        return query
+    return f"{query} {' '.join(added)}".strip()
+
+
+def _extract_vn_inns(text: str | None) -> list[str]:
+    if not text:
+        return []
+    folded = fold(text)
+    found: list[str] = []
+    for rx, inn in _VN_ALIAS_PATTERNS:
+        if rx.search(folded) and inn not in found:
+            found.append(inn)
+    return found
+
+
+def extract_relevant_window(text: str, query_en: str, max_chars: int = PASSAGE_CHARS) -> str:
+    """Giữ dòng tiêu đề và chọn cửa sổ đoạn văn liên quan nhất tới `query_en` thay vì cắt cứng đầu văn bản."""
+    if not text or len(text) <= max_chars:
+        return text
+    title, body = "", text
+    if "\n" in text:
+        first, rest = text.split("\n", 1)
+        if len(first) <= 240 and rest.strip():
+            title, body = first.strip(), rest.strip()
+    prefix = f"{title}\n" if title else ""
+    budget = max_chars - len(prefix)
+    if budget < 120:
+        return trim(text, max_chars)
+
+    # Tách đoạn theo dòng trống / xuống dòng; đoạn quá dài tách tiếp theo câu
+    raw_paras = [p.strip() for p in re.split(r"\n+", body) if p.strip()]
+    segments: list[str] = []
+    max_seg = max(240, budget // 2)
+    for p in raw_paras:
+        if len(p) <= max_seg:
+            segments.append(p)
+        else:
+            sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", p) if s.strip()]
+            segments.extend(sents or [p])
+    if not segments:
+        return trim(text, max_chars)
+
+    norm_q = normalize_drug_query(query_en)
+    q_terms = set(Tool2.search_terms(norm_q))
+    q_low = f" {norm_q.lower()} "
+    for keys, _ in LABEL_SECTIONS:
+        for k in keys:
+            if k in q_low:
+                q_terms.update(Tool2._words(k))
+    if not q_terms:
+        return trim(text, max_chars)
+
+    def score_seg(seg: str) -> float:
+        words = Tool2._words(seg)
+        if not words:
+            return 0.0
+        wset = set(words)
+        uniq = sum(1 for t in q_terms if t in wset or any(len(t) >= 5 and w.startswith(t) for w in wset))
+        if not uniq:
+            return 0.0
+        total = sum(1 for w in words if w in q_terms)
+        return uniq * 2.0 + total * 0.25
+
+    scores = [score_seg(s) for s in segments]
+    best_i = max(range(len(scores)), key=lambda i: scores[i])
+    if scores[best_i] <= 0:
+        return trim(text, max_chars)
+
+    # Đoạn neo dài hơn ngân sách: cắt quanh vị trí khớp từ khóa đầu tiên
+    if len(segments[best_i]) > budget:
+        seg = segments[best_i]
+        low = seg.lower()
+        positions = [low.find(t) for t in q_terms if low.find(t) >= 0]
+        pos = min(positions) if positions else 0
+        start = max(0, pos - budget // 4)
+        if start > 0:
+            sp = seg.find(" ", start)
+            if 0 <= sp < start + 40:
+                start = sp + 1
+        snippet = trim(seg[start:], budget - (4 if start > 0 else 0))
+        return f"{prefix}{'... ' if start > 0 else ''}{snippet}"[:max_chars]
+
+    left = right = best_i
+    used_len = len(segments[best_i])
+    while True:
+        cand = []
+        if left > 0 and used_len + 1 + len(segments[left - 1]) <= budget:
+            cand.append((scores[left - 1], -1, left - 1))
+        if right + 1 < len(segments) and used_len + 1 + len(segments[right + 1]) <= budget:
+            cand.append((scores[right + 1], 1, right + 1))
+        if not cand:
+            break
+        cand.sort(key=lambda x: (-x[0], x[1]))
+        _, direction, nxt = cand[0]
+        if direction < 0:
+            left = nxt
+        else:
+            right = nxt
+        used_len += 1 + len(segments[nxt])
+
+    assembled = "\n".join(segments[left:right + 1])
+    out = f"{prefix}{assembled}"
+    return out if len(out) <= max_chars else trim(out, max_chars)
+
 
 class Tool2:
     """API y khoa mở theo chuỗi nguồn (TOOL2_CHAINS). Phản hồi API được cache theo URL + tham số."""
@@ -196,12 +317,13 @@ class Tool2:
             return "pubmed"
         return "label"
 
-    def fetch(self, query_en: str, scope: str | None = None, used=()) -> dict:
+    def fetch(self, query_en: str, scope: str | None = None, used=(), query_vi: str | None = None) -> dict:
         """Chạy chuỗi nguồn của loại câu hỏi đến khi đủ TOOL2_PASSAGES đoạn. `used`: các nguồn đã cho đoạn ở vòng
         trước (RETRY) thì bỏ qua; bỏ qua hết mà không được đoạn nào thì cho phép dùng lại."""
-        plan = self.plan(query_en, scope)
-        intents = self.label_sections(query_en)
-        state = {"drug": None, "rxcui": None, "resolved": False}
+        effective_q = normalize_drug_query(query_en)
+        plan = self.plan(effective_q, scope)
+        intents = self.label_sections(effective_q)
+        state = {"drug": None, "rxcui": None, "resolved": False, "query_vi": query_vi}
         result = {"source": plan, "mode": self.mode, "drug": None, "tried": [], "sources": [], "errors": {},
                   "passages": []}
         for allow_used in (False, True):
@@ -215,7 +337,7 @@ class Tool2:
                     continue
                 result["tried"].append(src)
                 try:
-                    hits = self._call(src, query_en, intents, state, TOOL2_PASSAGES - len(result["passages"]))
+                    hits = self._call(src, effective_q, intents, state, TOOL2_PASSAGES - len(result["passages"]))
                 except Exception as e:  # noqa: BLE001  một nguồn lỗi: ghi lại, chuyển sang nguồn kế tiếp
                     result["errors"][src] = f"{type(e).__name__}: {e}"[:300]
                     continue
@@ -225,7 +347,10 @@ class Tool2:
                     result["passages"] += hits
                     result["sources"].append(src)
         result["drug"] = state["drug"]
-        result["passages"] = result["passages"][:TOOL2_PASSAGES]
+        result["passages"] = [
+            {**h, "text": extract_relevant_window(h["text"], effective_q)}
+            for h in result["passages"][:TOOL2_PASSAGES]
+        ]
         return result
 
     @staticmethod
@@ -244,7 +369,7 @@ class Tool2:
     def _call(self, src: str, query_en: str, intents: list, state: dict, k: int) -> list[dict]:
         if src in ("openfda", "dailymed", "medlineplus_connect") and not state["resolved"]:
             state["resolved"] = True
-            state["drug"], state["rxcui"] = self.resolve_drug(query_en)
+            state["drug"], state["rxcui"] = self.resolve_drug(query_en, query_vi=state.get("query_vi"))
         if src == "openfda":
             return self.label(state["drug"], intents, query_en) if state["drug"] else []
         if src == "dailymed":
@@ -282,10 +407,17 @@ class Tool2:
     def ingredient(self, query_en: str) -> str | None:
         return self.resolve_drug(query_en)[0]
 
-    def resolve_drug(self, query_en: str, spell_checked: bool = False) -> tuple[str | None, str | None]:
-        """(hoạt chất hoặc "brand:<tên>", RxCUI). Không ra thì sửa chính tả tên thuốc bằng RxNav rồi thử lại một lần."""
-        words = self._words(query_en)
-        data = self._json(RXNAV, "/approximateTerm.json", term=query_en, maxEntries=5, option=1)
+    def resolve_drug(self, query_en: str, spell_checked: bool = False,
+                     query_vi: str | None = None) -> tuple[str | None, str | None]:
+        """(hoạt chất hoặc "brand:<tên>", RxCUI). Ánh xạ biệt dược VN trước, sau đó tra RxNorm (kèm 1 lượt sửa
+        chính tả nếu cần)."""
+        normalized = normalize_drug_query(query_en)
+        if query_vi:
+            extra_inns = [inn for inn in _extract_vn_inns(query_vi) if inn not in normalized.lower()]
+            if extra_inns:
+                normalized = f"{normalized} {' '.join(extra_inns)}".strip()
+        words = self._words(normalized)
+        data = self._json(RXNAV, "/approximateTerm.json", term=normalized, maxEntries=5, option=1)
         for c in (data.get("approximateGroup") or {}).get("candidate") or []:
             if c.get("name") and self._covered(c["name"], words):
                 found = [p for p in self._ingredients(c["rxcui"]) if self._covered(p[0], words)]
@@ -303,13 +435,13 @@ class Tool2:
             if props.get("tty") == "BN":
                 return f"brand:{term}", ids[0]
         if not spell_checked:
-            fixed = query_en
+            fixed = normalized
             for w in [w for w in content if len(w) >= 5 and w not in GENERIC][:4]:
                 sugg = (self._json(RXNAV, "/spellingsuggestions.json", name=w).get("suggestionGroup") or {})
                 options = (sugg.get("suggestionList") or {}).get("suggestion") or []
                 if options and options[0].lower() != w:
                     fixed = re.sub(rf"\b{re.escape(w)}\b", options[0].lower(), fixed, flags=re.I)
-            if fixed != query_en:
+            if fixed != normalized:
                 return self.resolve_drug(fixed, spell_checked=True)
         return None, None
 
@@ -371,8 +503,10 @@ class Tool2:
             if sec and all(p["section"] != sec for p in out):
                 text = re.sub(r"\s+", " ", " ".join(best[sec])).strip()
                 title = f"{product}{f' ({route})' if route else ''} — {sec.replace('_', ' ').capitalize()}"
-                out.append({"id": f"openfda-{best.get('set_id') or best.get('id')}#{sec}", "src": "openfda",
-                            "section": sec, "text": f"{title}\n{text}",
+                set_id = best.get("set_id") or best.get("id")
+                url = f"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid={best['set_id']}" if best.get("set_id") else None
+                out.append({"id": f"openfda-{set_id}#{sec}", "src": "openfda",
+                            "section": sec, "title": title, "url": url, "text": f"{title}\n{text}",
                             "meta": {"approval": self._approval(best), "application": self._app_number(best),
                                      "label_date": best.get("effective_time")}})
         return out[:TOOL2_PASSAGES]
@@ -413,6 +547,8 @@ class Tool2:
                 if sec and all(p["section"] != sec for p in out):
                     title = f"{product} — {sec.replace('_', ' ').capitalize()}"
                     out.append({"id": f"dailymed-{spl['setid']}#{sec}", "src": "dailymed", "section": sec,
+                                "title": title,
+                                "url": f"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid={spl['setid']}",
                                 "text": f"{title}\n{sections[SECTION_LOINC[sec]]}",
                                 "meta": {"approval": approval[0], "application": approval[1]}})
             if out:
@@ -453,6 +589,7 @@ class Tool2:
         summary = self._plain((best.get("summary") or {}).get("_value", ""))
         link = ((best.get("link") or [{}])[0].get("href") or "").split("?")[0]
         return [{"id": f"medlineplus-connect-{link or rxcui}", "src": "medlineplus_connect",
+                 "title": title or None, "url": link or None,
                  "text": f"{title}\n{summary}".strip()}] if summary else []
 
     # ------------------------------------------------ bài báo: PubMed, StatPearls, Europe PMC
@@ -530,7 +667,9 @@ class Tool2:
             if len(abstract) >= MIN_ABSTRACT_CHARS:
                 year = art.findtext(".//PubDate/Year") or art.findtext(".//ArticleDate/Year") \
                     or art.findtext(".//ContributionDate/Year")
-                out.append({"id": f"pubmed-{pmid}", "src": src, "text": f"{title}\n{abstract}".strip(),
+                out.append({"id": f"pubmed-{pmid}", "src": src, "title": title or None,
+                            "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else None,
+                            "text": f"{title}\n{abstract}".strip(),
                             "meta": {"level": levels.get(pmid, "other") if book is None else "textbook",
                                      "year": int(year) if year and year.isdigit() else None,
                                      "pub_types": pub_types}})
@@ -574,8 +713,10 @@ class Tool2:
                         seen.add(rid)
                         found += 1
                         year = r.get("pubYear")
-                        out.append({"id": rid, "src": "europepmc",
-                                    "text": f"{self._plain(r.get('title') or '')}\n{abstract}".strip(),
+                        title_ep = self._plain(r.get("title") or "")
+                        url_ep = f"https://pubmed.ncbi.nlm.nih.gov/{r['pmid']}/" if r.get("pmid") else None
+                        out.append({"id": rid, "src": "europepmc", "title": title_ep or None, "url": url_ep,
+                                    "text": f"{title_ep}\n{abstract}".strip(),
                                     "meta": {"level": level, "year": int(year) if str(year).isdigit() else None,
                                              "pub_types": pub_types}})
                 if found and i == len(EPMC_TIERS) - 1:
@@ -607,6 +748,8 @@ class Tool2:
         for doc in docs:
             fields = {c.get("name"): self._plain(c.text or "") for c in doc.iter("content")}
             if fields.get("FullSummary"):
-                out.append({"id": f"medlineplus-{doc.get('url')}", "src": "medlineplus",
+                url_mp = doc.get("url")
+                out.append({"id": f"medlineplus-{url_mp}", "src": "medlineplus",
+                            "title": fields.get("title") or None, "url": url_mp,
                             "text": f"{fields.get('title', '')}\n{fields['FullSummary']}".strip()})
         return out[:1]

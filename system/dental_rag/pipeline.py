@@ -13,7 +13,7 @@ from .config import (
 from .common import passages_input, trim
 from .llm import Orchestrator, parse_json
 from .rules import answer_rules, evidence
-from .tool2 import Tool2
+from .tool2 import Tool2, extract_relevant_window
 from .retriever import Retriever
 
 
@@ -107,10 +107,12 @@ class Pipeline:
             t0 = time.perf_counter()
             try:
                 # vòng RETRY: bỏ qua các nguồn đã cho đoạn ở vòng trước để lấy bằng chứng mới
-                got = self.tool2.fetch(query_en, scope, used=set(trace["tool2_used"]))
+                got = self.tool2.fetch(query_en, scope, used=set(trace["tool2_used"]), query_vi=query_vi)
                 # "meta" (mức bằng chứng, năm, số đăng ký thuốc) chỉ để ghi báo cáo, không đưa vào prompt
-                found = [{"id": h["id"], "tool": "tool2", "group": None, "lang": "en", "src": h["src"], "title": None,
-                          "url": None, "text": trim(h["text"]), "meta": h.get("meta") or {}} for h in got["passages"]]
+                found = [{"id": h["id"], "tool": "tool2", "group": None, "lang": "en", "src": h["src"],
+                          "title": h.get("title"), "url": h.get("url"),
+                          "text": extract_relevant_window(h["text"], query_en),
+                          "meta": h.get("meta") or {}} for h in got["passages"]]
                 passages += found
                 trace["tool2_sources"].append(got["source"])
                 trace["tool2_used"] += [s for s in got["sources"] if s not in trace["tool2_used"]]
