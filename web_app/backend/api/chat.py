@@ -36,7 +36,14 @@ async def chat_endpoint(req: ChatRequest, request: Request, user: dict = Depends
         jobs.release_reservation()
         raise HTTPException(404, "Không tìm thấy cuộc trò chuyện")
 
-    events = jobs.submit(pipeline_manager.pipeline, question, conversation_id, pipeline_manager.mock_mode)
+    history = []
+    if req.conversation_id:
+        try:
+            history = await asyncio.to_thread(repository.recent_messages, conversation_id, 6, True)
+        except Exception:
+            history = []
+
+    events = jobs.submit(pipeline_manager.pipeline, question, conversation_id, pipeline_manager.mock_mode, history=history)
 
     async def stream():
         yield jobs.sse("conversation", {"conversation_id": conversation_id})

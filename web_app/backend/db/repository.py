@@ -151,6 +151,19 @@ def messages(conversation_id: str, with_trace: bool) -> list[dict]:
                             (conversation_id,)).fetchall()
 
 
+def recent_messages(conversation_id: str, limit: int = 6, exclude_last_user: bool = False) -> list[dict]:
+    """Lấy tối đa `limit` tin nhắn gần nhất theo thứ tự cũ -> mới để bộ rút gọn ngữ cảnh đọc."""
+    fetch_n = limit + (1 if exclude_last_user else 0)
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT id, role, content FROM chat_messages WHERE conversation_id = %s ORDER BY id DESC LIMIT %s",
+            (conversation_id, fetch_n)).fetchall()
+    rows.reverse()
+    if exclude_last_user and rows and rows[-1]["role"] == "user":
+        rows = rows[:-1]
+    return rows[-limit:]
+
+
 def soft_delete(conversation_id: str, user_id: int) -> bool:
     if own_conversation(conversation_id, user_id) is None:
         return False

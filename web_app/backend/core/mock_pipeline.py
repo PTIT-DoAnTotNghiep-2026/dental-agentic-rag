@@ -39,6 +39,15 @@ def _base_trace() -> dict:
 class MockPipeline:
     verbose = False
 
+    def condense(self, question: str, history: list[dict] | None) -> dict:
+        from dental_rag.context import needs_context
+        if not needs_context(question, history):
+            return {"applied": False, "original": question, "rewritten": question, "turns_used": 0, "seconds": 0.0}
+        prev_q = next((m["content"] for m in reversed(history or []) if m.get("role") == "user"), "")
+        rewritten = f"{question.rstrip('?')} (liên quan tới: {prev_q[:80]})?" if prev_q else question
+        return {"applied": rewritten != question, "original": question, "rewritten": rewritten,
+                "turns_used": sum(1 for m in (history or []) if m.get("role") == "user"), "seconds": 0.05}
+
     def run(self, question: str, emit=None):
         emit = emit or (lambda event, data=None: None)
         q = question.lower()

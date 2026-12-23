@@ -99,6 +99,10 @@ def summarize(question: str, trace: dict, used: list[dict], latency_ms: int, qa_
     t = trace.get("timing") or {}
     route = trace.get("route") or {}
     rows = []
+    if trace.get("context_rewrite") and trace["context_rewrite"].get("applied"):
+        rw = trace["context_rewrite"]
+        rows.append(("ngữ cảnh", f"viết lại ({rw.get('turns_used', 0)} lượt) -> {str(rw.get('rewritten') or '')[:80]}",
+                     _sec(t, "condense")))
     if route:
         rows.append(("route", f"an toàn {route.get('safety')} | {route.get('scope')} | "
                               f"nhóm {', '.join(route.get('groups') or []) or '-'} | {', '.join(route.get('tools') or []) or '-'}",
@@ -136,13 +140,23 @@ def summarize(question: str, trace: dict, used: list[dict], latency_ms: int, qa_
     return "\n".join([head, *(f"    {k:<9} {v:<{width}}  {s}" for k, v, s in rows)])
 
 
-def _run(pipeline, question: str, conversation_id: str, mock: bool, push) -> None:
+def _run(pipeline, question: str, conversation_id: str, mock: bool, push, history: list[dict] | None = None) -> None:
     """Chạy trong luồng pipeline. `push(event, data)` không bao giờ ném lỗi kể cả khi người dùng đã ngắt."""
     try:
         push("progress", {"stage": "route"})
         started = time.perf_counter()
 
         stream = AnswerStream()
+        effective_question = question
+        rewrite = None
+        if history:
+            from dental_rag.context import condense_question
+            if hasattr(pipeline, "condense") and callable(pipeline.condense):
+                rewrite = pipeline.condense(question, history)
+            else:
+                rewrite = condense_question(question, history, getattr(pipeline, "llm", None))
+            if rewrite and rewrite.get("applied"):
+                effective_question = rewrite["rewritten"]
 
         def emit(event, data=None):
             if event in NEXT_STAGE:
@@ -153,15 +167,20 @@ def _run(pipeline, question: str, conversation_id: str, mock: bool, push) -> Non
                     push(out[0], {"text": out[1]})
 
         try:
-            text, used, trace = pipeline.run(question, emit=emit)
+            text, used, trace = pipeline.run(effective_question, emit=emit)
         except Exception as e:  # noqa: BLE001  lỗi pipeline: lưu lại cho admin, báo lỗi chung cho người dùng
             logger.exception("pipeline lỗi")
             latency = round((time.perf_counter() - started) * 1000)
             message_id = repository.save_answer(conversation_id, GENERIC_ERROR, "error", latency,
-                                                {"mock": mock, "question": question},
+                                                {"mock": mock, "question": question,
+                                                 **({"context_rewrite": rewrite} if rewrite else {})},
                                                 error=f"{type(e).__name__}: {e}")
             push("error", {"message": GENERIC_ERROR, "message_id": message_id})
             return
+        if rewrite:
+            trace["context_rewrite"] = rewrite
+            if rewrite.get("seconds"):
+                trace.setdefault("timing", {})["condense"] = rewrite["seconds"]
         latency = round((time.perf_counter() - started) * 1000)
         outcome = trace.get("outcome")
         enabled = getattr(pipeline, "qa_store", None) is not None
@@ -179,7 +198,7 @@ def _run(pipeline, question: str, conversation_id: str, mock: bool, push) -> Non
         push(None, None)
 
 
-def submit(pipeline, question: str, conversation_id: str, mock: bool) -> asyncio.Queue:
+def submit(pipeline, question: str, conversation_id: str, mock: bool, history: list[dict] | None = None) -> asyncio.Queue:
     """Đưa câu hỏi vào hàng đợi (đã `reserve` trước). Trả hàng đợi sự kiện cho SSE; None báo hết."""
     loop = asyncio.get_running_loop()
     events: asyncio.Queue = asyncio.Queue()
@@ -192,7 +211,7 @@ def submit(pipeline, question: str, conversation_id: str, mock: bool) -> asyncio
 
     with _lock:
         _pending.add(conversation_id)
-    _executor.submit(_run, pipeline, question, conversation_id, mock, push)
+    _executor.submit(_run, pipeline, question, conversation_id, mock, push, history)
     return events
 
 
