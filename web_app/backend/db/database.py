@@ -15,7 +15,7 @@ from psycopg.rows import dict_row
 
 INIT_SQL = Path(__file__).resolve().parents[3] / "init.sql"
 APP_SECTION_MARKER = "-- 6. Web app"
-APP_TABLES = ("app_users", "app_sessions", "chat_conversations", "chat_messages")
+APP_TABLES = ("app_users", "app_sessions", "chat_conversations", "chat_messages", "chat_message_feedback")
 CREATE_COMMAND = "python -m web_app.backend.db.database"
 
 _dsn: str | None = None

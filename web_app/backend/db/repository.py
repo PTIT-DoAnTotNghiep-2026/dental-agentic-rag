@@ -144,11 +144,43 @@ def list_conversations(user_id: int) -> list[dict]:
 
 
 def messages(conversation_id: str, with_trace: bool) -> list[dict]:
-    cols = ("id, role, content, outcome, created_at, latency_ms, trace, error" if with_trace
-            else "id, role, content, outcome, created_at")
+    cols = ("m.id, m.role, m.content, m.outcome, m.created_at, m.latency_ms, m.trace, m.error, "
+            "f.rating AS fb_rating, f.comment AS fb_comment" if with_trace
+            else "m.id, m.role, m.content, m.outcome, m.created_at, m.trace->'used' AS used_passages, "
+                 "f.rating AS fb_rating, f.comment AS fb_comment")
     with connect() as conn:
-        return conn.execute(f"SELECT {cols} FROM chat_messages WHERE conversation_id = %s ORDER BY id",
-                            (conversation_id,)).fetchall()
+        return conn.execute(
+            f"SELECT {cols} FROM chat_messages m "
+            "LEFT JOIN chat_message_feedback f ON f.message_id = m.id "
+            "WHERE m.conversation_id = %s ORDER BY m.id",
+            (conversation_id,)).fetchall()
+
+
+def upsert_feedback(message_id: int, user_id: int, rating: str, comment: str | None) -> dict | None:
+    """Lưu hoặc cập nhật đánh giá của người dùng cho một câu trả lời thuộc cuộc trò chuyện của chính họ."""
+    clean_comment = (comment or "").strip() or None
+    with connect() as conn:
+        owned = conn.execute(
+            "SELECT m.id FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id "
+            "WHERE m.id = %s AND m.role = 'assistant' AND c.user_id = %s AND c.deleted_at IS NULL",
+            (message_id, user_id)).fetchone()
+        if owned is None:
+            return None
+        return conn.execute(
+            "INSERT INTO chat_message_feedback (message_id, user_id, rating, comment) VALUES (%s, %s, %s, %s) "
+            "ON CONFLICT (message_id) DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, "
+            "updated_at = now() RETURNING message_id, rating, comment",
+            (message_id, user_id, rating, clean_comment)).fetchone()
+
+
+def delete_feedback(message_id: int, user_id: int) -> bool:
+    with connect() as conn:
+        rc = conn.execute(
+            "DELETE FROM chat_message_feedback f USING chat_messages m, chat_conversations c "
+            "WHERE f.message_id = m.id AND m.conversation_id = c.id "
+            "AND f.message_id = %s AND c.user_id = %s AND c.deleted_at IS NULL",
+            (message_id, user_id)).rowcount
+    return rc > 0
 
 
 def recent_messages(conversation_id: str, limit: int = 6, exclude_last_user: bool = False) -> list[dict]:
@@ -194,7 +226,11 @@ def admin_conversations(username: str | None, outcome: str | None, limit: int, o
         rows = conn.execute(
             "SELECT c.id, c.title, c.created_at, c.updated_at, c.deleted_at, u.username, "
             "last.outcome, last.latency_ms, last.error IS NOT NULL AS has_error, coalesce(last.mock, false) AS mock, "
-            "(SELECT count(*) FROM chat_messages m WHERE m.conversation_id = c.id) AS message_count "
+            "(SELECT count(*) FROM chat_messages m WHERE m.conversation_id = c.id) AS message_count, "
+            "(SELECT count(*) FROM chat_message_feedback f JOIN chat_messages m ON m.id = f.message_id "
+            " WHERE m.conversation_id = c.id AND f.rating = 'helpful') AS helpful_count, "
+            "(SELECT count(*) FROM chat_message_feedback f JOIN chat_messages m ON m.id = f.message_id "
+            " WHERE m.conversation_id = c.id AND f.rating = 'inaccurate') AS inaccurate_count "
             f"{base} ORDER BY c.updated_at DESC LIMIT %s OFFSET %s", [*params, limit, offset]).fetchall()
     return rows, total
 

@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ..db import repository
 from .answer_stream import AnswerStream
+from .references import build_public_references
 from .settings import settings
 
 logger = logging.getLogger("dental_web.jobs")
@@ -187,7 +188,12 @@ def _run(pipeline, question: str, conversation_id: str, mock: bool, push, histor
         logger.info(summarize(question, trace, used, latency, enabled))
         message_id = repository.save_answer(conversation_id, text, outcome, latency,
                                             build_trace(question, trace, used, mock, enabled))
-        push("final", {"message_id": message_id, "content": text, "tone": tone(outcome)})
+        push("final", {
+            "message_id": message_id,
+            "content": text,
+            "tone": tone(outcome),
+            "references": build_public_references(used, outcome),
+        })
     except Exception:  # noqa: BLE001  DB lỗi khi lưu: vẫn kết thúc luồng SSE
         logger.exception("không lưu được câu trả lời")
         push("error", {"message": GENERIC_ERROR})

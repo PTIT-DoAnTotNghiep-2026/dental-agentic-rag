@@ -58,8 +58,8 @@ export function Composer() {
           </button>
         </div>
         <p className="mt-2 px-2 text-center text-[11.5px] leading-relaxed text-faint short:mt-1.5">
-          Mỗi câu hỏi được trả lời riêng, không dựa vào câu trước. Thông tin để tham khảo, không thay thế việc khám nha
-          khoa.
+          Trợ lý AI hỗ trợ hỏi tiếp theo ngữ cảnh trong cùng cuộc trò chuyện. Thông tin chỉ mang tính tham khảo, không
+          thay thế việc thăm khám nha khoa trực tiếp.
         </p>
       </div>
     </div>

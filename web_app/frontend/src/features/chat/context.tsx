@@ -3,7 +3,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, api, ask } from "../../lib/api";
 import { navigate } from "../../lib/router";
-import type { ConversationSummary, Message, Stage, User } from "../../types";
+import type { ConversationSummary, Message, MessageFeedback, Stage, User } from "../../types";
 
 const POLL_MS = 3000;
 const STREAM_ID = "streaming";
@@ -23,6 +23,8 @@ interface ChatActions {
   send: (question: string) => void;
   remove: (id: string) => void;
   setDrawerOpen: (open: boolean) => void;
+  setFeedback: (messageId: number, rating: MessageFeedback["rating"], comment?: string) => Promise<void>;
+  clearFeedback: (messageId: number) => Promise<void>;
   logout: () => void;
 }
 
@@ -132,7 +134,7 @@ export function ChatProvider(props: {
             onFinal: (msg) =>
               setMessages((m) => [
                 ...m.filter((x) => x.id !== STREAM_ID),
-                { id: msg.id, role: "assistant", content: msg.content, tone: msg.tone },
+                { id: msg.id, role: "assistant", content: msg.content, tone: msg.tone, references: msg.references },
               ]),
             onError: fail,
           },
@@ -162,6 +164,18 @@ export function ChatProvider(props: {
     [conversationId, refreshList],
   );
 
+  const setFeedback = useCallback(async (messageId: number, rating: MessageFeedback["rating"], comment?: string) => {
+    const res = await api.setFeedback(messageId, rating, comment);
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId ? { ...m, feedback: { rating: res.rating, comment: res.comment } } : m)),
+    );
+  }, []);
+
+  const clearFeedback = useCallback(async (messageId: number) => {
+    await api.clearFeedback(messageId);
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, feedback: null } : m)));
+  }, []);
+
   const value = useMemo(
     () => ({
       user,
@@ -174,9 +188,24 @@ export function ChatProvider(props: {
       send,
       remove,
       setDrawerOpen,
+      setFeedback,
+      clearFeedback,
       logout: onLogout,
     }),
-    [user, conversationId, conversations, messages, stage, loadError, drawerOpen, send, remove, onLogout],
+    [
+      user,
+      conversationId,
+      conversations,
+      messages,
+      stage,
+      loadError,
+      drawerOpen,
+      send,
+      remove,
+      setFeedback,
+      clearFeedback,
+      onLogout,
+    ],
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

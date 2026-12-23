@@ -220,3 +220,40 @@ export function EyeOffIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function BookIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 4.5h4.5A2.5 2.5 0 0 1 11 7v9.5a2 2 0 0 0-2-2H4V4.5Z" />
+      <path d="M16 4.5h-3.5A2.5 2.5 0 0 0 10 7v9.5a2 2 0 0 1 2-2H16V4.5Z" />
+    </Icon>
+  );
+}
+
+export function DatabaseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <ellipse cx="10" cy="5.5" rx="5.5" ry="2.2" />
+      <path d="M4.5 5.5v9c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2v-9" />
+      <path d="M4.5 10c0 1.2 2.5 2.2 5.5 2.2s5.5-1 5.5-2.2" />
+    </Icon>
+  );
+}
+
+export function ThumbUpIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6.5 9.5v6H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2.5Z" />
+      <path d="M6.5 9.5 9.4 4.2a1.2 1.2 0 0 1 2.2.7v2.6h3.3a1.5 1.5 0 0 1 1.5 1.8l-.8 4.4a1.8 1.8 0 0 1-1.8 1.5H6.5" />
+    </Icon>
+  );
+}
+
+export function ThumbDownIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6.5 10.5v-6H4a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h2.5Z" />
+      <path d="M6.5 10.5 9.4 15.8a1.2 1.2 0 0 0 2.2-.7v-2.6h3.3a1.5 1.5 0 0 0 1.5-1.8l-.8-4.4a1.8 1.8 0 0 0-1.8-1.5H6.5" />
+    </Icon>
+  );
+}

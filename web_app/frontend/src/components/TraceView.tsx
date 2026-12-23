@@ -35,9 +35,11 @@ const ANSWER_RULES: Record<string, string> = {
   no_personal_dose: "không kê liều cá nhân",
   numbers_in_source: "số liệu có trong nguồn",
   has_visit_reminder: "nhắc đi khám",
+  no_foreign_script: "không lẫn ký tự ngoại lai",
 };
 
 const STAGES: { key: string; label: string; color: string }[] = [
+  { key: "condense", label: "Ngữ cảnh", color: "rgb(14 116 144)" },
   { key: "route", label: "Route", color: "rgb(var(--accent))" },
   { key: "qa_store", label: "CSDL hỏi đáp", color: "rgb(var(--ok))" },
   { key: "embed_load", label: "Nạp mô hình nhúng", color: "rgb(var(--faint))" },
@@ -66,6 +68,22 @@ export function TraceView({ trace }: { trace: Trace }) {
       {trace.timing && <TimingBar timing={trace.timing} />}
 
       <ol className="relative space-y-5 border-l border-line pl-6">
+        {trace.context_rewrite?.applied && (
+          <Step n={++step} title="Viết lại câu hỏi theo ngữ cảnh" tag="CONTEXT" seconds={trace.context_rewrite.seconds}>
+            <div className="space-y-1 text-muted">
+              <p>
+                <span className="text-xs font-semibold text-faint">Gốc: </span>
+                {trace.context_rewrite.original}
+              </p>
+              <p className="text-ink">
+                <span className="text-xs font-semibold text-accent">Độc lập: </span>
+                {trace.context_rewrite.rewritten}
+              </p>
+              <p className="text-xs text-faint">Dùng {trace.context_rewrite.turns_used || 0} lượt gần nhất.</p>
+            </div>
+          </Step>
+        )}
+
         {route && (
           <Step n={++step} title="Phân loại câu hỏi" tag="ROUTE" seconds={trace.timing?.route}>
             <div className="flex flex-wrap gap-1.5">
@@ -188,6 +206,11 @@ export function TraceView({ trace }: { trace: Trace }) {
             <p className="mt-2 text-muted">
               Dùng {trace.used?.length || 0} đoạn làm nguồn tham khảo.
             </p>
+            {trace.kb_ingest && (trace.kb_ingest.inserted || 0) > 0 && (
+              <p className="mt-1 text-xs text-accent">
+                Đã đưa {trace.kb_ingest.inserted} đoạn Tool 2 vào hàng chờ duyệt tri thức (quarantined).
+              </p>
+            )}
             <LlmStats call={llm("answer")} />
           </Step>
         )}

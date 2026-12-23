@@ -56,7 +56,7 @@ from web_app.backend.main import app  # noqa: E402
 # bắt đầu từ DB trống, rồi tạo bảng bằng mục 6 của init.sql
 database.configure(DSN)
 with database.connect() as _conn:
-    _conn.execute("DROP TABLE IF EXISTS chat_messages, chat_conversations, app_sessions, app_users CASCADE")
+    _conn.execute("DROP TABLE IF EXISTS chat_message_feedback, chat_messages, chat_conversations, app_sessions, app_users CASCADE")
 database.create_app_tables()
 
 # trace bị cấm xuất hiện trong mọi phản hồi cho người dùng thường
@@ -148,6 +148,12 @@ def test_chat_stream_hides_trace_and_saves_history(server):
     conv_id = events[0][1]["conversation_id"]
     final = next(d for e, d in events if e == "final")
     assert final["tone"] is None and "hôi miệng" in final["content"].lower()
+    assert isinstance(final.get("references"), list) and len(final["references"]) >= 1
+    assert all(r.get("label") for r in final["references"])
+    # đánh giá câu trả lời từ người dùng
+    fb = c.put(f"/api/conversations/messages/{final['message_id']}/feedback",
+               json={"rating": "helpful", "comment": "Rõ ràng"})
+    assert fb.status_code == 200 and fb.json()["rating"] == "helpful"
     # câu trả lời hiện dần qua nhiều sự kiện delta, trước final; nối lại khớp phần đầu của câu trả lời cuối
     deltas = [d["text"] for e, d in events if e == "delta"]
     assert len(deltas) > 5 and names.index("delta") < names.index("final")

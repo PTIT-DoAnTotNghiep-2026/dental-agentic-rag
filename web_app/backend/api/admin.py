@@ -27,8 +27,13 @@ def conversation(conversation_id: str):
     conv = repository.admin_conversation(conversation_id)
     if conv is None:
         raise HTTPException(404, "Không tìm thấy cuộc trò chuyện")
-    return {**conv, "id": str(conv["id"]), "pending": is_pending(conversation_id),
-            "messages": repository.messages(conversation_id, with_trace=True)}
+    msgs = []
+    for m in repository.messages(conversation_id, with_trace=True):
+        fb = {"rating": m["fb_rating"], "comment": m["fb_comment"]} if m.get("fb_rating") else None
+        clean = {k: v for k, v in m.items() if k not in ("fb_rating", "fb_comment")}
+        clean["feedback"] = fb
+        msgs.append(clean)
+    return {**conv, "id": str(conv["id"]), "pending": is_pending(conversation_id), "messages": msgs}
 
 
 @router.get("/users")

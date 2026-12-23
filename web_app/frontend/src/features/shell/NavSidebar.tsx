@@ -3,9 +3,11 @@ import { groupByDay } from "../../lib/format";
 import { navigate } from "../../lib/router";
 import type { ConversationSummary } from "../../types";
 import {
+  BookIcon,
   BrandMark,
   ChatIcon,
   CloseIcon,
+  DatabaseIcon,
   ExitIcon,
   HistoryIcon,
   PanelIcon,
@@ -195,6 +197,22 @@ export function NavSidebar({ path }: { path: string }) {
               href="/admin/users"
               active={path === "/admin/users"}
               onClick={() => go("/admin/users")}
+            />
+            <NavItem
+              collapsed={collapsed}
+              icon={<BookIcon size={19} />}
+              label="Duyệt tri thức"
+              href="/admin/kb"
+              active={path === "/admin/kb"}
+              onClick={() => go("/admin/kb")}
+            />
+            <NavItem
+              collapsed={collapsed}
+              icon={<DatabaseIcon size={19} />}
+              label="QA Cache"
+              href="/admin/cache"
+              active={path === "/admin/cache"}
+              onClick={() => go("/admin/cache")}
             />
           </nav>
         )}

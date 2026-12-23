@@ -18,7 +18,14 @@ export function ChatPage() {
     <>
       <PageHeader
         title={title}
-        subtitle={<SystemStatus />}
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <SystemStatus />
+            <span className="rounded-md bg-accent/10 px-2 py-0.5 text-[11.5px] font-medium text-accent">
+              Trợ lý AI tham khảo
+            </span>
+          </span>
+        }
         actions={
           !welcome && (
             <button className="btn-quiet" onClick={() => navigate("/")}>

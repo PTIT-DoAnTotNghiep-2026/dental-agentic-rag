@@ -383,3 +383,13 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_chat_msg_conv ON chat_messages (conversation_id, id);
+
+CREATE TABLE IF NOT EXISTS chat_message_feedback (
+    message_id BIGINT PRIMARY KEY REFERENCES chat_messages (id) ON DELETE CASCADE,
+    user_id    BIGINT NOT NULL REFERENCES app_users (id) ON DELETE CASCADE,
+    rating     TEXT NOT NULL CHECK (rating IN ('helpful', 'inaccurate')),
+    comment    TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_chat_msg_fb_rating ON chat_message_feedback (rating, updated_at DESC);
